@@ -2,12 +2,10 @@ package com.eventmanager.backend;
 
 import com.eventmanager.backend.controller.DangKyController;
 import com.eventmanager.backend.entity.DangKySuKien;
-import com.eventmanager.backend.entity.DanhGiaSuKien;
 import com.eventmanager.backend.entity.SinhVien;
 import com.eventmanager.backend.entity.SuKien;
 import com.eventmanager.backend.entity.ThongBao;
 import com.eventmanager.backend.repository.DangKySuKienRepository;
-import com.eventmanager.backend.repository.DanhGiaSuKienRepository;
 import com.eventmanager.backend.repository.SinhVienRepository;
 import com.eventmanager.backend.repository.SuKienRepository;
 import com.eventmanager.backend.repository.ThongBaoRepository;
@@ -20,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Tạo dữ liệu mẫu cho phần Sinh viên: sự kiện, hồ sơ sinh viên, lượt đăng ký và đánh giá.
+ * Tạo dữ liệu mẫu cho phần Sinh viên: sự kiện, hồ sơ sinh viên, lượt đăng ký và thông báo.
  * Chạy kiểu "thiếu gì thêm nấy": dòng nào đã có (theo mã sự kiện, cặp sự kiện + sinh viên)
  * thì bỏ qua, nên DB cũ cũng được bổ sung mà không bị trùng.
  * Thời gian tính theo ngày chạy để luôn có sự kiện đã diễn ra và sắp diễn ra.
@@ -35,26 +33,24 @@ public class SuKienSeeder implements CommandLineRunner {
     private final SuKienRepository suKienRepo;
     private final SinhVienRepository sinhVienRepo;
     private final DangKySuKienRepository dangKyRepo;
-    private final DanhGiaSuKienRepository danhGiaRepo;
     private final ThongBaoRepository thongBaoRepo;
 
     private LocalDateTime now;
-    private int soSuKienMoi, soDangKyMoi, soDanhGiaMoi, soThongBaoMoi;
+    private int soSuKienMoi, soDangKyMoi, soThongBaoMoi;
 
     public SuKienSeeder(SuKienRepository suKienRepo, SinhVienRepository sinhVienRepo,
-                        DangKySuKienRepository dangKyRepo, DanhGiaSuKienRepository danhGiaRepo,
+                        DangKySuKienRepository dangKyRepo,
                         ThongBaoRepository thongBaoRepo) {
         this.suKienRepo = suKienRepo;
         this.sinhVienRepo = sinhVienRepo;
         this.dangKyRepo = dangKyRepo;
-        this.danhGiaRepo = danhGiaRepo;
         this.thongBaoRepo = thongBaoRepo;
     }
 
     @Override
     public void run(String... args) {
         now = LocalDateTime.now().withHour(8).withMinute(0).withSecond(0).withNano(0);
-        soSuKienMoi = soDangKyMoi = soDanhGiaMoi = soThongBaoMoi = 0;
+        soSuKienMoi = soDangKyMoi = soThongBaoMoi = 0;
 
         taoHoSoSinhVien();
 
@@ -92,16 +88,12 @@ public class SuKienSeeder implements CommandLineRunner {
         SuKien sk14 = taoSuKien("SK014", "Giao lưu văn nghệ chào mừng 20/11", "Hội trường nhà E", 30, 250, "Sắp diễn ra",
                 "Chương trình văn nghệ tri ân thầy cô nhân ngày Nhà giáo Việt Nam.");
 
-        // hocsinh01 dùng để demo: đã tham gia 2 sự kiện cũ (đánh giá được), đăng ký 1 sự kiện sắp tới (hủy được)
+        // hocsinh01 dùng để demo: đã tham gia 4 sự kiện cũ, đăng ký 1 sự kiện sắp tới (hủy được)
         taoDangKy(sk1, "hocsinh01", DA_THAM_GIA);
         taoDangKy(sk2, "hocsinh01", DA_THAM_GIA);
         taoDangKy(sk4, "hocsinh01", DangKyController.DA_DANG_KY);
-        // ...và đã đánh giá 2 sự kiện khác (để bảng "Đánh giá bạn đã gửi" có dữ liệu).
-        // SK002 cố ý để chưa đánh giá, dùng thử chức năng gửi đánh giá.
         taoDangKy(sk9, "hocsinh01", DA_THAM_GIA);
         taoDangKy(sk10, "hocsinh01", DA_THAM_GIA);
-        luuDanhGia(sk9, "hocsinh01", 4, "Học được cách viết CV và chuẩn bị phỏng vấn, diễn giả chia sẻ rất thực tế.", 1);
-        luuDanhGia(sk10, "hocsinh01", 5, "Gặp được nhiều doanh nghiệp, mình đã nộp CV thực tập ngay tại sự kiện!", 2);
 
         // Các sinh viên còn lại: trạng thái sinh theo công thức cố định để lần chạy nào cũng giống nhau
         List<SuKien> daDienRa = List.of(sk8, sk9, sk10, sk1, sk2, sk11);
@@ -120,32 +112,38 @@ public class SuKienSeeder implements CommandLineRunner {
             }
         }
 
-        // Đánh giá: khoảng một nửa số lượt "Đã tham gia" (trừ hocsinh01 để còn tự thử gửi đánh giá)
-        for (int i = 2; i <= SO_SINH_VIEN; i++) {
-            for (int j = 0; j < daDienRa.size(); j++) {
-                if ((i + j) % 2 == 0) {
-                    taoDanhGia(daDienRa.get(j), tenDangNhap(i), 3 * i + j);
-                }
-            }
-        }
-
         // Thông báo mẫu để thấy liên kết Admin duyệt -> Sinh viên xem.
         // Sinh viên chỉ thấy TBSV01, TBSV02 (đã đăng, gửi tất cả / sinh viên);
         // TBSV03 gửi riêng cán bộ và TBSV04 còn chờ Admin duyệt nên sinh viên không thấy.
         taoThongBao("TBSV01", "Mở đăng ký Cuộc thi Hackathon EPU", "Tất cả người tham gia", "Đã đăng", -2,
                 "Liên Chi đoàn CNTT mở đăng ký Cuộc thi Hackathon EPU. Các bạn đăng ký trong mục Tra cứu sự kiện trước ngày thi 3 ngày.");
-        taoThongBao("TBSV02", "Nhắc nhở đánh giá sự kiện đã tham gia", "Sinh viên", "Đã đăng", -1,
-                "Các bạn đã tham gia sự kiện vui lòng vào mục Đánh giá và phản hồi để chấm sao và góp ý giúp Ban tổ chức.");
+        taoThongBao("TBSV02", TBSV02_TIEU_DE, "Sinh viên", "Đã đăng", -1, TBSV02_NOI_DUNG);
+        doiThongBaoDanhGiaCu();
         taoThongBao("TBSV03", "Họp phân công hậu cần Hackathon", "Cán bộ sự kiện", "Đã đăng", -1,
                 "Cán bộ phụ trách có mặt tại văn phòng Liên Chi đoàn lúc 17h để phân công nhiệm vụ.");
         taoThongBao("TBSV04", "Thay đổi địa điểm Seminar An toàn thông tin", "Sinh viên", "Chờ duyệt", 0,
                 "Seminar chuyển sang Hội trường nhà M (chờ Admin duyệt trước khi gửi tới sinh viên).");
 
         System.out.println("[SuKienSeeder] Đã thêm " + soSuKienMoi + " sự kiện, " + soDangKyMoi
-                + " lượt đăng ký, " + soDanhGiaMoi + " đánh giá, " + soThongBaoMoi + " thông báo mẫu.");
+                + " lượt đăng ký, " + soThongBaoMoi + " thông báo mẫu.");
     }
 
     // Bỏ qua nếu đã có thông báo cùng mã (không ghi đè thông báo nhóm đã sửa)
+    private static final String TBSV02_TIEU_DE = "Nhắc nhở kiểm tra lịch sự kiện đã đăng ký";
+    private static final String TBSV02_NOI_DUNG = "Các bạn vào mục Sự kiện của tôi để xem lịch và trạng thái tham gia. "
+            + "Không tham gia được thì hủy đăng ký trước khi sự kiện bắt đầu để nhường chỗ cho bạn khác.";
+
+    // Đã bỏ chức năng đánh giá: DB cũ còn TBSV02 "Nhắc nhở đánh giá..." -> đổi sang nội dung mới
+    private void doiThongBaoDanhGiaCu() {
+        thongBaoRepo.findByMaThongBao("TBSV02")
+                .filter(tb -> tb.getTieuDe() != null && tb.getTieuDe().contains("đánh giá"))
+                .ifPresent(tb -> {
+                    tb.setTieuDe(TBSV02_TIEU_DE);
+                    tb.setNoiDung(TBSV02_NOI_DUNG);
+                    thongBaoRepo.save(tb);
+                });
+    }
+
     private void taoThongBao(String ma, String tieuDe, String doiTuong, String trangThai, int soNgay, String noiDung) {
         if (thongBaoRepo.findByMaThongBao(ma).isPresent()) return;
         ThongBao tb = new ThongBao();
@@ -218,38 +216,6 @@ public class SuKienSeeder implements CommandLineRunner {
         dk.setTrangThai(trangThai);
         dangKyRepo.save(dk);
         soDangKyMoi++;
-    }
-
-    private static final String[][] NHAN_XET = {
-            {},
-            {},
-            {"Chương trình hơi dài, phần hỏi đáp chưa được nhiều.", "Âm thanh hội trường chưa tốt, khó nghe."},
-            {"Nội dung ổn, mong lần sau tổ chức đúng giờ hơn.", "Khá bổ ích nhưng chỗ ngồi hơi chật."},
-            {"Nội dung hay, ban tổ chức nhiệt tình.", "Bổ ích, mình học được nhiều điều mới."},
-            {"Rất tuyệt vời, mong có thêm nhiều sự kiện như vậy!", "Tổ chức chu đáo, diễn giả rất có tâm."},
-    };
-
-    // Chỉ đánh giá khi sinh viên thực sự "Đã tham gia" sự kiện
-    private void taoDanhGia(SuKien sk, String tenDangNhap, int hat) {
-        int soSao = hat % 7 == 0 ? 2 : 3 + hat % 3; // phần lớn 3-5 sao, thỉnh thoảng 2 sao
-        luuDanhGia(sk, tenDangNhap, soSao, NHAN_XET[soSao][hat % 2], 1 + hat % 2);
-    }
-
-    // Lưu 1 đánh giá, gửi sau ngày diễn ra vài ngày; bỏ qua nếu đã có hoặc sinh viên không "Đã tham gia"
-    private void luuDanhGia(SuKien sk, String tenDangNhap, int soSao, String noiDung, int sauSoNgay) {
-        DangKySuKien dk = dangKyRepo.findBySuKienIdAndTenDangNhap(sk.getId(), tenDangNhap).orElse(null);
-        if (dk == null || !DA_THAM_GIA.equals(dk.getTrangThai())) return;
-        if (danhGiaRepo.findBySuKienIdAndTenDangNhap(sk.getId(), tenDangNhap).isPresent()) return;
-
-        DanhGiaSuKien dg = new DanhGiaSuKien();
-        dg.setSuKienId(sk.getId());
-        dg.setTenDangNhap(tenDangNhap);
-        dg.setSoSao(soSao);
-        dg.setNoiDung(noiDung);
-        LocalDateTime ngay = sk.getThoiGianBatDau().plusDays(sauSoNgay);
-        dg.setNgayDanhGia(ngay.isAfter(now) ? now : ngay);
-        danhGiaRepo.save(dg);
-        soDanhGiaMoi++;
     }
 
     private static String tenDangNhap(int i) {

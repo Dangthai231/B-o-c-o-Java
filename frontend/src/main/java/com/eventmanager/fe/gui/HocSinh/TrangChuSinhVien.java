@@ -16,16 +16,16 @@ import java.util.List;
 
 /**
  * TRANG CHỦ SINH VIÊN:
- *  - 4 thẻ thống kê: sắp tham gia, đã tham gia, chờ đánh giá, sự kiện đang mở đăng ký
+ *  - 4 thẻ thống kê: sắp tham gia, đã tham gia, vắng mặt, sự kiện đang mở đăng ký
  *  - Sự kiện sắp diễn ra (bấm để xem chi tiết / đăng ký)
- *  - Hoạt động gần đây của tôi: đăng ký, tham gia, vắng, hủy, đánh giá
+ *  - Hoạt động gần đây của tôi: đăng ký, tham gia, vắng, hủy
  */
 public class TrangChuSinhVien extends TrangSinhVien {
 
     private final JLabel lblChao = UI.nhan("Xin chào!", Theme.H1, Theme.TEXT);
     private final UI.StatCard theSapThamGia = new UI.StatCard("Sắp tham gia", Icons.CALENDAR, Theme.PRIMARY, Theme.PRIMARY_SOFT);
     private final UI.StatCard theDaThamGia = new UI.StatCard("Đã tham gia", Icons.CHECK_CIRCLE, Theme.SUCCESS, Theme.SUCCESS_SOFT);
-    private final UI.StatCard theChoDanhGia = new UI.StatCard("Chờ đánh giá", Icons.EDIT, Theme.WARNING, Theme.WARNING_SOFT);
+    private final UI.StatCard theVangMat = new UI.StatCard("Vắng mặt", Icons.X, Theme.DANGER, Theme.DANGER_SOFT);
     private final UI.StatCard theDangMo = new UI.StatCard("Đang mở đăng ký", Icons.LIST, Theme.PURPLE, Theme.PURPLE_SOFT);
     private final JPanel dsSapToi = new JPanel();
     private final JPanel dsHoatDong = new JPanel();
@@ -50,7 +50,7 @@ public class TrangChuSinhVien extends TrangSinhVien {
         hangThe.setOpaque(false);
         hangThe.add(theSapThamGia);
         hangThe.add(theDaThamGia);
-        hangThe.add(theChoDanhGia);
+        hangThe.add(theVangMat);
         hangThe.add(theDangMo);
         giua.add(hangThe, BorderLayout.NORTH);
 
@@ -78,7 +78,6 @@ public class TrangChuSinhVien extends TrangSinhVien {
             JsonObject kq = new JsonObject();
             kq.add("suKien", Api.get("/api/su-kien/danh-sach"));
             kq.add("dangKy", Api.get("/api/dang-ky/cua-toi?tenDangNhap=" + ten));
-            kq.add("danhGia", Api.get("/api/danh-gia/cua-toi?tenDangNhap=" + ten));
             return kq;
         }, this::hienThi);
     }
@@ -87,22 +86,17 @@ public class TrangChuSinhVien extends TrangSinhVien {
         lblChao.setText("Xin chào, " + dieuHuong.tenDangNhap() + "!");
 
         JsonArray dangKy = Api.arr(kq, "dangKy");
-        JsonArray danhGia = Api.arr(kq, "danhGia");
-        Set<Long> daDanhGia = new HashSet<>();
-        for (JsonElement el : danhGia) daDanhGia.add(Api.n(el.getAsJsonObject(), "suKienId"));
 
         // Trạng thái của tôi theo từng sự kiện + số liệu thẻ
         Map<Long, String> cuaToi = new HashMap<>();
-        long sapThamGia = 0, daThamGia = 0, choDanhGia = 0;
+        long sapThamGia = 0, daThamGia = 0, vangMat = 0;
         for (JsonElement el : dangKy) {
             JsonObject o = el.getAsJsonObject();
             String tt = Api.s(o, "trangThai");
             cuaToi.put(Api.n(o, "suKienId"), tt);
             if ("Đã đăng ký".equals(tt) && !HocSinhUI.daBatDau(Api.s(o, "thoiGianBatDau"))) sapThamGia++;
-            if ("Đã tham gia".equals(tt)) {
-                daThamGia++;
-                if (!daDanhGia.contains(Api.n(o, "suKienId"))) choDanhGia++;
-            }
+            if ("Đã tham gia".equals(tt)) daThamGia++;
+            if ("Vắng mặt".equals(tt)) vangMat++;
         }
 
         // Sự kiện sắp diễn ra (5 cái gần nhất) + số sự kiện còn mở đăng ký
@@ -122,10 +116,10 @@ public class TrangChuSinhVien extends TrangSinhVien {
 
         theSapThamGia.setSo(sapThamGia);
         theDaThamGia.setSo(daThamGia);
-        theChoDanhGia.setSo(choDanhGia);
+        theVangMat.setSo(vangMat);
         theDangMo.setSo(dangMo);
 
-        // Hoạt động gần đây: gộp lượt đăng ký + đánh giá, mới nhất lên đầu
+        // Hoạt động gần đây: các lượt đăng ký, mới nhất lên đầu
         List<HoatDong> hoatDong = new ArrayList<>();
         for (JsonElement el : dangKy) {
             JsonObject o = el.getAsJsonObject();
@@ -140,13 +134,7 @@ public class TrangChuSinhVien extends TrangSinhVien {
             // Tham gia / vắng tính theo ngày diễn ra; đăng ký / hủy tính theo ngày đăng ký
             boolean theoNgaySuKien = "Đã tham gia".equals(tt) || "Vắng mặt".equals(tt);
             String luc = Api.s(o, theoNgaySuKien ? "thoiGianBatDau" : "ngayDangKy");
-            hoatDong.add(new HoatDong(HocSinhUI.docThoiGian(luc), luc, moTa, ten, tt, 0));
-        }
-        for (JsonElement el : danhGia) {
-            JsonObject o = el.getAsJsonObject();
-            String luc = Api.s(o, "ngayDanhGia");
-            hoatDong.add(new HoatDong(HocSinhUI.docThoiGian(luc), luc, "Đã đánh giá",
-                    Api.s(o, "tenSuKien"), null, (int) Api.n(o, "soSao")));
+            hoatDong.add(new HoatDong(HocSinhUI.docThoiGian(luc), luc, moTa, ten, tt));
         }
         hoatDong.removeIf(h -> h.luc == null);
         hoatDong.sort(Comparator.comparing((HoatDong h) -> h.luc).reversed());
@@ -218,7 +206,7 @@ public class TrangChuSinhVien extends TrangSinhVien {
         return dong;
     }
 
-    private record HoatDong(LocalDateTime luc, String lucIso, String hanhDong, String tenSuKien, String trangThai, int soSao) {
+    private record HoatDong(LocalDateTime luc, String lucIso, String hanhDong, String tenSuKien, String trangThai) {
     }
 
     /** Một dòng hoạt động: chấm icon tròn | "Hành động" + tên sự kiện | thời gian. */
@@ -229,19 +217,12 @@ public class TrangChuSinhVien extends TrangSinhVien {
         dong.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
         dong.setAlignmentX(LEFT_ALIGNMENT);
 
-        String icon;
-        Color[] mau;
-        if (h.soSao > 0) {
-            icon = Icons.EDIT;
-            mau = new Color[]{Theme.WARNING, Theme.WARNING_SOFT};
-        } else {
-            mau = HocSinhUI.mau(h.trangThai);
-            icon = switch (h.trangThai) {
-                case "Đã tham gia" -> Icons.CHECK_CIRCLE;
-                case "Vắng mặt", "Đã hủy" -> Icons.X;
-                default -> Icons.CALENDAR;
-            };
-        }
+        Color[] mau = HocSinhUI.mau(h.trangThai);
+        String icon = switch (h.trangThai) {
+            case "Đã tham gia" -> Icons.CHECK_CIRCLE;
+            case "Vắng mặt", "Đã hủy" -> Icons.X;
+            default -> Icons.CALENDAR;
+        };
         JLabel tron = new JLabel(Icons.of(icon, 18, mau[0])) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -264,12 +245,6 @@ public class TrangChuSinhVien extends TrangSinhVien {
         chu.setLayout(new BoxLayout(chu, BoxLayout.Y_AXIS));
         JPanel dongDau = UI.hang(6, UI.nhan(h.hanhDong, Theme.SMALL_BOLD, mau[0]));
         ((FlowLayout) dongDau.getLayout()).setHgap(0);
-        if (h.soSao > 0) {
-            SaoDanhGia sao = new SaoDanhGia(12, false);
-            sao.setGiaTri(h.soSao);
-            dongDau.add(Box.createHorizontalStrut(8));
-            dongDau.add(sao);
-        }
         dongDau.setAlignmentX(LEFT_ALIGNMENT);
         JLabel ten = UI.nhan(h.tenSuKien, Theme.BODY, Theme.TEXT);
         ten.setAlignmentX(LEFT_ALIGNMENT);

@@ -8,7 +8,7 @@ import java.awt.*;
 
 /**
  * Hộp thoại "Xem chi tiết sự kiện" + các thao tác Đăng ký / Hủy đăng ký dùng chung cho mọi trang.
- * Lấy dữ liệu từ 3 API: chi tiết sự kiện, trạng thái của tôi, tổng hợp đánh giá.
+ * Lấy dữ liệu từ 2 API: chi tiết sự kiện và trạng thái của tôi.
  */
 final class ChiTietSuKien {
 
@@ -19,7 +19,6 @@ final class ChiTietSuKien {
         Api.chayNen(cha, () -> {
             JsonObject ct = Api.obj(Api.get("/api/su-kien/" + suKienId));
             ct.add("cuaToi", Api.get("/api/dang-ky/trang-thai?suKienId=" + suKienId + "&tenDangNhap=" + Api.e(tenDangNhap)));
-            ct.add("danhGia", Api.get("/api/danh-gia/su-kien/" + suKienId));
             return ct;
         }, ct -> dungHopThoai(cha, ct, tenDangNhap, sauKhiDoi));
     }
@@ -27,7 +26,6 @@ final class ChiTietSuKien {
     private static void dungHopThoai(Component cha, JsonObject ct, String tenDangNhap, Runnable sauKhiDoi) {
         JsonObject sk = Api.obj(ct, "suKien");
         JsonObject toi = Api.obj(ct, "cuaToi");
-        JsonObject dg = Api.obj(ct, "danhGia");
         String ten = Api.s(sk, "tenSuKien");
         String trangThaiToi = Api.s(toi, "trangThai");
 
@@ -48,14 +46,7 @@ final class ChiTietSuKien {
         cho.add(UI.nhan(da + " / " + (toiDa > 0 ? toiDa : "∞") + " chỗ", Theme.BODY_BOLD, Theme.TEXT), BorderLayout.WEST);
         cho.add(UI.thanhTienDo(toiDa > 0 ? (double) da / toiDa : 0, da >= toiDa && toiDa > 0 ? Theme.DANGER : Theme.PRIMARY),
                 BorderLayout.CENTER);
-        d.truong("Đã đăng ký", cho, false);
-
-        // Đánh giá trung bình bằng ngôi sao
-        long soLuot = Api.n(dg, "soLuot");
-        SaoDanhGia sao = new SaoDanhGia(18, false);
-        sao.setGiaTri((int) Math.round(Api.d(dg, "diemTrungBinh")));
-        d.truong("Đánh giá của sinh viên", soLuot == 0 ? UI.nhan("Chưa có đánh giá", Theme.BODY, Theme.MUTED)
-                : UI.hang(8, sao, UI.nhan(Api.s(dg, "diemTrungBinh") + "/5  (" + soLuot + " lượt)", Theme.SMALL, Theme.MUTED)), false);
+        d.truong("Đã đăng ký", cho, true);
 
         JTextArea moTa = UI.vungChu(4);
         moTa.setText(Api.s(sk, "moTa"));

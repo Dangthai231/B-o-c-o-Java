@@ -19,7 +19,6 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
     public static final String TRANG_CHU = "trangchu";
     public static final String TRA_CUU = "tracuu";
     public static final String CUA_TOI = "cuatoi";
-    public static final String DANH_GIA = "danhgia";
     public static final String CA_NHAN = "canhan";
     public static final String THONG_BAO = "thongbao";
 
@@ -35,7 +34,6 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
 
     // Các trang con
     private TraCuuSuKien traCuuSuKien;
-    private DanhGiaPhanHoi danhGiaPhanHoi;
 
     public DashboardHocSinh() {
         this("hocsinh01");
@@ -52,11 +50,9 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
 
         // 1. Khởi tạo các trang con (mỗi trang tự gọi API khi được mở)
         traCuuSuKien = new TraCuuSuKien(this);
-        danhGiaPhanHoi = new DanhGiaPhanHoi(this);
         cacTrang.put(TRANG_CHU, new TrangChuSinhVien(this));
         cacTrang.put(TRA_CUU, traCuuSuKien);
         cacTrang.put(CUA_TOI, new SuKienCuaToi(this));
-        cacTrang.put(DANH_GIA, danhGiaPhanHoi);
         cacTrang.put(THONG_BAO, new ThongBaoSinhVien(this));
         cacTrang.put(CA_NHAN, new ThongTinCaNhan(this, this::capNhatTenHienThi));
 
@@ -115,7 +111,6 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
         themMuc(menu, TRANG_CHU, "Trang chủ", Icons.HOME);
         themMuc(menu, TRA_CUU, "Tra cứu sự kiện", Icons.SEARCH);
         themMuc(menu, CUA_TOI, "Sự kiện của tôi", Icons.CALENDAR);
-        themMuc(menu, DANH_GIA, "Đánh giá và phản hồi", Icons.EDIT);
         themMuc(menu, THONG_BAO, "Thông báo", Icons.BELL);
         themMuc(menu, CA_NHAN, "Thông tin cá nhân", Icons.USER);
         sidebar.add(menu, BorderLayout.CENTER);
@@ -300,12 +295,6 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
     public void timSuKien(String tuKhoa) {
         traCuuSuKien.datTuKhoa(tuKhoa);
         moTrang(TRA_CUU);
-    }
-
-    @Override
-    public void danhGia(long suKienId) {
-        danhGiaPhanHoi.chonSuKienKhiTai(suKienId);
-        moTrang(DANH_GIA);
     }
 
     @Override

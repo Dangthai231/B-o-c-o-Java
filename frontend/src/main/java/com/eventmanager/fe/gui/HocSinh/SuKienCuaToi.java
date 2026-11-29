@@ -30,7 +30,6 @@ public class SuKienCuaToi extends TrangSinhVien {
 
     private final List<JsonObject> tatCa = new ArrayList<>();
     private final List<JsonObject> dangHien = new ArrayList<>();
-    private final Set<Long> daDanhGia = new HashSet<>();
 
     public SuKienCuaToi(DieuHuong dieuHuong) {
         super(dieuHuong);
@@ -67,17 +66,15 @@ public class SuKienCuaToi extends TrangSinhVien {
         bang.doRongCot(2, 130);
         bang.doRongCot(3, 130);
         HocSinhUI.cotNhan(bang, 4);
-        bang.coDinhCot(5, 200);
+        bang.coDinhCot(5, 150);
         bang.cotThaoTac(5, List.of(
                         new BangDep.NutThaoTac("chitiet", "Chi tiết", Icons.EYE, "Xem chi tiết sự kiện"),
-                        new BangDep.NutThaoTac("danhgia", "Đánh giá", Icons.EDIT, "Đánh giá sự kiện đã tham gia"),
                         new BangDep.NutThaoTac("huy", "Hủy", Icons.X, "Hủy đăng ký")),
                 (ma, dong) -> {
                     if (dong >= dangHien.size()) return false;
                     JsonObject o = dangHien.get(dong);
                     String tt = Api.s(o, "trangThai");
                     return switch (ma) {
-                        case "danhgia" -> "Đã tham gia".equals(tt);
                         case "huy" -> "Đã đăng ký".equals(tt) && !HocSinhUI.daBatDau(Api.s(o, "thoiGianBatDau"));
                         default -> true;
                     };
@@ -86,7 +83,6 @@ public class SuKienCuaToi extends TrangSinhVien {
                     JsonObject o = dangHien.get(dong);
                     switch (ma) {
                         case "chitiet" -> ChiTietSuKien.hien(this, Api.n(o, "suKienId"), dieuHuong.tenDangNhap(), this::taiLai);
-                        case "danhgia" -> dieuHuong.danhGia(Api.n(o, "suKienId"));
                         case "huy" -> ChiTietSuKien.huyDangKy(this, Api.n(o, "id"), Api.s(o, "tenSuKien"),
                                 dieuHuong.tenDangNhap(), this::taiLai);
                         default -> {
@@ -102,14 +98,13 @@ public class SuKienCuaToi extends TrangSinhVien {
         add(giua, BorderLayout.CENTER);
     }
 
-    /** GET /api/dang-ky/cua-toi và /api/danh-gia/cua-toi (để biết sự kiện nào đã đánh giá). */
+    /** GET /api/dang-ky/cua-toi */
     @Override
     public void taiLai() {
         String ten = Api.e(dieuHuong.tenDangNhap());
         Api.chayNen(this, () -> {
             JsonObject kq = new JsonObject();
             kq.add("dangKy", Api.get("/api/dang-ky/cua-toi?tenDangNhap=" + ten));
-            kq.add("danhGia", Api.get("/api/danh-gia/cua-toi?tenDangNhap=" + ten));
             return kq;
         }, kq -> {
             tatCa.clear();
@@ -125,8 +120,6 @@ public class SuKienCuaToi extends TrangSinhVien {
                     }
                 }
             }
-            daDanhGia.clear();
-            for (JsonElement el : Api.arr(kq, "danhGia")) daDanhGia.add(Api.n(el.getAsJsonObject(), "suKienId"));
 
             theTong.setSo(tatCa.size());
             theSapToi.setSo(sapToi);
@@ -154,8 +147,6 @@ public class SuKienCuaToi extends TrangSinhVien {
             if (tab != 0 && nhom(o) != tab) continue;
             dangHien.add(o);
             String tt = Api.s(o, "trangThai");
-            // Đã tham gia mà chưa đánh giá -> nhắc bằng nhãn "Chờ đánh giá"
-            if ("Đã tham gia".equals(tt) && !daDanhGia.contains(Api.n(o, "suKienId"))) tt = "Chờ đánh giá";
             bang.themDong(Api.n(o, "id"),
                     Api.s(o, "tenSuKien") + "\n" + Api.s(o, "maSuKien") + "  |  " + Api.s(o, "diaDiem"),
                     HocSinhUI.thoiGian(Api.s(o, "thoiGianBatDau")),

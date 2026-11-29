@@ -31,9 +31,6 @@ public abstract class TrangSinhVien extends JPanel {
         /** Mở Tra cứu sự kiện với sẵn từ khóa (ô tìm kiếm trên thanh trên cùng). */
         void timSuKien(String tuKhoa);
 
-        /** Mở trang Đánh giá, chọn sẵn sự kiện. */
-        void danhGia(long suKienId);
-
         /** Đếm lại thông báo chưa đọc trên chuông (sau khi sinh viên đọc thông báo). */
         void capNhatChuong();
 

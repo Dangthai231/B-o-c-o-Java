@@ -29,10 +29,12 @@ public class AdminSeeder {
     private final SuKienRepository suKienRepo;
     private final ThongBaoRepository thongBaoRepo;
     private final PhanCongRepository phanCongRepo;
+    private final TaiKhoanQuyenRepository taiKhoanQuyenRepo;
 
     public AdminSeeder(TaiKhoanRepository taiKhoanRepo, SinhVienRepository sinhVienRepo, QuyenRepository quyenRepo,
                        VaiTroQuyenRepository vaiTroQuyenRepo, YeuCauThayDoiRepository yeuCauRepo,
-                       SuKienRepository suKienRepo, ThongBaoRepository thongBaoRepo, PhanCongRepository phanCongRepo) {
+                       SuKienRepository suKienRepo, ThongBaoRepository thongBaoRepo, PhanCongRepository phanCongRepo,
+                       TaiKhoanQuyenRepository taiKhoanQuyenRepo) {
         this.taiKhoanRepo = taiKhoanRepo;
         this.sinhVienRepo = sinhVienRepo;
         this.quyenRepo = quyenRepo;
@@ -41,6 +43,7 @@ public class AdminSeeder {
         this.suKienRepo = suKienRepo;
         this.thongBaoRepo = thongBaoRepo;
         this.phanCongRepo = phanCongRepo;
+        this.taiKhoanQuyenRepo = taiKhoanQuyenRepo;
     }
 
     private static final String[] HO_TEN_CAN_BO = {
@@ -52,6 +55,7 @@ public class AdminSeeder {
     public void seed() {
         try {
             taoDanhMucQuyen();
+            xoaQuyenDaBo("DANH_GIA_SU_KIEN");
             boSungThongTinTaiKhoan();
             taoYeuCauMau();
             taoKeHoachChoDuyet();
@@ -78,7 +82,6 @@ public class AdminSeeder {
                 {"DUYET_THONG_BAO", "Duyệt và đăng thông báo", "Thông báo", "Duyệt, đăng và gỡ thông báo", List.of(HangSo.ADMIN)},
                 {"XEM_BAO_CAO", "Xem báo cáo thống kê", "Báo cáo", "Xem số liệu tổng hợp các sự kiện", List.of(HangSo.ADMIN, HangSo.CAN_BO)},
                 {"DANG_KY_SU_KIEN", "Đăng ký tham gia sự kiện", "Sinh viên", "Tra cứu, đăng ký, hủy đăng ký sự kiện", List.of(HangSo.HOC_SINH)},
-                {"DANH_GIA_SU_KIEN", "Đánh giá sự kiện", "Sinh viên", "Đánh giá và phản hồi sự kiện đã tham gia", List.of(HangSo.HOC_SINH)},
         };
         boolean chuaCoVaiTroQuyen = vaiTroQuyenRepo.count() == 0;
         for (Object[] r : ds) {
@@ -102,6 +105,13 @@ public class AdminSeeder {
                 }
             }
         }
+    }
+
+    // Chức năng đã bỏ (VD: đánh giá sự kiện) -> xóa quyền đó khỏi DB cũ để màn Phân quyền không còn hiện
+    private void xoaQuyenDaBo(String ma) {
+        vaiTroQuyenRepo.deleteAll(vaiTroQuyenRepo.findAll().stream().filter(v -> ma.equals(v.getMaQuyen())).toList());
+        taiKhoanQuyenRepo.deleteAll(taiKhoanQuyenRepo.findAll().stream().filter(t -> ma.equals(t.getMaQuyen())).toList());
+        quyenRepo.findByMaQuyen(ma).ifPresent(quyenRepo::delete);
     }
 
     // ---------- 2. Điền họ tên, email, mã số, trạng thái cho tài khoản cũ ----------

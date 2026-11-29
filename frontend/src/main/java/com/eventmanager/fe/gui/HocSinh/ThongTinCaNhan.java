@@ -21,7 +21,7 @@ public class ThongTinCaNhan extends TrangSinhVien {
     private final JLabel lblHoTen = UI.nhan(" ", Theme.H2, Theme.TEXT);
     private final JLabel lblMaSv = UI.nhan(" ", Theme.BODY, Theme.MUTED);
     private final JLabel lblThamGia = UI.nhan("–", Theme.NUMBER, Theme.SUCCESS);
-    private final JLabel lblDanhGia = UI.nhan("–", Theme.NUMBER, Theme.WARNING);
+    private final JLabel lblDangKy = UI.nhan("–", Theme.NUMBER, Theme.WARNING);
 
     private final UI.TextFieldDep txtTenDangNhap = UI.oNhap(null);
     private final UI.TextFieldDep txtMaSv = UI.oNhap("VD: 2281010001");
@@ -69,7 +69,7 @@ public class ThongTinCaNhan extends TrangSinhVien {
         JPanel soLieu = new JPanel(new GridLayout(1, 2, 10, 0));
         soLieu.setOpaque(false);
         soLieu.add(oSo(lblThamGia, "Sự kiện đã tham gia"));
-        soLieu.add(oSo(lblDanhGia, "Đánh giá đã gửi"));
+        soLieu.add(oSo(lblDangKy, "Lượt đăng ký"));
         soLieu.setAlignmentX(CENTER_ALIGNMENT);
         noiDung.add(soLieu);
 
@@ -137,7 +137,7 @@ public class ThongTinCaNhan extends TrangSinhVien {
         return HocSinhUI.the("Chỉnh sửa thông tin", null, form);
     }
 
-    /** GET hồ sơ + đếm số sự kiện đã tham gia / đánh giá đã gửi cho thẻ bên trái. */
+    /** GET hồ sơ + đếm số sự kiện đã tham gia / lượt đăng ký (trừ đã hủy) cho thẻ bên trái. */
     @Override
     public void taiLai() {
         String ten = Api.e(dieuHuong.tenDangNhap());
@@ -146,7 +146,6 @@ public class ThongTinCaNhan extends TrangSinhVien {
             JsonObject kq = new JsonObject();
             kq.add("hoSo", Api.get("/api/sinh-vien/thong-tin?tenDangNhap=" + ten));
             kq.add("dangKy", Api.get("/api/dang-ky/cua-toi?tenDangNhap=" + ten));
-            kq.add("danhGia", Api.get("/api/danh-gia/cua-toi?tenDangNhap=" + ten));
             return kq;
         }, kq -> {
             JsonObject sv = Api.obj(kq, "hoSo");
@@ -159,12 +158,14 @@ public class ThongTinCaNhan extends TrangSinhVien {
             dcNgaySinh.setDate(HocSinhUI.tuIsoNgay(Api.s(sv, "ngaySinh")));
             capNhatTheHoSo(Api.s(sv, "hoTen"), Api.s(sv, "maSinhVien"), Api.s(sv, "lop"));
 
-            long thamGia = 0;
+            long thamGia = 0, dangKy = 0;
             for (JsonElement el : Api.arr(kq, "dangKy")) {
-                if ("Đã tham gia".equals(Api.s(el.getAsJsonObject(), "trangThai"))) thamGia++;
+                String tt = Api.s(el.getAsJsonObject(), "trangThai");
+                if ("Đã tham gia".equals(tt)) thamGia++;
+                if (!"Đã hủy".equals(tt)) dangKy++;
             }
             lblThamGia.setText(String.valueOf(thamGia));
-            lblDanhGia.setText(String.valueOf(Api.arr(kq, "danhGia").size()));
+            lblDangKy.setText(String.valueOf(dangKy));
         });
     }
 
