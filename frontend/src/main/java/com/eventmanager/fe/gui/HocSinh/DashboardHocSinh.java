@@ -179,9 +179,11 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
         JPopupMenu popup = new JPopupMenu();
         JMenuItem miCaNhan = new JMenuItem("Thông tin cá nhân", Icons.of(Icons.USER, 16, Theme.TEXT_2));
         miCaNhan.addActionListener(e -> moTrang(CA_NHAN));
+        JMenuItem miDoiMatKhau = new JMenuItem("Đổi mật khẩu", Icons.of(Icons.LOCK, 16, Theme.TEXT_2));
+        miDoiMatKhau.addActionListener(e -> HopThoai.doiMatKhau(mainPanel));
         JMenuItem miDangXuat = new JMenuItem("Đăng xuất", Icons.of(Icons.LOGOUT, 16, Theme.DANGER));
         miDangXuat.addActionListener(e -> dangXuat());
-        for (JMenuItem mi : new JMenuItem[]{miCaNhan, miDangXuat}) {
+        for (JMenuItem mi : new JMenuItem[]{miCaNhan, miDoiMatKhau, miDangXuat}) {
             mi.setFont(Theme.BODY);
             mi.setBorder(new EmptyBorder(8, 12, 8, 24));
             mi.setBackground(Color.WHITE);

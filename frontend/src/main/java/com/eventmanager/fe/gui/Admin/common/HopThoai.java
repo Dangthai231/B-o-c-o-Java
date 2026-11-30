@@ -184,6 +184,65 @@ public final class HopThoai {
         return kq[0];
     }
 
+    /** Đổi mật khẩu của chính người đang đăng nhập (mọi vai trò): PUT /api/tai-khoan/doi-mat-khau. */
+    public static void doiMatKhau(Component cha) {
+        FormDialog d = new FormDialog(cha, "Đổi mật khẩu", "Mật khẩu mới có ít nhất 6 ký tự", 420);
+        JPasswordField oCu = UI.oMatKhau();
+        JPasswordField oMoi = UI.oMatKhau();
+        JPasswordField oNhapLai = UI.oMatKhau();
+        d.truong("Mật khẩu hiện tại *", oCu, true);
+        d.truong("Mật khẩu mới *", oMoi, true);
+        d.truong("Nhập lại mật khẩu mới *", oNhapLai, true);
+        JLabel loi = UI.nhan(" ", Theme.SMALL, Theme.DANGER);
+        d.khoi(loi);
+        JButton huy = UI.nut("Hủy", UI.Kieu.VIEN);
+        huy.addActionListener(e -> d.dispose());
+        JButton ok = UI.nut("Đổi mật khẩu", UI.Kieu.CHINH);
+        ok.addActionListener(e -> {
+            String cu = new String(oCu.getPassword());
+            String moi = new String(oMoi.getPassword());
+            if (cu.isEmpty()) { loi.setText("Vui lòng nhập mật khẩu hiện tại"); return; }
+            if (moi.trim().length() < 6) { loi.setText("Mật khẩu mới phải có ít nhất 6 ký tự"); return; }
+            if (!moi.equals(new String(oNhapLai.getPassword()))) { loi.setText("Hai lần nhập mật khẩu mới không khớp"); return; }
+            loi.setText(" ");
+            ok.setEnabled(false);
+            com.google.gson.JsonObject body = new com.google.gson.JsonObject();
+            body.addProperty("matKhauCu", cu);
+            body.addProperty("matKhauMoi", moi);
+            new SwingWorker<String, Void>() {
+                @Override
+                protected String doInBackground() {
+                    try {
+                        com.eventmanager.fe.api.ApiClient.put("/api/tai-khoan/doi-mat-khau", body);
+                        return null;
+                    } catch (com.eventmanager.fe.api.ApiClient.ApiException ex) {
+                        return ex.getMessage();
+                    }
+                }
+
+                @Override
+                protected void done() {
+                    ok.setEnabled(true);
+                    String thongBaoLoi;
+                    try {
+                        thongBaoLoi = get();
+                    } catch (Exception ex) {
+                        thongBaoLoi = "Không đổi được mật khẩu";
+                    }
+                    if (thongBaoLoi != null) {
+                        loi.setText(thongBaoLoi);
+                        return;
+                    }
+                    d.dispose();
+                    thanhCong(cha, "Đổi mật khẩu thành công");
+                }
+            }.execute();
+        });
+        d.nut(huy);
+        d.nut(ok);
+        d.hien();
+    }
+
     public static void loi(Component cha, String noiDung) {
         JOptionPane.showMessageDialog(cha, noiDung, "Không thực hiện được", JOptionPane.WARNING_MESSAGE);
     }

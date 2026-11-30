@@ -4,6 +4,7 @@ import com.eventmanager.backend.admin.common.DuLieu;
 import com.eventmanager.backend.admin.common.HangSo;
 import com.eventmanager.backend.entity.*;
 import com.eventmanager.backend.repository.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -30,11 +31,14 @@ public class AdminSeeder {
     private final ThongBaoRepository thongBaoRepo;
     private final PhanCongRepository phanCongRepo;
     private final TaiKhoanQuyenRepository taiKhoanQuyenRepo;
+    private final boolean seedDemo;
 
     public AdminSeeder(TaiKhoanRepository taiKhoanRepo, SinhVienRepository sinhVienRepo, QuyenRepository quyenRepo,
                        VaiTroQuyenRepository vaiTroQuyenRepo, YeuCauThayDoiRepository yeuCauRepo,
                        SuKienRepository suKienRepo, ThongBaoRepository thongBaoRepo, PhanCongRepository phanCongRepo,
-                       TaiKhoanQuyenRepository taiKhoanQuyenRepo) {
+                       TaiKhoanQuyenRepository taiKhoanQuyenRepo,
+                       @Value("${app.seed-demo:true}") boolean seedDemo) {
+        this.seedDemo = seedDemo;
         this.taiKhoanRepo = taiKhoanRepo;
         this.sinhVienRepo = sinhVienRepo;
         this.quyenRepo = quyenRepo;
@@ -54,8 +58,10 @@ public class AdminSeeder {
     @EventListener(ApplicationReadyEvent.class)
     public void seed() {
         try {
+            // Danh mục quyền luôn cần (phân quyền dựa vào nó), không phải dữ liệu demo
             taoDanhMucQuyen();
             xoaQuyenDaBo("DANH_GIA_SU_KIEN");
+            if (!seedDemo) return;
             boSungThongTinTaiKhoan();
             taoYeuCauMau();
             taoKeHoachChoDuyet();
@@ -116,7 +122,6 @@ public class AdminSeeder {
 
     // ---------- 2. Điền họ tên, email, mã số, trạng thái cho tài khoản cũ ----------
     private void boSungThongTinTaiKhoan() {
-        boolean daCoTaiKhoanKhoa = taiKhoanRepo.countByTrangThai(HangSo.TK_BI_KHOA) > 0;
         LocalDateTime goc = LocalDateTime.now().minusDays(50).withHour(8).withMinute(30).withSecond(0).withNano(0);
 
         List<TaiKhoan> ds = taiKhoanRepo.findAll();
@@ -143,10 +148,6 @@ public class AdminSeeder {
             }
             if (DuLieu.rong(tk.getTrangThai())) {
                 tk.setTrangThai(HangSo.TK_HOAT_DONG);
-                // Dữ liệu mẫu: khóa sẵn 1 tài khoản cán bộ để thấy trạng thái "Bị khóa"
-                if (!daCoTaiKhoanKhoa && "canbo15".equals(tk.getTenDangNhap())) {
-                    tk.setTrangThai(HangSo.TK_BI_KHOA);
-                }
                 thayDoi = true;
             }
             if (tk.getNgayTao() == null) {

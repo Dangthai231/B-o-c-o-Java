@@ -90,7 +90,7 @@ public class AuthController {
         return taiKhoanService.sangMap(repo.findByTenDangNhap(PhamVi.ten(auth)).orElseThrow());
     }
 
-    // Đổi mật khẩu của chính mình (mọi vai trò). Body: {matKhauCu, matKhauMoi}
+    // Đổi mật khẩu của chính mình (mọi vai trò). Body: {matKhauCu, matKhauMoi}. Tên đăng nhập lấy từ token.
     @PutMapping("/api/tai-khoan/doi-mat-khau")
     public Map<String, String> doiMatKhauCuaToi(@RequestBody Map<String, Object> body, Authentication auth) {
         taiKhoanService.doiMatKhau(PhamVi.ten(auth), DuLieu.chuoi(body, "matKhauCu"), DuLieu.chuoi(body, "matKhauMoi"));
@@ -146,14 +146,6 @@ public class AuthController {
     public Map<String, String> xoa(@PathVariable Long id) {
         taiKhoanService.xoa(id);
         return Map.of("message", "Đã xóa tài khoản");
-    }
-
-    // PUT /api/admin/doi-mat-khau   Body: {matKhauCu, matKhauMoi}. Tên đăng nhập lấy từ token, không lấy từ body.
-    @PutMapping("/api/admin/doi-mat-khau")
-    public Map<String, String> doiMatKhau(@RequestBody Map<String, Object> body, Authentication auth) {
-        taiKhoanService.doiMatKhau(PhamVi.ten(auth),
-                DuLieu.chuoi(body, "matKhauCu"), DuLieu.chuoi(body, "matKhauMoi"));
-        return Map.of("message", "Đổi mật khẩu thành công");
     }
 
     @GetMapping("/api/admin/can-bo")
@@ -221,5 +213,11 @@ public class AuthController {
     public Map<String, Object> guiYeuCau(@RequestBody Map<String, Object> body, Authentication auth) {
         body.put("tenDangNhap", PhamVi.ten(auth)); // người gửi = người đang đăng nhập
         return yeuCauService.guiYeuCau(body);
+    }
+
+    // Yêu cầu thay đổi gần nhất của người đang đăng nhập ({} nếu chưa gửi lần nào)
+    @GetMapping("/api/yeu-cau-thay-doi/cua-toi")
+    public Map<String, Object> yeuCauCuaToi(Authentication auth) {
+        return yeuCauService.ganNhatCua(PhamVi.ten(auth));
     }
 }

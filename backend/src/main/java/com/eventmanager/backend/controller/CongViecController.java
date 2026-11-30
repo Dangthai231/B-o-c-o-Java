@@ -187,6 +187,7 @@ public class CongViecController {
         CongViec cv = layVaKiemTraQuyenSua(id, auth);
         if (body.get("nhanSu") != null) {
             cv.setNhanSu(body.get("nhanSu").toString().trim());
+            kiemTraNguoiThucHien(cv); // cùng điều kiện như khi thêm / sửa công việc
         }
         if (body.get("mucDoUuTien") != null) {
             cv.setMucDoUuTien(body.get("mucDoUuTien").toString().trim());
@@ -267,12 +268,17 @@ public class CongViecController {
         if (cv.getTienDo() != null && (cv.getTienDo() < 0 || cv.getTienDo() > 100)) {
             throw new LoiNghiepVu("Tiến độ phải từ 0 đến 100");
         }
+        kiemTraNguoiThucHien(cv);
+    }
+
+    /** Người thực hiện (nếu có) phải là tài khoản Cán bộ đang hoạt động. */
+    private void kiemTraNguoiThucHien(CongViec cv) {
         String nguoi = cv.getTenDangNhapNhanSu();
-        if (!nguoi.isEmpty()) {
-            TaiKhoan tk = taiKhoanRepo.findByTenDangNhap(nguoi)
-                    .orElseThrow(() -> new LoiNghiepVu("Người thực hiện \"" + nguoi + "\" không tồn tại"));
-            if (!HangSo.CAN_BO.equals(tk.getVaiTro())) throw new LoiNghiepVu("Chỉ giao việc cho tài khoản Cán bộ");
-        }
+        if (nguoi.isEmpty()) return;
+        TaiKhoan tk = taiKhoanRepo.findByTenDangNhap(nguoi)
+                .orElseThrow(() -> new LoiNghiepVu("Người thực hiện \"" + nguoi + "\" không tồn tại"));
+        if (!HangSo.CAN_BO.equals(tk.getVaiTro())) throw new LoiNghiepVu("Chỉ giao việc cho tài khoản Cán bộ");
+        if (HangSo.TK_BI_KHOA.equals(tk.getTrangThai())) throw new LoiNghiepVu("Tài khoản cán bộ \"" + nguoi + "\" đang bị khóa");
     }
 
     private String sinhMa() {

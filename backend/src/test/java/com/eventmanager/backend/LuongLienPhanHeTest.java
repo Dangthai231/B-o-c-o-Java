@@ -359,12 +359,51 @@ class LuongLienPhanHeTest {
         assertEquals(200, del("/api/admin/su-kien/phan-cong/" + pcId, admin).status());
         assertEquals(403, get("/api/dang-ky/theo-su-kien?suKienId=" + keHoachId, cb3).status());
 
-        // Đổi mật khẩu không đổi được của người khác
-        assertEquals(200, put("/api/admin/doi-mat-khau", admin,
+        // Đổi mật khẩu không đổi được của người khác (tên đăng nhập lấy từ token)
+        assertEquals(200, put("/api/tai-khoan/doi-mat-khau", admin,
                 "{\"tenDangNhap\":\"canbo01\",\"matKhauCu\":\"admin123\",\"matKhauMoi\":\"admin456\"}").status());
         dangNhap("admin", "admin456");
         dangNhap("canbo01", "canbo123");
-        put("/api/admin/doi-mat-khau", admin, "{\"matKhauCu\":\"admin456\",\"matKhauMoi\":\"admin123\"}");
+        put("/api/tai-khoan/doi-mat-khau", admin, "{\"matKhauCu\":\"admin456\",\"matKhauMoi\":\"admin123\"}");
+
+        // Cán bộ / sinh viên tự đổi mật khẩu của mình
+        assertEquals(400, put("/api/tai-khoan/doi-mat-khau", sv5, "{\"matKhauCu\":\"sai\",\"matKhauMoi\":\"hs123456\"}").status());
+        assertEquals(200, put("/api/tai-khoan/doi-mat-khau", sv5, "{\"matKhauCu\":\"hs123\",\"matKhauMoi\":\"hs123456\"}").status());
+        dangNhap("hocsinh05", "hs123456");
+        put("/api/tai-khoan/doi-mat-khau", sv5, "{\"matKhauCu\":\"hs123456\",\"matKhauMoi\":\"hs123\"}");
+    }
+
+    // ---------------- 12b. Quyền Admin cấp riêng có tác dụng thật ----------------
+
+    @Test @Order(14)
+    void t12b_capQuyenRieng_coHieuLuc() throws Exception {
+        long idCb2 = taiKhoanRepo.findByTenDangNhap("canbo02").orElseThrow().getId();
+        assertEquals(403, get("/api/admin/tai-khoan", cb2).status(), "Chưa có quyền");
+        assertEquals(200, put("/api/admin/phan-quyen/tai-khoan/" + idCb2 + "/quyen", admin,
+                "{\"dsMaQuyen\":[\"QL_TAI_KHOAN\"]}").status());
+        assertEquals(200, get("/api/admin/tai-khoan", cb2).status(), "Được cấp QL_TAI_KHOAN -> dùng được API tài khoản");
+        assertEquals(403, get("/api/admin/phan-quyen/quyen", cb2).status(), "Quyền khác vẫn bị chặn");
+        assertEquals(200, put("/api/admin/phan-quyen/tai-khoan/" + idCb2 + "/quyen", admin, "{\"dsMaQuyen\":[]}").status());
+        assertEquals(403, get("/api/admin/tai-khoan", cb2).status(), "Thu hồi quyền có hiệu lực ngay");
+    }
+
+    // ---------------- 12c. Sinh viên đổi thông tin phải qua Admin duyệt ----------------
+
+    @Test @Order(15)
+    void t12c_yeuCauThayDoiThongTin() throws Exception {
+        String hoTenCu = (String) get("/api/sinh-vien/thong-tin", sv1).map().get("hoTen");
+        put("/api/sinh-vien/cap-nhat", sv1, "{\"hoTen\":\"Ten Tu Sua\",\"ngaySinh\":\"2004-05-20\"}");
+        Map<String, Object> sau = get("/api/sinh-vien/thong-tin", sv1).map();
+        assertEquals(hoTenCu, sau.get("hoTen"), "Không sửa thẳng họ tên");
+        assertEquals("2004-05-20", sau.get("ngaySinh"), "Ngày sinh sửa trực tiếp được");
+
+        assertEquals(400, post("/api/yeu-cau-thay-doi/gui", sv1, "{\"lyDo\":\"khong doi gi\"}").status(), "Phải có ít nhất 1 trường");
+        Kq gui = post("/api/yeu-cau-thay-doi/gui", sv1, "{\"hoTenMoi\":\"Nguyen Van Moi\",\"lyDo\":\"Sai chinh ta\"}");
+        assertEquals(200, gui.status(), gui.body());
+        long ycId = id(gui.map().get("id"));
+        assertEquals("Chờ duyệt", get("/api/yeu-cau-thay-doi/cua-toi", sv1).map().get("trangThai"));
+        assertEquals(200, put("/api/admin/yeu-cau/" + ycId + "/chap-nhan", admin, "{}").status());
+        assertEquals("Nguyen Van Moi", get("/api/sinh-vien/thong-tin", sv1).map().get("hoTen"), "Admin duyệt -> hồ sơ đổi");
     }
 
     // ---------------- 13. Hồi quy: các màn hình chính trả dữ liệu ----------------

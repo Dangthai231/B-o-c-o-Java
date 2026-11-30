@@ -4,6 +4,7 @@ import com.eventmanager.backend.entity.CongViec;
 import com.eventmanager.backend.entity.SuKien;
 import com.eventmanager.backend.repository.CongViecRepository;
 import com.eventmanager.backend.repository.SuKienRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -28,8 +29,13 @@ public class CongViecSeeder implements CommandLineRunner {
         this.suKienRepo = suKienRepo;
     }
 
+    // Tắt bằng app.seed-demo=false khi chạy với dữ liệu thật
+    @Value("${app.seed-demo:true}")
+    private boolean seedDemo;
+
     @Override
     public void run(String... args) {
+        if (!seedDemo) return;
         if (congViecRepo.count() > 0) {
             return;
         }

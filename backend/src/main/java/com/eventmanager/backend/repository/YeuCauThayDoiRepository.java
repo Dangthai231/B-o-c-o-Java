@@ -15,4 +15,6 @@ public interface YeuCauThayDoiRepository extends JpaRepository<YeuCauThayDoi, Lo
     long countByTrangThai(String trangThai);
 
     boolean existsByTenDangNhapAndTrangThai(String tenDangNhap, String trangThai);
+
+    java.util.Optional<YeuCauThayDoi> findFirstByTenDangNhapOrderByNgayGuiDesc(String tenDangNhap);
 }

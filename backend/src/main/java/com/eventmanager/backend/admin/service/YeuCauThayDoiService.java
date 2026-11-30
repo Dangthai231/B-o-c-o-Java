@@ -127,24 +127,48 @@ public class YeuCauThayDoiService {
         if (yeuCauRepo.existsByTenDangNhapAndTrangThai(tenDangNhap, HangSo.CHO_DUYET)) {
             throw new LoiNghiepVu("Bạn đang có một yêu cầu chờ duyệt, vui lòng đợi kết quả");
         }
+        String hoTen = DuLieu.chuoi(body, "hoTenMoi");
         String email = DuLieu.chuoi(body, "emailMoi");
         String sdt = DuLieu.chuoi(body, "soDienThoaiMoi");
+        String lop = DuLieu.chuoi(body, "lopMoi");
+        if (hoTen.isEmpty() && email.isEmpty() && sdt.isEmpty() && lop.isEmpty()) {
+            throw new LoiNghiepVu("Vui lòng nhập ít nhất một thông tin cần thay đổi");
+        }
         if (!email.isEmpty() && !email.matches(HangSo.REGEX_EMAIL)) {
             throw new LoiNghiepVu("Email không đúng định dạng");
         }
         if (!sdt.isEmpty() && !sdt.matches(HangSo.REGEX_SDT)) {
             throw new LoiNghiepVu("Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0");
         }
+        if (!email.isEmpty()) {
+            taiKhoanRepo.findByEmailIgnoreCase(email).ifPresent(khac -> {
+                if (!tenDangNhap.equals(khac.getTenDangNhap())) {
+                    throw new LoiNghiepVu("Email đã được tài khoản khác sử dụng");
+                }
+            });
+        }
         YeuCauThayDoi yc = new YeuCauThayDoi();
         yc.setTenDangNhap(tenDangNhap);
-        yc.setHoTenMoi(DuLieu.chuoi(body, "hoTenMoi"));
+        yc.setHoTenMoi(hoTen);
         yc.setEmailMoi(email);
         yc.setSoDienThoaiMoi(sdt);
-        yc.setLopMoi(DuLieu.chuoi(body, "lopMoi"));
+        yc.setLopMoi(lop);
         yc.setLyDo(DuLieu.chuoi(body, "lyDo"));
         yc.setTrangThai(HangSo.CHO_DUYET);
         yc.setNgayGui(LocalDateTime.now());
         return tomTat(yeuCauRepo.save(yc));
+    }
+
+    /** Yêu cầu gần nhất của người dùng (để màn Thông tin cá nhân hiện trạng thái). Chưa gửi lần nào -> {}. */
+    public Map<String, Object> ganNhatCua(String tenDangNhap) {
+        return yeuCauRepo.findFirstByTenDangNhapOrderByNgayGuiDesc(tenDangNhap)
+                .map(yc -> {
+                    Map<String, Object> m = tomTat(yc);
+                    m.put("lyDoTuChoi", DuLieu.khongNull(yc.getLyDoTuChoi()));
+                    m.put("ngayXuLy", DuLieu.dinhDang(yc.getNgayXuLy()));
+                    return m;
+                })
+                .orElseGet(LinkedHashMap::new);
     }
 
     // ==================== HÀM PHỤ ====================

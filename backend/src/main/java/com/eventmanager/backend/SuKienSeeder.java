@@ -9,6 +9,7 @@ import com.eventmanager.backend.repository.DangKySuKienRepository;
 import com.eventmanager.backend.repository.SinhVienRepository;
 import com.eventmanager.backend.repository.SuKienRepository;
 import com.eventmanager.backend.repository.ThongBaoRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
@@ -47,8 +48,13 @@ public class SuKienSeeder implements CommandLineRunner {
         this.thongBaoRepo = thongBaoRepo;
     }
 
+    // Tắt bằng app.seed-demo=false khi chạy với dữ liệu thật
+    @Value("${app.seed-demo:true}")
+    private boolean seedDemo;
+
     @Override
     public void run(String... args) {
+        if (!seedDemo) return;
         now = LocalDateTime.now().withHour(8).withMinute(0).withSecond(0).withNano(0);
         soSuKienMoi = soDangKyMoi = soThongBaoMoi = 0;
 

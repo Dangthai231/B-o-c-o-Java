@@ -41,7 +41,7 @@ public class CaiDatPanel extends TrangAdmin {
         new SwingWorker<String, Void>() {
             protected String doInBackground() {
                 try {
-                    Api.put("/api/admin/doi-mat-khau", Api.body("tenDangNhap", dieuHuong.tenDangNhap(), "matKhauCu", cu, "matKhauMoi", moi));
+                    Api.put("/api/tai-khoan/doi-mat-khau", Api.body("matKhauCu", cu, "matKhauMoi", moi));
                     return null;
                 } catch (Exception ex) { return ex.getMessage(); }
             }

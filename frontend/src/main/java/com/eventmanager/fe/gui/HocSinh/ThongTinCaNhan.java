@@ -10,7 +10,8 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
 /**
- * Use case "Quản lý thông tin cá nhân": xem thông tin cá nhân, cập nhật thông tin.
+ * Use case "Quản lý thông tin cá nhân": xem thông tin cá nhân, cập nhật ngày sinh,
+ * gửi yêu cầu thay đổi họ tên / email / SĐT / lớp để Admin duyệt.
  * Trái: thẻ hồ sơ (avatar, họ tên, mã SV, số sự kiện). Phải: form sửa thông tin.
  */
 public class ThongTinCaNhan extends TrangSinhVien {
@@ -31,11 +32,16 @@ public class ThongTinCaNhan extends TrangSinhVien {
     private final UI.TextFieldDep txtEmail = UI.oNhap("VD: ten@epu.edu.vn");
     private final UI.TextFieldDep txtSdt = UI.oNhap("10 chữ số, bắt đầu bằng 0");
     private final JLabel lblLoi = UI.nhan(" ", Theme.SMALL, Theme.DANGER);
+    private final JLabel lblYeuCau = UI.nhan(" ", Theme.SMALL, Theme.MUTED);
+
+    // Giá trị đang lưu trên hệ thống, để biết trường nào người dùng đã sửa
+    private String gocHoTen = "", gocEmail = "", gocSdt = "", gocLop = "", gocNgaySinh = "";
 
     public ThongTinCaNhan(DieuHuong dieuHuong, Runnable sauKhiLuu) {
         super(dieuHuong);
         this.sauKhiLuu = sauKhiLuu;
-        add(UI.tieuDeTrang("Thông tin cá nhân", "Xem và cập nhật thông tin liên lạc của bạn"), BorderLayout.NORTH);
+        add(UI.tieuDeTrang("Thông tin cá nhân",
+                "Ngày sinh cập nhật ngay; họ tên, email, số điện thoại, lớp được gửi Admin duyệt"), BorderLayout.NORTH);
 
         JPanel giua = new JPanel(new BorderLayout(18, 0));
         giua.setOpaque(false);
@@ -94,6 +100,7 @@ public class ThongTinCaNhan extends TrangSinhVien {
         JPanel form = new JPanel(new GridBagLayout());
         form.setOpaque(false);
         txtTenDangNhap.setEditable(false); // không cho sửa tên đăng nhập
+        txtMaSv.setEditable(false);        // mã sinh viên do Admin quản lý
         Object[][] truong = {
                 {"Tên đăng nhập", txtTenDangNhap}, {"Mã sinh viên", txtMaSv},
                 {"Họ và tên *", txtHoTen}, {"Ngày sinh", dcNgaySinh},
@@ -119,7 +126,7 @@ public class ThongTinCaNhan extends TrangSinhVien {
         }
 
         UI.FlatButton btnHoanTac = UI.nut("Hoàn tác", Icons.REFRESH, UI.Kieu.VIEN);
-        UI.FlatButton btnLuu = UI.nut("Lưu thay đổi", Icons.CHECK, UI.Kieu.CHINH);
+        UI.FlatButton btnLuu = UI.nut("Lưu / Gửi yêu cầu", Icons.CHECK, UI.Kieu.CHINH);
         btnHoanTac.addActionListener(e -> taiLai());
         btnLuu.addActionListener(e -> luu());
         JPanel chan = new JPanel(new BorderLayout());
@@ -134,29 +141,44 @@ public class ThongTinCaNhan extends TrangSinhVien {
         g.insets = new Insets(4, 0, 0, 0);
         form.add(chan, g);
 
+        // Trạng thái yêu cầu thay đổi gần nhất
+        GridBagConstraints gYc = new GridBagConstraints();
+        gYc.gridx = 0;
+        gYc.gridy = 11;
+        gYc.gridwidth = 2;
+        gYc.fill = GridBagConstraints.HORIZONTAL;
+        gYc.insets = new Insets(10, 0, 0, 0);
+        form.add(lblYeuCau, gYc);
+
         return HocSinhUI.the("Chỉnh sửa thông tin", null, form);
     }
 
-    /** GET hồ sơ + đếm số sự kiện đã tham gia / lượt đăng ký (trừ đã hủy) cho thẻ bên trái. */
+    /** GET hồ sơ + yêu cầu thay đổi gần nhất + đếm số sự kiện đã tham gia / lượt đăng ký (trừ đã hủy). */
     @Override
     public void taiLai() {
-        String ten = Api.e(dieuHuong.tenDangNhap());
         lblLoi.setText(" ");
         Api.chayNen(this, () -> {
             JsonObject kq = new JsonObject();
-            kq.add("hoSo", Api.get("/api/sinh-vien/thong-tin?tenDangNhap=" + ten));
-            kq.add("dangKy", Api.get("/api/dang-ky/cua-toi?tenDangNhap=" + ten));
+            kq.add("hoSo", Api.get("/api/sinh-vien/thong-tin"));
+            kq.add("dangKy", Api.get("/api/dang-ky/cua-toi"));
+            kq.add("yeuCau", Api.get("/api/yeu-cau-thay-doi/cua-toi"));
             return kq;
         }, kq -> {
             JsonObject sv = Api.obj(kq, "hoSo");
+            gocHoTen = Api.s(sv, "hoTen");
+            gocEmail = Api.s(sv, "email");
+            gocSdt = Api.s(sv, "soDienThoai");
+            gocLop = Api.s(sv, "lop");
+            gocNgaySinh = Api.s(sv, "ngaySinh");
             txtTenDangNhap.setText(Api.s(sv, "tenDangNhap"));
             txtMaSv.setText(Api.s(sv, "maSinhVien"));
-            txtHoTen.setText(Api.s(sv, "hoTen"));
-            txtLop.setText(Api.s(sv, "lop"));
-            txtEmail.setText(Api.s(sv, "email"));
-            txtSdt.setText(Api.s(sv, "soDienThoai"));
-            dcNgaySinh.setDate(HocSinhUI.tuIsoNgay(Api.s(sv, "ngaySinh")));
-            capNhatTheHoSo(Api.s(sv, "hoTen"), Api.s(sv, "maSinhVien"), Api.s(sv, "lop"));
+            txtHoTen.setText(gocHoTen);
+            txtLop.setText(gocLop);
+            txtEmail.setText(gocEmail);
+            txtSdt.setText(gocSdt);
+            dcNgaySinh.setDate(HocSinhUI.tuIsoNgay(gocNgaySinh));
+            capNhatTheHoSo(gocHoTen, Api.s(sv, "maSinhVien"), gocLop);
+            hienTrangThaiYeuCau(Api.obj(kq, "yeuCau"));
 
             long thamGia = 0, dangKy = 0;
             for (JsonElement el : Api.arr(kq, "dangKy")) {
@@ -176,11 +198,28 @@ public class ThongTinCaNhan extends TrangSinhVien {
         lblMaSv.setText((maSv.isBlank() ? "Chưa có mã SV" : maSv) + (lop.isBlank() ? "" : "  •  " + lop));
     }
 
-    /** Kiểm tra sơ bộ ở giao diện rồi PUT /api/sinh-vien/cap-nhat (backend kiểm tra lại). */
+    /** Hiện trạng thái yêu cầu thay đổi gần nhất (rỗng = chưa gửi lần nào). */
+    private void hienTrangThaiYeuCau(JsonObject yc) {
+        String tt = Api.s(yc, "trangThai");
+        if (tt.isEmpty()) {
+            lblYeuCau.setText(" ");
+            return;
+        }
+        String noiDung = "Yêu cầu gần nhất (" + Api.s(yc, "ngayGui") + ", " + Api.s(yc, "noiDungThayDoi") + "): " + tt;
+        if ("Từ chối".equals(tt) && !Api.s(yc, "lyDoTuChoi").isEmpty()) noiDung += " – Lý do: " + Api.s(yc, "lyDoTuChoi");
+        lblYeuCau.setText(noiDung);
+        lblYeuCau.setForeground("Chờ duyệt".equals(tt) ? Theme.WARNING : "Từ chối".equals(tt) ? Theme.DANGER : Theme.SUCCESS);
+    }
+
+    /**
+     * Ngày sinh: PUT /api/sinh-vien/cap-nhat (sửa ngay).
+     * Họ tên / email / SĐT / lớp: POST /api/yeu-cau-thay-doi/gui, Admin duyệt rồi mới ghi vào hồ sơ.
+     */
     private void luu() {
         String hoTen = txtHoTen.getText().trim();
         String email = txtEmail.getText().trim();
         String sdt = txtSdt.getText().trim();
+        String lop = txtLop.getText().trim();
         if (hoTen.isEmpty()) {
             lblLoi.setText("Họ tên không được để trống");
             txtHoTen.requestFocus();
@@ -196,22 +235,39 @@ public class ThongTinCaNhan extends TrangSinhVien {
             txtSdt.requestFocus();
             return;
         }
+
+        // Chỉ gửi các trường thực sự thay đổi
+        JsonObject yeuCau = new JsonObject();
+        if (!hoTen.equals(gocHoTen)) yeuCau.addProperty("hoTenMoi", hoTen);
+        if (!email.equals(gocEmail)) yeuCau.addProperty("emailMoi", email);
+        if (!sdt.equals(gocSdt)) yeuCau.addProperty("soDienThoaiMoi", sdt);
+        if (!lop.equals(gocLop)) yeuCau.addProperty("lopMoi", lop);
+        String ngaySinh = HocSinhUI.isoNgay(dcNgaySinh.getDate());
+        boolean doiNgaySinh = !java.util.Objects.equals(ngaySinh == null ? "" : ngaySinh, gocNgaySinh);
+        boolean guiYeuCau = yeuCau.size() > 0;
+        if (!guiYeuCau && !doiNgaySinh) {
+            lblLoi.setText("Bạn chưa thay đổi thông tin nào");
+            return;
+        }
+        if (guiYeuCau) {
+            String lyDo = JOptionPane.showInputDialog(this,
+                    "Họ tên, email, số điện thoại, lớp cần Admin duyệt.\nLý do thay đổi (có thể để trống):",
+                    "Gửi yêu cầu thay đổi thông tin", JOptionPane.QUESTION_MESSAGE);
+            if (lyDo == null) return; // bấm Hủy
+            yeuCau.addProperty("lyDo", lyDo.trim());
+        }
         lblLoi.setText(" ");
 
         JsonObject body = new JsonObject();
-        body.addProperty("maSinhVien", txtMaSv.getText().trim());
-        body.addProperty("hoTen", hoTen);
-        body.addProperty("lop", txtLop.getText().trim());
-        body.addProperty("email", email);
-        body.addProperty("soDienThoai", sdt);
-        String ngaySinh = HocSinhUI.isoNgay(dcNgaySinh.getDate());
         if (ngaySinh != null) body.addProperty("ngaySinh", ngaySinh);
-
-        String url = "/api/sinh-vien/cap-nhat?tenDangNhap=" + Api.e(dieuHuong.tenDangNhap());
-        Api.chayNen(this, () -> Api.put(url, body), kq -> {
-            HopThoai.thanhCong(this, "Đã lưu thông tin cá nhân");
-            capNhatTheHoSo(hoTen, txtMaSv.getText().trim(), txtLop.getText().trim());
+        Api.chayNen(this, () -> {
+            if (doiNgaySinh) Api.put("/api/sinh-vien/cap-nhat", body);
+            if (guiYeuCau) Api.post("/api/yeu-cau-thay-doi/gui", yeuCau);
+            return Boolean.TRUE;
+        }, kq -> {
+            HopThoai.thanhCong(this, guiYeuCau ? "Đã gửi yêu cầu thay đổi, vui lòng chờ Admin duyệt" : "Đã lưu ngày sinh");
             if (sauKhiLuu != null) sauKhiLuu.run();
+            taiLai(); // hiện lại dữ liệu hiện hành + trạng thái yêu cầu
         });
     }
 }

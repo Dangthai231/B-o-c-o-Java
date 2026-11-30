@@ -259,12 +259,16 @@ public class DashboardCanbo {
         khoiTk.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         JPopupMenu popup = new JPopupMenu();
+        JMenuItem miDoiMatKhau = new JMenuItem("Đổi mật khẩu", Icons.of(Icons.LOCK, 16, Theme.TEXT_2));
+        miDoiMatKhau.addActionListener(e -> HopThoai.doiMatKhau(mainPanel));
         JMenuItem miDangXuat = new JMenuItem("Đăng xuất", Icons.of(Icons.LOGOUT, 16, Theme.DANGER));
-        miDangXuat.setFont(Theme.BODY);
-        miDangXuat.setBorder(new EmptyBorder(8, 12, 8, 24));
-        miDangXuat.setBackground(Color.WHITE);
         miDangXuat.addActionListener(e -> dangXuat());
-        popup.add(miDangXuat);
+        for (JMenuItem mi : new JMenuItem[]{miDoiMatKhau, miDangXuat}) {
+            mi.setFont(Theme.BODY);
+            mi.setBorder(new EmptyBorder(8, 12, 8, 24));
+            mi.setBackground(Color.WHITE);
+            popup.add(mi);
+        }
 
         khoiTk.addMouseListener(new MouseAdapter() {
             @Override
