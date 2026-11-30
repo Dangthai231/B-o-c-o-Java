@@ -4,23 +4,16 @@ import com.eventmanager.fe.gui.Admin.common.HopThoai;
 import com.eventmanager.fe.gui.Admin.common.TrangAdmin;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
-import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 
 import javax.swing.*;
 import java.awt.*;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
 /**
- * Gọi API cho phần Admin. Dùng lại ApiClient (GET/POST/PUT) có sẵn của nhóm,
- * bổ sung DELETE và các hàm đọc JSON an toàn (không lo null).
+ * Gọi API dùng chung cho các màn hình. Dùng lại ApiClient (GET/POST/PUT/DELETE),
+ * kèm chạy nền và các hàm đọc JSON an toàn (không lo null).
  *
  * QUAN TRỌNG: gọi mạng phải chạy ở luồng nền (SwingWorker), nếu không giao diện sẽ bị "đơ".
  */
@@ -91,23 +84,8 @@ public class Api {
         return ApiClient.put(path, body == null ? new JsonObject() : body);
     }
 
-    /** ApiClient của nhóm chưa có DELETE -> bổ sung ở đây. */
     public static JsonElement delete(String path) throws ApiClient.ApiException {
-        try {
-            HttpResponse<String> res = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()
-                    .send(ApiClient.kemToken(HttpRequest.newBuilder(URI.create(ApiClient.BASE_URL + path))).DELETE()
-                            .timeout(Duration.ofSeconds(10)).build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            JsonElement json = res.body() == null || res.body().isBlank() ? JsonNull.INSTANCE
-                    : com.google.gson.JsonParser.parseString(res.body());
-            if (res.statusCode() >= 200 && res.statusCode() < 300) return json;
-            throw new ApiClient.ApiException(json.isJsonObject() && json.getAsJsonObject().has("message")
-                    ? json.getAsJsonObject().get("message").getAsString() : "Lỗi máy chủ (HTTP " + res.statusCode() + ")");
-        } catch (java.io.IOException e) {
-            throw new ApiClient.ApiException("Không kết nối được máy chủ. Hãy chạy backend (cổng 8080) trước.");
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new ApiClient.ApiException("Yêu cầu bị gián đoạn");
-        }
+        return ApiClient.delete(path);
     }
 
     public static String e(String s) {

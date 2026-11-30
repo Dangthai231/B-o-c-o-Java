@@ -1,5 +1,6 @@
 package com.eventmanager.backend.security;
 
+import com.eventmanager.backend.admin.common.TrangThaiSuKien;
 import com.eventmanager.backend.admin.common.HangSo;
 import com.eventmanager.backend.admin.common.LoiNghiepVu;
 import com.eventmanager.backend.entity.PhanCong;
@@ -44,7 +45,7 @@ public class PhamVi {
         Set<Long> ids = new LinkedHashSet<>();
         for (PhanCong pc : phanCongRepo.findByTenDangNhap(tenDangNhap)) {
             suKienRepo.findById(pc.getSuKienId())
-                    .filter(sk -> HangSo.DA_DUYET.equals(sk.getTrangThaiDuyet()))
+                    .filter(sk -> TrangThaiSuKien.daDuyet(sk))
                     .ifPresent(sk -> ids.add(sk.getId()));
         }
         return ids;

@@ -1,5 +1,6 @@
 package com.eventmanager.backend.admin;
 
+import com.eventmanager.backend.admin.common.TrangThaiSuKien;
 import com.eventmanager.backend.admin.common.DuLieu;
 import com.eventmanager.backend.admin.common.HangSo;
 import com.eventmanager.backend.entity.*;
@@ -254,7 +255,7 @@ public class AdminSeeder {
         LocalDateTime now = LocalDateTime.now();
         SuKien sk = suKienRepo.findAll().stream()
                 .filter(s -> s.getThoiGianBatDau() != null && s.getThoiGianBatDau().isAfter(now))
-                .filter(s -> DuLieu.rong(s.getTrangThaiDuyet()) || HangSo.DA_DUYET.equals(s.getTrangThaiDuyet()))
+                .filter(TrangThaiSuKien::daDuyet)
                 .findFirst().orElse(null);
         if (sk == null) return;
         for (Map.Entry<String, String> e : Map.of("canbo01", "Trưởng ban tổ chức", "canbo02", "Hậu cần").entrySet()) {

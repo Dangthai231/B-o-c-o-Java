@@ -57,6 +57,10 @@ public class ApiClient {
         return send(builder(path).PUT(bodyOf(body)).build());
     }
 
+    public static JsonElement delete(String path) throws ApiException {
+        return send(builder(path).DELETE().build());
+    }
+
     // Mã hóa tham số trên URL (tiếng Việt, khoảng trắng...)
     public static String encode(String value) {
         return URLEncoder.encode(value == null ? "" : value, StandardCharsets.UTF_8);

@@ -2,17 +2,12 @@ package com.eventmanager.fe.gui.Canbo;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 import javax.swing.*;
 import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import java.awt.*;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -187,13 +182,18 @@ public class Lapbaocaothongke {
 
     /** Tick "Lọc ngày" thì gửi ?tuNgay=yyyy-MM-dd&denNgay=yyyy-MM-dd, không tick thì xem cả năm nay. */
     private void loadBaoCaoData() {
-        String url = "http://localhost:8080/api/thongke/bao-cao";
+        String url = "/api/thongke/bao-cao";
         if (chkLocNgay != null && chkLocNgay.isSelected()) {
             try {
                 LocalDate tu = LocalDate.parse(txtTuNgay.getText().trim(), NGAY);
                 LocalDate den = LocalDate.parse(txtDenNgay.getText().trim(), NGAY);
                 if (tu.isAfter(den)) {
                     JOptionPane.showMessageDialog(mainPanel, "\"Từ ngày\" phải trước \"Đến ngày\"", "Lọc ngày", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+                // Biểu đồ có 12 cột tháng -> khoảng lọc tối đa 12 tháng (backend kiểm tra lại)
+                if (!den.isBefore(tu.plusMonths(12).withDayOfMonth(1))) {
+                    JOptionPane.showMessageDialog(mainPanel, "Khoảng lọc tối đa 12 tháng", "Lọc ngày", JOptionPane.WARNING_MESSAGE);
                     return;
                 }
                 url += "?tuNgay=" + tu + "&denNgay=" + den;
@@ -212,15 +212,10 @@ public class Lapbaocaothongke {
             @Override
             protected Void doInBackground() {
                 try {
-                    HttpClient client = HttpClient.newHttpClient();
-                    HttpRequest request = com.eventmanager.fe.api.ApiClient.kemToken(HttpRequest.newBuilder())
-                            .uri(URI.create(duongDan))
-                            .GET()
-                            .build();
-
-                    HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-                    if (response.statusCode() == 200) {
-                        JsonObject json = JsonParser.parseString(response.body()).getAsJsonObject();
+                    // ApiClient dùng chung BASE_URL, token và timeout; lỗi mang câu "message" của backend
+                    com.google.gson.JsonElement kq = com.eventmanager.fe.api.ApiClient.get(duongDan);
+                    if (kq != null && kq.isJsonObject()) {
+                        JsonObject json = kq.getAsJsonObject();
                         SwingUtilities.invokeLater(() -> {
                             if (json.has("tongSuKien") && lblTongSuKien != null)
                                 lblTongSuKien.setText(String.valueOf(json.get("tongSuKien").getAsInt()));
@@ -247,10 +242,12 @@ public class Lapbaocaothongke {
                             }
                         });
                     } else {
-                        baoLoi("Không tải được báo cáo (HTTP " + response.statusCode() + ")");
+                        baoLoi("Không tải được báo cáo");
                     }
-                } catch (Exception ex) {
-                    baoLoi("Không kết nối được máy chủ. Hãy chạy backend trước.");
+                } catch (com.eventmanager.fe.api.ApiClient.ApiException ex) {
+                    baoLoi(ex.getMessage());
+                } catch (RuntimeException ex) {
+                    baoLoi("Dữ liệu báo cáo không hợp lệ");
                 }
                 return null;
             }

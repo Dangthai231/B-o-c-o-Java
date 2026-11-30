@@ -1,5 +1,6 @@
 package com.eventmanager.backend.admin.service;
 
+import com.eventmanager.backend.admin.common.TrangThaiSuKien;
 import com.eventmanager.backend.admin.common.DuLieu;
 import com.eventmanager.backend.admin.common.HangSo;
 import com.eventmanager.backend.entity.DangKySuKien;
@@ -44,12 +45,12 @@ public class TongQuanService {
         LocalDateTime now = LocalDateTime.now();
 
         long keHoachCho = dsSuKien.stream()
-                .filter(s -> HangSo.CHO_DUYET.equals(SuKienAdminService.trangThaiDuyet(s))).count();
+                .filter(s -> HangSo.CHO_DUYET.equals(TrangThaiSuKien.duyet(s))).count();
         long thongBaoCho = dsThongBao.stream()
                 .filter(t -> HangSo.CHO_DUYET.equals(ThongBaoAdminService.trangThaiChuan(t))).count();
         long yeuCauCho = yeuCauRepo.countByTrangThai(HangSo.CHO_DUYET);
         long sapDienRa = dsSuKien.stream()
-                .filter(s -> HangSo.DA_DUYET.equals(SuKienAdminService.trangThaiDuyet(s)))
+                .filter(s -> HangSo.DA_DUYET.equals(TrangThaiSuKien.duyet(s)))
                 .filter(s -> s.getThoiGianBatDau() != null && s.getThoiGianBatDau().isAfter(now))
                 .filter(s -> !HangSo.SK_DA_HUY.equals(s.getTrangThai()))
                 .count();
@@ -57,7 +58,7 @@ public class TongQuanService {
         // 5 sự kiện sắp diễn ra gần nhất
         List<Map<String, Object>> sapToi = new ArrayList<>();
         dsSuKien.stream()
-                .filter(s -> HangSo.DA_DUYET.equals(SuKienAdminService.trangThaiDuyet(s)))
+                .filter(s -> HangSo.DA_DUYET.equals(TrangThaiSuKien.duyet(s)))
                 .filter(s -> s.getThoiGianBatDau() != null && s.getThoiGianBatDau().isAfter(now))
                 .filter(s -> !HangSo.SK_DA_HUY.equals(s.getTrangThai()))
                 .sorted(Comparator.comparing(SuKien::getThoiGianBatDau))
@@ -75,7 +76,7 @@ public class TongQuanService {
 
         Map<String, Object> kq = new LinkedHashMap<>();
         kq.put("tongTaiKhoan", taiKhoanRepo.count());
-        kq.put("tongSuKien", dsSuKien.stream().filter(s -> HangSo.DA_DUYET.equals(s.getTrangThaiDuyet())).count());
+        kq.put("tongSuKien", dsSuKien.stream().filter(s -> TrangThaiSuKien.daDuyet(s)).count());
         kq.put("suKienSapDienRa", sapDienRa);
         kq.put("thongBaoDaDang", dsThongBao.stream()
                 .filter(t -> HangSo.TB_DA_DANG.equals(ThongBaoAdminService.trangThaiChuan(t))).count());
@@ -90,7 +91,7 @@ public class TongQuanService {
     public Map<String, Object> baoCao() {
         // Chỉ sự kiện đã duyệt; lượt đăng ký của sự kiện đã hủy không tính (thống nhất với báo cáo Cán bộ)
         List<SuKien> dsSuKien = suKienRepo.findAll().stream()
-                .filter(s -> HangSo.DA_DUYET.equals(s.getTrangThaiDuyet())).toList();
+                .filter(s -> TrangThaiSuKien.daDuyet(s)).toList();
         Set<Long> conHieuLuc = new HashSet<>();
         dsSuKien.stream().filter(s -> !HangSo.SK_DA_HUY.equals(s.getTrangThai())).forEach(s -> conHieuLuc.add(s.getId()));
         List<DangKySuKien> dsDangKy = dangKyRepo.findAll().stream()

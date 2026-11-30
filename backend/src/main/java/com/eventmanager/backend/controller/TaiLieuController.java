@@ -1,5 +1,6 @@
 package com.eventmanager.backend.controller;
 
+import com.eventmanager.backend.admin.common.TrangThaiSuKien;
 import com.eventmanager.backend.admin.common.HangSo;
 import com.eventmanager.backend.admin.common.LoiNghiepVu;
 import com.eventmanager.backend.entity.SuKien;
@@ -66,7 +67,7 @@ public class TaiLieuController {
     public Map<String, Object> taiLen(@RequestParam("file") MultipartFile file, @RequestParam("suKienId") Long suKienId,
                                       Authentication auth) throws IOException {
         SuKien sk = suKienRepo.findById(suKienId).orElseThrow(() -> LoiNghiepVu.khongTimThay("sự kiện"));
-        if (!HangSo.DA_DUYET.equals(sk.getTrangThaiDuyet())) throw new LoiNghiepVu("Sự kiện chưa được duyệt");
+        if (!TrangThaiSuKien.daDuyet(sk)) throw new LoiNghiepVu("Sự kiện chưa được duyệt");
         phamVi.kiemTraSuKien(auth, suKienId);
         if (file == null || file.isEmpty()) throw new LoiNghiepVu("Vui lòng chọn file cần tải lên");
 

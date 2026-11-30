@@ -1,5 +1,6 @@
 package com.eventmanager.backend.controller;
 
+import com.eventmanager.backend.admin.common.TrangThaiSuKien;
 import com.eventmanager.backend.admin.common.HangSo;
 import com.eventmanager.backend.admin.common.LoiNghiepVu;
 import com.eventmanager.backend.entity.CongViec;
@@ -53,26 +54,24 @@ public class CongViecController {
         return ds.stream().filter(cv -> trongPhamVi(cv, ten, ids)).toList();
     }
 
-    // 1. Danh sách công việc (lọc tùy chọn), đã giới hạn theo phạm vi người gọi
+    // 1. Danh sách công việc, các bộ lọc tùy chọn áp dụng đồng thời (AND), đã giới hạn theo phạm vi người gọi
     @GetMapping("/danh-sach")
     public List<CongViec> getDanhSach(
             @RequestParam(required = false) Long suKienId,
             @RequestParam(required = false) String trangThai,
             @RequestParam(required = false) String nhanSu,
             Authentication auth) {
-        List<CongViec> ds;
+        List<CongViec> ds = suKienId != null ? repo.findBySuKienIdOrderByIdDesc(suKienId) : repo.findAllByOrderByIdDesc();
+        if (trangThai != null && !trangThai.isBlank() && !"Tất cả".equals(trangThai)) {
+            String tt = trangThai.trim();
+            ds = ds.stream().filter(cv -> tt.equals(cv.getTrangThai())).toList();
+        }
         if (nhanSu != null && !nhanSu.isBlank()) {
             String ten = nhanSu.trim();
-            ds = repo.findAllByOrderByIdDesc().stream()
+            ds = ds.stream()
                     .filter(cv -> cv.getNhanSu() != null
                             && (cv.getNhanSu().equalsIgnoreCase(ten) || ten.equalsIgnoreCase(cv.getTenDangNhapNhanSu())))
                     .toList();
-        } else if (suKienId != null) {
-            ds = repo.findBySuKienIdOrderByIdDesc(suKienId);
-        } else if (trangThai != null && !trangThai.isBlank() && !"Tất cả".equals(trangThai)) {
-            ds = repo.findByTrangThaiOrderByIdDesc(trangThai);
-        } else {
-            ds = repo.findAllByOrderByIdDesc();
         }
         return loc(ds, auth);
     }
@@ -108,14 +107,14 @@ public class CongViecController {
     public List<Map<String, Object>> danhSachSuKien(Authentication auth) {
         Set<Long> phamViSk = phamVi.phamViSuKien(auth);
         return suKienRepo.findAll().stream()
-                .filter(sk -> HangSo.DA_DUYET.equals(sk.getTrangThaiDuyet()))
+                .filter(sk -> TrangThaiSuKien.daDuyet(sk))
                 .filter(sk -> phamViSk == null || phamViSk.contains(sk.getId()))
                 .map(sk -> {
                     Map<String, Object> m = new HashMap<>();
                     m.put("id", sk.getId());
                     m.put("maSuKien", sk.getMaSuKien());
                     m.put("tenSuKien", sk.getTenSuKien());
-                    m.put("trangThai", SuKienController.trangThaiHienTai(sk));
+                    m.put("trangThai", TrangThaiSuKien.hienTai(sk));
                     return m;
                 }).toList();
     }
@@ -252,7 +251,7 @@ public class CongViecController {
             return;
         }
         SuKien sk = suKienRepo.findById(suKienId).orElseThrow(() -> LoiNghiepVu.khongTimThay("sự kiện"));
-        if (!HangSo.DA_DUYET.equals(sk.getTrangThaiDuyet())) {
+        if (!TrangThaiSuKien.daDuyet(sk)) {
             throw new LoiNghiepVu("Chỉ giao công việc cho sự kiện / kế hoạch đã được duyệt");
         }
         phamVi.kiemTraSuKien(auth, suKienId);

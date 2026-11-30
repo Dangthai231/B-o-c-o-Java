@@ -41,6 +41,10 @@ public class DashboardController {
         if (tuNgay != null && denNgay != null && tuNgay.isAfter(denNgay)) {
             return ResponseEntity.badRequest().body(Map.of("message", "\"Từ ngày\" phải trước \"Đến ngày\""));
         }
+        // Biểu đồ theo tháng có 12 cột: khoảng lọc tối đa 12 tháng để không lẫn tháng của hai năm
+        if (tuNgay != null && denNgay != null && !denNgay.isBefore(tuNgay.plusMonths(12).withDayOfMonth(1))) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Khoảng lọc tối đa 12 tháng"));
+        }
         return ResponseEntity.ok(repo.getThongKeBaoCao(tuNgay, denNgay, phamVi.phamViSuKien(auth)));
     }
 

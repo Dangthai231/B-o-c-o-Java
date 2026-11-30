@@ -4,7 +4,8 @@ import com.eventmanager.fe.gui.Admin.DashboardAdmin;
 import com.eventmanager.fe.gui.Canbo.DashboardCanbo;
 import com.eventmanager.fe.gui.HocSinh.DashboardHocSinh;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.eventmanager.fe.api.ApiClient;
+import com.google.gson.JsonElement;
 
 import javax.swing.*;
 import javax.swing.border.CompoundBorder;
@@ -15,10 +16,6 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 
 public class Login {
     private JPanel mainPanel;
@@ -213,73 +210,41 @@ public class Login {
         thucHienDangNhap(username, password);
     }
 
+    /** Gọi POST /api/auth/login qua ApiClient (BASE_URL, timeout dùng chung). Sai / bị khóa: hiện câu "message" của backend. */
     private void thucHienDangNhap(String username, String password) {
-        SwingWorker<Void, Void> worker = new SwingWorker<>() {
+        new SwingWorker<JsonObject, Void>() {
             @Override
-            protected Void doInBackground() {
-                try {
-                    JsonObject body = new JsonObject();
-                    body.addProperty("tenDangNhap", username);
-                    body.addProperty("matKhau", password);
-
-                    HttpClient client = HttpClient.newHttpClient();
-
-                    HttpRequest request = HttpRequest.newBuilder()
-                            .uri(URI.create("http://localhost:8080/api/auth/login"))
-                            .header("Content-Type", "application/json; charset=UTF-8")
-                            .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
-                            .build();
-
-                    HttpResponse<String> response = client.send(
-                            request,
-                            HttpResponse.BodyHandlers.ofString()
-                    );
-
-                    SwingUtilities.invokeLater(() -> {
-                        try {
-                            int status = response.statusCode();
-                            lblThongBaoLoi.setForeground(new Color(211, 47, 47));
-
-                            if (status == 200) {
-                                JsonObject result = JsonParser.parseString(
-                                        response.body()
-                                ).getAsJsonObject();
-
-                                String vaiTro = result.get("vaiTro").getAsString();
-                                String user = result.get("tenDangNhap").getAsString();
-                                // Lưu token: mọi request sau đó tự gửi kèm, backend dựa vào token để phân quyền
-                                com.eventmanager.fe.api.ApiClient.setToken(
-                                        result.has("token") ? result.get("token").getAsString() : null);
-
-                                moTrangChuTheoVaiTro(vaiTro, user);
-                            } else if (status == 401) {
-                                lblThongBaoLoi.setText("Sai tài khoản hoặc mật khẩu!");
-                            } else if (status == 403) {
-                                lblThongBaoLoi.setText("Tài khoản đã bị khóa!");
-                            } else if (status == 400) {
-                                lblThongBaoLoi.setText("Dữ liệu đăng nhập không hợp lệ!");
-                            } else {
-                                lblThongBaoLoi.setText("Lỗi máy chủ HTTP " + status);
-                            }
-                        } catch (Exception ex) {
-                            ex.printStackTrace();
-                            lblThongBaoLoi.setText("Lỗi xử lý phản hồi máy chủ!");
-                        }
-                    });
-
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-
-                    SwingUtilities.invokeLater(() -> {
-                        lblThongBaoLoi.setForeground(new Color(211, 47, 47));
-                        lblThongBaoLoi.setText("Không thể kết nối máy chủ!");
-                    });
-                }
-                return null;
+            protected JsonObject doInBackground() throws Exception {
+                ApiClient.setToken(null); // không gửi token của phiên trước
+                JsonObject body = new JsonObject();
+                body.addProperty("tenDangNhap", username);
+                body.addProperty("matKhau", password);
+                JsonElement kq = ApiClient.post("/api/auth/login", body);
+                if (kq == null || !kq.isJsonObject()) throw new ApiClient.ApiException("Phản hồi máy chủ không hợp lệ");
+                return kq.getAsJsonObject();
             }
-        };
-        worker.execute();
+
+            @Override
+            protected void done() {
+                lblThongBaoLoi.setForeground(new Color(211, 47, 47));
+                try {
+                    JsonObject result = get();
+                    // Lưu token: mọi request sau đó tự gửi kèm, backend dựa vào token để phân quyền
+                    ApiClient.setToken(result.has("token") ? result.get("token").getAsString() : null);
+                    moTrangChuTheoVaiTro(result.get("vaiTro").getAsString(), result.get("tenDangNhap").getAsString());
+                } catch (java.util.concurrent.ExecutionException ex) {
+                    Throwable goc = ex.getCause();
+                    lblThongBaoLoi.setText(goc instanceof ApiClient.ApiException ? goc.getMessage() : "Lỗi xử lý phản hồi máy chủ!");
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    lblThongBaoLoi.setText("Yêu cầu bị gián đoạn");
+                } catch (RuntimeException ex) {
+                    lblThongBaoLoi.setText("Lỗi xử lý phản hồi máy chủ!");
+                }
+            }
+        }.execute();
     }
+
     private void moTrangChuTheoVaiTro(String vaiTro, String username) {
         JFrame loginFrame = (JFrame) SwingUtilities.getWindowAncestor(mainPanel);
         if (loginFrame != null) {

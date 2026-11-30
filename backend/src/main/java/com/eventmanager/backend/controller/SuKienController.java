@@ -1,5 +1,6 @@
 package com.eventmanager.backend.controller;
 
+import com.eventmanager.backend.admin.common.TrangThaiSuKien;
 import com.eventmanager.backend.admin.common.DuLieu;
 import com.eventmanager.backend.admin.service.SuKienAdminService;
 import com.eventmanager.backend.entity.SuKien;
@@ -47,7 +48,7 @@ public class SuKienController {
 
         return repo.findByTenSuKienContainingIgnoreCaseAndThoiGianBatDauBetweenOrderByThoiGianBatDauAsc(
                         tuKhoa.trim(), tu, den)
-                .stream().filter(SuKienController::daDuyet).map(this::kemSoDangKy).toList();
+                .stream().filter(TrangThaiSuKien::daDuyet).map(this::kemSoDangKy).toList();
     }
 
     // Thông tin sự kiện + số người đang giữ chỗ, để giao diện hiện "12 / 40 chỗ"
@@ -62,33 +63,16 @@ public class SuKienController {
         m.put("thoiGianKetThuc", sk.getThoiGianKetThuc());
         m.put("soLuongToiDa", sk.getSoLuongToiDa());
         m.put("donViToChuc", sk.getDonViToChuc());
-        m.put("trangThai", trangThaiHienTai(sk));
+        m.put("trangThai", TrangThaiSuKien.hienTai(sk));
         m.put("soDaDangKy", dangKyRepo.countBySuKienIdAndTrangThaiNot(sk.getId(), DangKyController.DA_HUY));
         return m;
-    }
-
-    // Trạng thái lưu trong DB không tự đổi theo thời gian -> tính lại theo giờ hiện tại
-    // (sự kiện "Đã hủy" giữ nguyên)
-    public static String trangThaiHienTai(SuKien sk) {
-        String tt = sk.getTrangThai();
-        if (!"Sắp diễn ra".equals(tt) && !"Đang diễn ra".equals(tt)) return tt;
-        LocalDateTime now = LocalDateTime.now();
-        if (sk.getThoiGianKetThuc() != null && now.isAfter(sk.getThoiGianKetThuc())) return "Đã kết thúc";
-        if (sk.getThoiGianBatDau() != null && now.isAfter(sk.getThoiGianBatDau())) return "Đang diễn ra";
-        return "Sắp diễn ra";
-    }
-
-    // Chỉ sự kiện Admin đã duyệt mới được công bố (NULL / Bản nháp / Chờ duyệt / Từ chối đều bị ẩn).
-    // Dữ liệu cũ có NULL đã được DongBoDuLieuCu chuyển thành "Đã duyệt" khi khởi động.
-    public static boolean daDuyet(SuKien sk) {
-        return "Đã duyệt".equals(sk.getTrangThaiDuyet());
     }
 
     // Xem chi tiết sự kiện, kèm số người đã đăng ký
     @GetMapping("/api/su-kien/{id}")
     public ResponseEntity<?> getChiTiet(@PathVariable Long id) {
         SuKien sk = repo.findById(id).orElse(null);
-        if (sk == null || !daDuyet(sk)) {
+        if (sk == null || !TrangThaiSuKien.daDuyet(sk)) {
             return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy sự kiện"));
         }
 

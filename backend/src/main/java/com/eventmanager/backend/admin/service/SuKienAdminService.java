@@ -1,5 +1,6 @@
 package com.eventmanager.backend.admin.service;
 
+import com.eventmanager.backend.admin.common.TrangThaiSuKien;
 import com.eventmanager.backend.admin.common.DuLieu;
 import com.eventmanager.backend.admin.common.HangSo;
 import com.eventmanager.backend.admin.common.LoiNghiepVu;
@@ -11,7 +12,6 @@ import com.eventmanager.backend.repository.DangKySuKienRepository;
 import com.eventmanager.backend.repository.PhanCongRepository;
 import com.eventmanager.backend.repository.SuKienRepository;
 import com.eventmanager.backend.repository.TaiKhoanRepository;
-import com.eventmanager.backend.controller.SuKienController;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,12 +58,12 @@ public class SuKienAdminService {
                 Comparator.nullsLast(Comparator.reverseOrder())));
 
         for (SuKien sk : ds) {
-            if (HangSo.BAN_NHAP.equals(trangThaiDuyet(sk))) continue; // kế hoạch cán bộ chưa gửi
+            if (HangSo.BAN_NHAP.equals(TrangThaiSuKien.duyet(sk))) continue; // kế hoạch cán bộ chưa gửi
             String timTrong = (DuLieu.khongNull(sk.getTenSuKien()) + " " + DuLieu.khongNull(sk.getMaSuKien())
                     + " " + DuLieu.khongNull(sk.getDiaDiem())).toLowerCase();
             if (!kw.isEmpty() && !timTrong.contains(kw)) continue;
-            if (!DuLieu.rong(trangThai) && !trangThai.equals(SuKienController.trangThaiHienTai(sk))) continue;
-            if (!DuLieu.rong(trangThaiDuyet) && !trangThaiDuyet.equals(trangThaiDuyet(sk))) continue;
+            if (!DuLieu.rong(trangThai) && !trangThai.equals(TrangThaiSuKien.hienTai(sk))) continue;
+            if (!DuLieu.rong(trangThaiDuyet) && !trangThaiDuyet.equals(TrangThaiSuKien.duyet(sk))) continue;
             kq.add(sangMap(sk));
         }
         return kq;
@@ -98,7 +98,7 @@ public class SuKienAdminService {
 
         String trangThai = DuLieu.chuoi(body, "trangThai");
         // Form gửi lên trạng thái đang hiển thị (tính theo giờ). Chỉ ghi khi Admin thực sự đổi.
-        if (!trangThai.isEmpty() && !trangThai.equals(SuKienController.trangThaiHienTai(sk))) {
+        if (!trangThai.isEmpty() && !trangThai.equals(TrangThaiSuKien.hienTai(sk))) {
             if (!HangSo.DS_TRANG_THAI_SU_KIEN.contains(trangThai)) {
                 throw new LoiNghiepVu("Trạng thái sự kiện không hợp lệ");
             }
@@ -159,7 +159,7 @@ public class SuKienAdminService {
     @Transactional
     public Map<String, Object> canBoSuaKeHoach(Long id, Map<String, Object> body, String tenDangNhap, boolean gui) {
         SuKien sk = keHoachCuaToi(id, tenDangNhap);
-        String tt = trangThaiDuyet(sk);
+        String tt = TrangThaiSuKien.duyet(sk);
         if (!Set.of(HangSo.BAN_NHAP, HangSo.CHO_DUYET, HangSo.TU_CHOI).contains(tt)) {
             throw new LoiNghiepVu("Kế hoạch đã được duyệt, không thể chỉnh sửa");
         }
@@ -175,7 +175,7 @@ public class SuKienAdminService {
     @Transactional
     public void canBoXoaKeHoach(Long id, String tenDangNhap) {
         SuKien sk = keHoachCuaToi(id, tenDangNhap);
-        if (!HangSo.BAN_NHAP.equals(trangThaiDuyet(sk))) {
+        if (!HangSo.BAN_NHAP.equals(TrangThaiSuKien.duyet(sk))) {
             throw new LoiNghiepVu("Chỉ xóa được kế hoạch ở trạng thái Bản nháp");
         }
         suKienRepo.delete(sk);
@@ -231,10 +231,10 @@ public class SuKienAdminService {
     @Transactional
     public void phanCong(Long suKienId, String tenDangNhap, String vaiTroPhuTrach) {
         SuKien sk = layTheoId(suKienId);
-        if (!HangSo.DA_DUYET.equals(trangThaiDuyet(sk))) {
+        if (!HangSo.DA_DUYET.equals(TrangThaiSuKien.duyet(sk))) {
             throw new LoiNghiepVu("Chỉ phân công cho sự kiện / kế hoạch đã được duyệt");
         }
-        String ttHienTai = SuKienController.trangThaiHienTai(sk);
+        String ttHienTai = TrangThaiSuKien.hienTai(sk);
         if (HangSo.SK_DA_HUY.equals(ttHienTai) || HangSo.SK_DA_KET_THUC.equals(ttHienTai)) {
             throw new LoiNghiepVu("Không thể phân công cho sự kiện đã kết thúc hoặc đã hủy");
         }
@@ -274,14 +274,9 @@ public class SuKienAdminService {
         return suKienRepo.findById(id).orElseThrow(() -> LoiNghiepVu.khongTimThay("sự kiện"));
     }
 
-    /** Sự kiện cũ (chưa có cột duyệt) được coi là "Đã duyệt". */
-    public static String trangThaiDuyet(SuKien sk) {
-        return DuLieu.rong(sk.getTrangThaiDuyet()) ? HangSo.DA_DUYET : sk.getTrangThaiDuyet();
-    }
-
     private SuKien layChoDuyet(Long id) {
         SuKien sk = layTheoId(id);
-        if (!HangSo.CHO_DUYET.equals(trangThaiDuyet(sk))) {
+        if (!HangSo.CHO_DUYET.equals(TrangThaiSuKien.duyet(sk))) {
             throw new LoiNghiepVu("Kế hoạch này không ở trạng thái chờ duyệt");
         }
         return sk;
@@ -351,8 +346,8 @@ public class SuKienAdminService {
         m.put("soDangKy", soDangKy(sk.getId()));
         m.put("soCanBo", phanCongRepo.countBySuKienId(sk.getId()));
         m.put("donViToChuc", DuLieu.khongNull(sk.getDonViToChuc()));
-        m.put("trangThai", DuLieu.khongNull(SuKienController.trangThaiHienTai(sk)));
-        m.put("trangThaiDuyet", trangThaiDuyet(sk));
+        m.put("trangThai", DuLieu.khongNull(TrangThaiSuKien.hienTai(sk)));
+        m.put("trangThaiDuyet", TrangThaiSuKien.duyet(sk));
         m.put("nguoiTao", DuLieu.khongNull(sk.getNguoiTao()));
         return m;
     }

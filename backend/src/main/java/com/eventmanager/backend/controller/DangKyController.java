@@ -1,5 +1,6 @@
 package com.eventmanager.backend.controller;
 
+import com.eventmanager.backend.admin.common.TrangThaiSuKien;
 import com.eventmanager.backend.entity.DangKySuKien;
 import com.eventmanager.backend.entity.SinhVien;
 import com.eventmanager.backend.entity.SuKien;
@@ -78,8 +79,10 @@ public class DangKyController {
             row.put("trangThai", dk.getTrangThai());
             kq.add(row);
         }
-        kq.sort(Comparator.comparing((Map<String, Object> m) -> (String) m.get("tenSuKien"))
-                .thenComparing(m -> (String) m.get("hoTen")));
+        // Sắp theo tên sự kiện rồi họ tên; giá trị null xếp cuối (không lỗi NPE)
+        Comparator<String> chuoi = Comparator.nullsLast(Comparator.naturalOrder());
+        kq.sort(Comparator.comparing((Map<String, Object> m) -> (String) m.get("tenSuKien"), chuoi)
+                .thenComparing(m -> (String) m.get("hoTen"), chuoi));
         return kq;
     }
 
@@ -124,7 +127,7 @@ public class DangKyController {
             row.put("tenSuKien", sk.getTenSuKien());
             row.put("diaDiem", sk.getDiaDiem());
             row.put("thoiGianBatDau", sk.getThoiGianBatDau());
-            row.put("trangThaiSuKien", SuKienController.trangThaiHienTai(sk));
+            row.put("trangThaiSuKien", TrangThaiSuKien.hienTai(sk));
             row.put("ngayDangKy", dk.getNgayDangKy());
             row.put("trangThai", dk.getTrangThai());
             kq.add(row);
@@ -153,10 +156,10 @@ public class DangKyController {
         String tenDangNhap = PhamVi.ten(auth);
 
         SuKien sk = suKienRepo.khoaTheoId(suKienId).orElse(null);
-        if (sk == null || !SuKienController.daDuyet(sk)) {
+        if (sk == null || !TrangThaiSuKien.daDuyet(sk)) {
             return loi("Sự kiện không tồn tại");
         }
-        String ttHienTai = SuKienController.trangThaiHienTai(sk);
+        String ttHienTai = TrangThaiSuKien.hienTai(sk);
         if ("Đã hủy".equals(ttHienTai) || "Đã kết thúc".equals(ttHienTai)) {
             return loi("Sự kiện " + ttHienTai.toLowerCase() + ", không thể đăng ký");
         }

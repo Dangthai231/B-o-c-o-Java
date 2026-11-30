@@ -185,14 +185,14 @@ public class Trangchu {
                     if (res.statusCode() == 200) {
                         JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
                         SwingUtilities.invokeLater(() -> {
-                            if (o.has("tongTaiKhoan")) theTk.setSo(o.get("tongTaiKhoan").getAsLong());
+                            if (o.has("luotDangKy")) theTk.setSo(o.get("luotDangKy").getAsLong());
                             if (o.has("tongSuKien")) theSk.setSo(o.get("tongSuKien").getAsLong());
                             if (o.has("suKienSapDienRa")) theSap.setSo(o.get("suKienSapDienRa").getAsLong());
                             if (o.has("thongBaoDaDang")) theTb.setSo(o.get("thongBaoDaDang").getAsLong());
 
                             if (o.has("keHoachChoDuyet")) viecKeHoach.setSo(o.get("keHoachChoDuyet").getAsLong());
                             if (o.has("thongBaoChoDuyet")) viecThongBao.setSo(o.get("thongBaoChoDuyet").getAsLong());
-                            if (o.has("yeuCauChoDuyet")) viecYeuCau.setSo(o.get("yeuCauChoDuyet").getAsLong());
+                            if (o.has("congViecQuaHan")) viecYeuCau.setSo(o.get("congViecQuaHan").getAsLong());
 
                             long tong = o.has("tongViecCanXuLy") ? o.get("tongViecCanXuLy").getAsLong() : 0;
                             lblTongViec.setText(tong == 0 ? "Không có việc nào đang chờ" : tong + " việc đang chờ bạn xử lý");

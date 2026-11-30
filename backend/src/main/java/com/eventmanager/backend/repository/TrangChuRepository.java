@@ -19,7 +19,8 @@ import java.util.stream.Collectors;
 @Repository
 public class TrangChuRepository {
 
-    private static final String DA_DUYET = "s.trang_thai_duyet = 'Đã duyệt'";
+    // Khớp TrangThaiSuKien.daDuyet: NULL / rỗng (sự kiện cũ) cũng coi là đã duyệt
+    private static final String DA_DUYET = "(s.trang_thai_duyet IS NULL OR s.trang_thai_duyet = '' OR s.trang_thai_duyet = 'Đã duyệt')";
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -62,7 +63,9 @@ public class TrangChuRepository {
         LocalDateTime tu = tuNgay != null ? tuNgay.atStartOfDay() : LocalDateTime.of(1900, 1, 1, 0, 0);
         LocalDateTime den = denNgay != null ? denNgay.plusDays(1).atStartOfDay().minusSeconds(1)
                 : LocalDateTime.of(2999, 12, 31, 23, 59);
-        boolean coLoc = tuNgay != null || denNgay != null;
+        // Biểu đồ 12 tháng: chỉ theo khoảng ngày khi lọc đủ 2 đầu (controller giới hạn tối đa 12 tháng),
+        // còn lại lấy năm nay -> không bao giờ cộng dồn cùng một tháng của các năm khác nhau.
+        boolean locDuHaiDau = tuNgay != null && denNgay != null;
 
         String daDuyet = DA_DUYET + " AND s.thoi_gian_bat_dau BETWEEN ? AND ?" + phamVi("s.id", ids);
         String conHieuLuc = daDuyet + " AND s.trang_thai <> 'Đã hủy'";
@@ -83,7 +86,7 @@ public class TrangChuRepository {
         // Số sự kiện theo tháng: có lọc thì theo khoảng ngày đã chọn, không lọc thì trong năm nay
         final int[] monthly = new int[12];
         jdbcTemplate.query("SELECT MONTH(s.thoi_gian_bat_dau) AS thang, COUNT(*) AS sl FROM su_kien s WHERE " + daDuyet
-                + (coLoc ? "" : " AND YEAR(s.thoi_gian_bat_dau) = YEAR(CURRENT_DATE)")
+                + (locDuHaiDau ? "" : " AND YEAR(s.thoi_gian_bat_dau) = YEAR(CURRENT_DATE)")
                 + " GROUP BY MONTH(s.thoi_gian_bat_dau)", rs -> {
             int thang = rs.getInt("thang");
             if (thang >= 1 && thang <= 12) {
