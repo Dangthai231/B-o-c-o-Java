@@ -16,7 +16,6 @@ Bài tập lớn môn Java. Ứng dụng có ba phân hệ: **Quản trị viên
 |---|---|
 | `backend/` | Spring Boot (Gradle): REST API, Spring Security + JWT, JPA/Hibernate, MySQL |
 | `frontend/` | Java Swing (Maven): giao diện desktop, gọi backend qua `ApiClient` |
-| `docs/sql-cu/` | Bản SQL cũ, chỉ để tham khảo, **không chạy** |
 
 Luồng dữ liệu:
 
