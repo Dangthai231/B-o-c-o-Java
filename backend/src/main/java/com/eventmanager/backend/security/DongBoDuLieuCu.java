@@ -38,7 +38,7 @@ public class DongBoDuLieuCu {
     }
 
     @EventListener(ApplicationReadyEvent.class)
-    @Order(Ordered.LOWEST_PRECEDENCE)
+    @Order(Ordered.HIGHEST_PRECEDENCE) // chạy trước AdminSeeder để seeder thấy trạng thái duyệt đã chuẩn hóa
     @Transactional
     public void chuanHoa() {
         int mk = 0, sk = 0, tb = 0;

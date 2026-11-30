@@ -25,9 +25,11 @@ public final class TrangThaiSuKien {
         return HangSo.SK_SAP_DIEN_RA;
     }
 
-    /** Trạng thái duyệt kế hoạch. NULL / rỗng = sự kiện cũ (trước khi có bước duyệt) -> coi là "Đã duyệt". */
+    /** Trạng thái duyệt kế hoạch: Bản nháp / Chờ duyệt / Từ chối / Đã duyệt (rỗng nếu chưa có). */
     public static String duyet(SuKien sk) {
-        return DuLieu.rong(sk.getTrangThaiDuyet()) ? HangSo.DA_DUYET : sk.getTrangThaiDuyet();
+        // NULL / rỗng KHÔNG được coi là đã duyệt. Dữ liệu cũ có NULL được DongBoDuLieuCu
+        // chuyển thành "Đã duyệt" khi khởi động (chạy trước các seeder).
+        return DuLieu.khongNull(sk.getTrangThaiDuyet());
     }
 
     /** Chỉ sự kiện đã duyệt mới được công bố, phân công, giao việc, tải tài liệu. */

@@ -19,8 +19,8 @@ import java.util.stream.Collectors;
 @Repository
 public class TrangChuRepository {
 
-    // Khớp TrangThaiSuKien.daDuyet: NULL / rỗng (sự kiện cũ) cũng coi là đã duyệt
-    private static final String DA_DUYET = "(s.trang_thai_duyet IS NULL OR s.trang_thai_duyet = '' OR s.trang_thai_duyet = 'Đã duyệt')";
+    // Khớp TrangThaiSuKien.daDuyet: chỉ "Đã duyệt" (NULL không được tính)
+    private static final String DA_DUYET = "s.trang_thai_duyet = 'Đã duyệt'";
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
