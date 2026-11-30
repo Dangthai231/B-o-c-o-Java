@@ -7,6 +7,8 @@ import com.eventmanager.backend.entity.ThongBao;
 import com.eventmanager.backend.repository.SinhVienRepository;
 import com.eventmanager.backend.repository.TaiKhoanRepository;
 import com.eventmanager.backend.repository.ThongBaoRepository;
+import com.eventmanager.backend.security.PhamVi;
+import org.springframework.security.core.Authentication;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -35,44 +37,22 @@ public class SinhVienController {
     @Autowired
     private ThongBaoRepository thongBaoRepo;
 
+    @Autowired
+    private ThongBaoAdminService thongBaoService;
+
     // Thông báo sinh viên được xem: Admin đã duyệt / đã đăng, gửi cho "Tất cả người tham gia" hoặc "Sinh viên".
     // Thông báo chờ duyệt, bị từ chối, đã gỡ hoặc gửi riêng cho cán bộ / ban tổ chức thì không hiện.
     // GET /api/sinh-vien/thong-bao
     @GetMapping("/thong-bao")
     public List<Map<String, Object>> getThongBao() {
-        List<Map<String, Object>> kq = new ArrayList<>();
-        for (ThongBao tb : thongBaoRepo.findAll()) {
-            String rawTt = tb.getTrangThai();
-            String tt = ThongBaoAdminService.trangThaiChuan(tb);
-            boolean daDuyetHoacDang = HangSo.DA_DUYET.equals(tt) || HangSo.TB_DA_DANG.equals(tt)
-                    || "Đã đăng".equalsIgnoreCase(rawTt) || "Đã duyệt".equalsIgnoreCase(rawTt) || "Đã gửi".equalsIgnoreCase(rawTt);
-            if (!daDuyetHoacDang) continue;
-            if (!danhChoSinhVien(tb.getDoiTuong())) continue;
-
-            Map<String, Object> m = new HashMap<>();
-            m.put("id", tb.getId());
-            m.put("maThongBao", tb.getMaThongBao());
-            m.put("tieuDe", tb.getTieuDe());
-            m.put("noiDung", tb.getNoiDung());
-            m.put("doiTuong", tb.getDoiTuong());
-            // Ngày hiển thị: ngày Admin đăng, chưa đăng thì lấy ngày gửi
-            LocalDateTime ngay = tb.getNgayDang() != null ? tb.getNgayDang()
-                    : tb.getNgayGui() != null ? tb.getNgayGui().atStartOfDay() : null;
-            m.put("ngay", ngay);
-            kq.add(m);
-        }
-        kq.sort(Comparator.comparing((Map<String, Object> m) -> (LocalDateTime) m.get("ngay"),
-                Comparator.nullsLast(Comparator.reverseOrder())));
-        return kq;
-    }
-
-    private static boolean danhChoSinhVien(String doiTuong) {
-        return doiTuong == null || doiTuong.isBlank() || doiTuong.startsWith("Tất cả") || doiTuong.equals("Sinh viên");
+        // Chỉ thông báo Admin đã đăng chính thức, gửi cho "Tất cả người tham gia" hoặc "Sinh viên"
+        return thongBaoService.nhanDuoc(HangSo.HOC_SINH);
     }
 
     // GET /api/sinh-vien/thong-tin?tenDangNhap=hocsinh01
     @GetMapping("/thong-tin")
-    public ResponseEntity<?> getThongTin(@RequestParam String tenDangNhap) {
+    public ResponseEntity<?> getThongTin(Authentication auth) {
+        String tenDangNhap = PhamVi.ten(auth); // không dùng tham số client gửi lên
         if (taiKhoanRepo.findByTenDangNhap(tenDangNhap).isEmpty()) {
             return ResponseEntity.status(404).body(Map.of("message", "Tài khoản không tồn tại"));
         }
@@ -87,7 +67,8 @@ public class SinhVienController {
 
     // PUT /api/sinh-vien/cap-nhat?tenDangNhap=hocsinh01   Body: {"hoTen": "...", "email": "...", ...}
     @PutMapping("/cap-nhat")
-    public ResponseEntity<?> capNhat(@RequestParam String tenDangNhap, @RequestBody SinhVien moi) {
+    public ResponseEntity<?> capNhat(Authentication auth, @RequestBody SinhVien moi) {
+        String tenDangNhap = PhamVi.ten(auth);
         SinhVien sv = repo.findByTenDangNhap(tenDangNhap).orElse(null);
         if (sv == null) {
             return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy hồ sơ sinh viên"));
@@ -102,6 +83,12 @@ public class SinhVienController {
             return ResponseEntity.badRequest().body(Map.of("message", "Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0"));
         }
 
+        if (moi.getEmail() != null && !moi.getEmail().isBlank()) {
+            boolean trung = taiKhoanRepo.findAll().stream().anyMatch(tk -> !tenDangNhap.equals(tk.getTenDangNhap())
+                    && moi.getEmail().trim().equalsIgnoreCase(tk.getEmail()));
+            if (trung) return ResponseEntity.badRequest().body(Map.of("message", "Email đã được tài khoản khác sử dụng"));
+        }
+
         // Không cho sửa tenDangNhap
         sv.setMaSinhVien(moi.getMaSinhVien());
         sv.setHoTen(moi.getHoTen().trim());
@@ -109,6 +96,15 @@ public class SinhVienController {
         sv.setLop(moi.getLop());
         sv.setEmail(moi.getEmail());
         sv.setSoDienThoai(moi.getSoDienThoai());
-        return ResponseEntity.ok(repo.save(sv));
+        SinhVien daLuu = repo.save(sv);
+        // Đồng bộ sang bảng tài khoản để Admin / Cán bộ thấy cùng dữ liệu
+        taiKhoanRepo.findByTenDangNhap(tenDangNhap).ifPresent(tk -> {
+            tk.setHoTen(daLuu.getHoTen());
+            tk.setEmail(daLuu.getEmail());
+            tk.setSoDienThoai(daLuu.getSoDienThoai());
+            if (daLuu.getMaSinhVien() != null && !daLuu.getMaSinhVien().isBlank()) tk.setMaSo(daLuu.getMaSinhVien());
+            taiKhoanRepo.save(tk);
+        });
+        return ResponseEntity.ok(daLuu);
     }
 }

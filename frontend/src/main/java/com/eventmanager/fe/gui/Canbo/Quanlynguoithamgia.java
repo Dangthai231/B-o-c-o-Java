@@ -252,7 +252,7 @@ public class Quanlynguoithamgia {
     private void loadDanhSachSuKien() {
         Api.chayNen(mainPanel, () -> {
             JsonObject kq = new JsonObject();
-            kq.add("suKien", Api.get("/api/su-kien/danh-sach"));
+            kq.add("suKien", Api.get("/api/can-bo/su-kien")); // chỉ sự kiện được phân công
             kq.add("tatCa", Api.get("/api/dang-ky/theo-su-kien"));
             return kq;
         }, kq -> {

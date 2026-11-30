@@ -1,0 +1,6 @@
+# Chep file nay thanh "db.local.properties" (cung thu muc backend/) va dien mat khau MySQL cua may ban.
+# File db.local.properties da duoc .gitignore bo qua, khong day len git.
+spring.datasource.password=MAT_KHAU_MYSQL_CUA_BAN
+# Tuy chon:
+# spring.datasource.username=root
+# jwt.secret=mot-chuoi-bi-mat-dai-it-nhat-32-ky-tu

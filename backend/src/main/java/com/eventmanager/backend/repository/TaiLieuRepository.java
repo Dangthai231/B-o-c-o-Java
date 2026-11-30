@@ -6,6 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface TaiLieuRepository extends JpaRepository<TaiLieuSuKien, Long> {
-    // Có thể thêm phương thức tìm kiếm theo tên nếu cần
-    // List<TaiLieuSuKien> findByTenTaiLieuContaining(String tenTaiLieu);
+    java.util.List<TaiLieuSuKien> findAllByOrderByIdDesc();
 }

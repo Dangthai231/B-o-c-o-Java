@@ -1,0 +1,398 @@
+package com.eventmanager.backend;
+
+import com.eventmanager.backend.entity.DangKySuKien;
+import com.eventmanager.backend.entity.SuKien;
+import com.eventmanager.backend.entity.TaiKhoan;
+import com.eventmanager.backend.repository.DangKySuKienRepository;
+import com.eventmanager.backend.repository.SuKienRepository;
+import com.eventmanager.backend.repository.TaiKhoanRepository;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.json.JsonParser;
+import org.springframework.boot.json.JsonParserFactory;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+/**
+ * Kiểm thử các luồng liên phân hệ Admin – Cán bộ – Sinh viên qua API thật (CSDL H2 trong bộ nhớ, dữ liệu mẫu từ seeder).
+ * Mỗi test tương ứng 1 mục trong danh sách kiểm thử bắt buộc.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+class LuongLienPhanHeTest {
+
+    private static final DateTimeFormatter F = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final JsonParser JSON = JsonParserFactory.getJsonParser();
+
+    @Autowired MockMvc mvc;
+    @Autowired TaiKhoanRepository taiKhoanRepo;
+    @Autowired SuKienRepository suKienRepo;
+    @Autowired DangKySuKienRepository dangKyRepo;
+
+    static String admin, cb1, cb2, cb3, cb4, sv1, sv5;
+    static long keHoachId;
+
+    // ---------------- tiện ích ----------------
+
+    record Kq(int status, String body) {
+        Map<String, Object> map() { return JSON.parseMap(body); }
+        List<Object> list() { return JSON.parseList(body); }
+    }
+
+    Kq goi(HttpMethod m, String url, String token, String json) throws Exception {
+        MockHttpServletRequestBuilder rb = request(m, url).characterEncoding(StandardCharsets.UTF_8);
+        if (token != null) rb.header("Authorization", "Bearer " + token);
+        if (json != null) rb.contentType(MediaType.APPLICATION_JSON).content(json);
+        MvcResult r = mvc.perform(rb).andReturn();
+        return new Kq(r.getResponse().getStatus(), r.getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    Kq get(String url, String t) throws Exception { return goi(HttpMethod.GET, url, t, null); }
+    Kq post(String url, String t, String j) throws Exception { return goi(HttpMethod.POST, url, t, j); }
+    Kq put(String url, String t, String j) throws Exception { return goi(HttpMethod.PUT, url, t, j); }
+    Kq del(String url, String t) throws Exception { return goi(HttpMethod.DELETE, url, t, null); }
+
+    String dangNhap(String ten, String mk) throws Exception {
+        Kq k = post("/api/auth/login", null, "{\"tenDangNhap\":\"" + ten + "\",\"matKhau\":\"" + mk + "\"}");
+        assertEquals(200, k.status(), "Đăng nhập " + ten + ": " + k.body());
+        return (String) k.map().get("token");
+    }
+
+    static long id(Object o) { return ((Number) o).longValue(); }
+
+    @SuppressWarnings("unchecked")
+    static List<Map<String, Object>> rows(Kq k) {
+        List<Map<String, Object>> ds = new ArrayList<>();
+        for (Object o : k.list()) ds.add((Map<String, Object>) o);
+        return ds;
+    }
+
+    static boolean coTieuDe(Kq k, String tieuDe) {
+        return rows(k).stream().anyMatch(r -> tieuDe.equals(r.get("tieuDe")));
+    }
+
+    static String suKienJson(String ten, int soNgay, int soLuong) {
+        LocalDateTime bd = LocalDateTime.now().plusDays(soNgay).withHour(8).withMinute(0);
+        return "{\"tenSuKien\":\"" + ten + "\",\"diaDiem\":\"Hội trường E\",\"thoiGianBatDau\":\"" + bd.format(F)
+                + "\",\"thoiGianKetThuc\":\"" + bd.plusHours(3).format(F) + "\",\"soLuongToiDa\":\"" + soLuong
+                + "\",\"donViToChuc\":\"BCH LCĐ CNS\",\"moTa\":\"Kiểm thử\"}";
+    }
+
+    @BeforeEach
+    void dangNhapTatCa() throws Exception {
+        if (admin != null) return;
+        admin = dangNhap("admin", "admin123");
+        cb1 = dangNhap("canbo01", "canbo123");
+        cb2 = dangNhap("canbo02", "canbo123");
+        cb3 = dangNhap("canbo03", "canbo123");
+        cb4 = dangNhap("canbo04", "canbo123");
+        sv1 = dangNhap("hocsinh01", "hs123");
+        sv5 = dangNhap("hocsinh05", "hs123");
+    }
+
+    // ---------------- 1 + 2. Admin đăng / sửa / gỡ thông báo ----------------
+
+    @Test @Order(1)
+    void t01_adminDangThongBao_dungDoiTuong_suaVaGo() throws Exception {
+        Kq tao = post("/api/admin/thong-bao", admin,
+                "{\"tieuDe\":\"TB cho sinh vien\",\"noiDung\":\"Noi dung\",\"doiTuong\":\"Sinh viên\"}");
+        assertEquals(200, tao.status(), tao.body());
+        long tb = id(tao.map().get("id"));
+        assertFalse(coTieuDe(get("/api/sinh-vien/thong-bao", sv1), "TB cho sinh vien"), "Chờ duyệt không được phân phối");
+
+        assertEquals(200, put("/api/admin/thong-bao/" + tb + "/duyet", admin, "{}").status());
+        assertFalse(coTieuDe(get("/api/sinh-vien/thong-bao", sv1), "TB cho sinh vien"), "Đã duyệt nhưng chưa đăng thì chưa phân phối");
+
+        assertEquals(200, put("/api/admin/thong-bao/" + tb + "/dang", admin, "{}").status());
+        assertTrue(coTieuDe(get("/api/sinh-vien/thong-bao", sv1), "TB cho sinh vien"), "Sinh viên nhận thông báo đã đăng");
+        assertFalse(coTieuDe(get("/api/thong-bao/nhan", cb1), "TB cho sinh vien"), "Cán bộ không nhận thông báo gửi riêng sinh viên");
+
+        // Sửa thông báo đã đăng -> người nhận thấy nội dung mới
+        assertEquals(200, put("/api/admin/thong-bao/" + tb, admin,
+                "{\"tieuDe\":\"TB cho sinh vien (sua)\",\"noiDung\":\"Moi\",\"doiTuong\":\"Tất cả người tham gia\"}").status());
+        assertTrue(coTieuDe(get("/api/sinh-vien/thong-bao", sv1), "TB cho sinh vien (sua)"));
+        assertTrue(coTieuDe(get("/api/thong-bao/nhan", cb1), "TB cho sinh vien (sua)"), "Đổi đối tượng 'Tất cả' -> cán bộ nhận");
+
+        // Gỡ -> biến mất ở cả hai phía
+        assertEquals(200, put("/api/admin/thong-bao/" + tb + "/go", admin, "{}").status());
+        assertFalse(coTieuDe(get("/api/sinh-vien/thong-bao", sv1), "TB cho sinh vien (sua)"));
+        assertFalse(coTieuDe(get("/api/thong-bao/nhan", cb1), "TB cho sinh vien (sua)"));
+    }
+
+    // ---------------- 3. Cán bộ gửi thông báo -> Admin xét duyệt -> phân phối ----------------
+
+    @Test @Order(3)
+    void t03_canBoGuiThongBao_adminTuChoi_sua_duyet_dang() throws Exception {
+        Kq nhap = post("/api/can-bo/thong-bao?gui=false", cb1,
+                "{\"tieuDe\":\"TB can bo\",\"noiDung\":\"Hop ban to chuc\",\"doiTuong\":\"Cán bộ sự kiện\"}");
+        assertEquals(200, nhap.status(), nhap.body());
+        long tb = id(nhap.map().get("id"));
+        assertEquals("Nháp", nhap.map().get("trangThai"));
+        assertFalse(coTieuDe(get("/api/admin/thong-bao", admin), "TB can bo"), "Admin không thấy bản nháp");
+
+        assertEquals(403, put("/api/can-bo/thong-bao/" + tb + "?gui=true", cb2,
+                "{\"tieuDe\":\"x\",\"noiDung\":\"x\",\"doiTuong\":\"Sinh viên\"}").status(), "Không sửa thông báo của người khác");
+
+        Kq gui = put("/api/can-bo/thong-bao/" + tb + "?gui=true", cb1,
+                "{\"tieuDe\":\"TB can bo\",\"noiDung\":\"Hop ban to chuc\",\"doiTuong\":\"Cán bộ sự kiện\"}");
+        assertEquals("Chờ duyệt", gui.map().get("trangThai"));
+        assertTrue(coTieuDe(get("/api/admin/thong-bao?trangThai=" + enc("Chờ duyệt"), admin), "TB can bo"));
+
+        assertEquals(400, put("/api/admin/thong-bao/" + tb + "/tu-choi", admin, "{\"lyDo\":\"\"}").status(), "Từ chối phải có lý do");
+        assertEquals(200, put("/api/admin/thong-bao/" + tb + "/tu-choi", admin, "{\"lyDo\":\"Bo sung thoi gian\"}").status());
+        Map<String, Object> cuaToi = rows(get("/api/can-bo/thong-bao", cb1)).stream()
+                .filter(r -> id(r.get("id")) == tb).findFirst().orElseThrow();
+        assertEquals("Từ chối", cuaToi.get("trangThai"));
+        assertEquals("Bo sung thoi gian", cuaToi.get("lyDoTuChoi"), "Cán bộ nhận lý do từ chối");
+
+        Kq guiLai = put("/api/can-bo/thong-bao/" + tb + "?gui=true", cb1,
+                "{\"tieuDe\":\"TB can bo v2\",\"noiDung\":\"Hop luc 14h\",\"doiTuong\":\"Cán bộ sự kiện\"}");
+        assertEquals(tb, id(guiLai.map().get("id")), "Gửi lại cập nhật bản ghi cũ");
+        assertEquals("Chờ duyệt", guiLai.map().get("trangThai"));
+
+        put("/api/admin/thong-bao/" + tb + "/duyet", admin, "{}");
+        assertEquals(200, put("/api/admin/thong-bao/" + tb + "/dang", admin, "{}").status());
+        assertTrue(coTieuDe(get("/api/thong-bao/nhan", cb2), "TB can bo v2"), "Cán bộ khác nhận được");
+        assertFalse(coTieuDe(get("/api/sinh-vien/thong-bao", sv1), "TB can bo v2"), "Sinh viên không thuộc đối tượng");
+        assertEquals(400, put("/api/can-bo/thong-bao/" + tb + "?gui=true", cb1,
+                "{\"tieuDe\":\"x\",\"noiDung\":\"x\",\"doiTuong\":\"Sinh viên\"}").status(), "Đã đăng thì cán bộ không được sửa");
+        assertEquals(400, del("/api/can-bo/thong-bao/" + tb, cb1).status(), "Đã đăng thì không được xóa");
+    }
+
+    // ---------------- 4 + 7. Kế hoạch: gửi -> từ chối -> sửa gửi lại -> duyệt -> sinh viên tra cứu ----------------
+
+    @Test @Order(4)
+    void t04_keHoach_tuChoi_guiLai_duyet_congBo() throws Exception {
+        Kq tao = post("/api/can-bo/ke-hoach?gui=true", cb1, suKienJson("Ke hoach Kiem thu", 20, 50));
+        assertEquals(200, tao.status(), tao.body());
+        keHoachId = id(tao.map().get("id"));
+        long soKeHoachTruoc = rows(get("/api/can-bo/ke-hoach", cb1)).size();
+        assertEquals("Chờ duyệt", tao.map().get("trangThaiDuyet"));
+        assertFalse(rows(get("/api/su-kien/danh-sach?tuKhoa=" + enc("Ke hoach Kiem thu"), sv1)).stream().findAny().isPresent(),
+                "Chưa duyệt thì sinh viên không thấy");
+
+        assertEquals(400, put("/api/admin/su-kien/" + keHoachId + "/tu-choi", admin, "{\"lyDo\":\" \"}").status());
+        assertEquals(200, put("/api/admin/su-kien/" + keHoachId + "/tu-choi", admin, "{\"lyDo\":\"Thieu kinh phi\"}").status());
+        Map<String, Object> kh = rows(get("/api/can-bo/ke-hoach", cb1)).stream()
+                .filter(r -> id(r.get("id")) == keHoachId).findFirst().orElseThrow();
+        assertEquals("Từ chối", kh.get("trangThaiDuyet"));
+        assertEquals("Thieu kinh phi", kh.get("lyDoTuChoi"));
+
+        Kq guiLai = put("/api/can-bo/ke-hoach/" + keHoachId + "?gui=true", cb1, suKienJson("Ke hoach Kiem thu", 21, 50));
+        assertEquals(200, guiLai.status(), guiLai.body());
+        assertEquals("Chờ duyệt", guiLai.map().get("trangThaiDuyet"));
+        assertEquals(soKeHoachTruoc, rows(get("/api/can-bo/ke-hoach", cb1)).size(), "Không tạo bản ghi trùng");
+
+        assertEquals(200, put("/api/admin/su-kien/" + keHoachId + "/duyet", admin, "{}").status());
+        assertTrue(rows(get("/api/su-kien/danh-sach?tuKhoa=" + enc("Ke hoach Kiem thu"), sv1)).stream().findAny().isPresent(),
+                "Đã duyệt -> sinh viên tra cứu được");
+        assertEquals(400, put("/api/can-bo/ke-hoach/" + keHoachId + "?gui=true", cb1, suKienJson("x", 22, 5)).status(),
+                "Đã duyệt thì không sửa kế hoạch");
+
+        // Bản nháp: Admin không thấy, sinh viên không thấy
+        Kq nhap = post("/api/can-bo/ke-hoach?gui=false", cb1, suKienJson("Ban nhap bi mat", 25, 10));
+        assertEquals("Bản nháp", nhap.map().get("trangThaiDuyet"));
+        assertFalse(get("/api/admin/su-kien", admin).body().contains("Ban nhap bi mat"));
+        assertEquals(200, del("/api/can-bo/ke-hoach/" + id(nhap.map().get("id")), cb1).status());
+    }
+
+    // ---------------- 5 + 6. Phân công sự kiện / công việc, cập nhật tiến độ ----------------
+
+    @Test @Order(5)
+    void t05_phanCong_congViec_tienDo() throws Exception {
+        assertEquals(200, post("/api/admin/su-kien/" + keHoachId + "/phan-cong", admin,
+                "{\"tenDangNhap\":\"canbo03\",\"vaiTroPhuTrach\":\"Hau can\"}").status());
+        assertTrue(rows(get("/api/can-bo/su-kien", cb3)).stream().anyMatch(r -> id(r.get("id")) == keHoachId), "Đúng cán bộ nhận");
+        assertFalse(rows(get("/api/can-bo/su-kien", cb4)).stream().anyMatch(r -> id(r.get("id")) == keHoachId));
+        assertEquals(403, get("/api/dang-ky/theo-su-kien?suKienId=" + keHoachId, cb4).status(), "Ngoài phạm vi");
+
+        Kq cv = post("/api/cong-viec/them", admin, "{\"tenCongViec\":\"Chuan bi am thanh\",\"suKienId\":" + keHoachId
+                + ",\"nhanSu\":\"Can bo 4 (canbo04)\",\"hanChot\":\"2000-01-01\"}");
+        assertEquals(200, cv.status(), cv.body());
+        long cvId = id(cv.map().get("id"));
+        assertEquals(Boolean.TRUE, cv.map().get("quaHan"), "Quá hạn tính đúng");
+        assertTrue(rows(get("/api/cong-viec/danh-sach", cb4)).stream().anyMatch(r -> id(r.get("id")) == cvId), "Người được giao thấy việc");
+        assertTrue(rows(get("/api/cong-viec/danh-sach", cb3)).stream().anyMatch(r -> id(r.get("id")) == cvId), "Phụ trách sự kiện thấy việc");
+        assertFalse(rows(get("/api/cong-viec/danh-sach", cb2)).stream().anyMatch(r -> id(r.get("id")) == cvId), "Ngoài phạm vi không thấy");
+
+        assertEquals(403, put("/api/cong-viec/cap-nhat-trang-thai/" + cvId + "?trangThai=" + enc("Đang thực hiện") + "&tienDo=40",
+                cb2, null).status());
+        assertEquals(403, put("/api/cong-viec/cap-nhat/" + cvId, cb4, "{\"tenCongViec\":\"doi ten\",\"suKienId\":" + keHoachId + "}").status(),
+                "Cán bộ không sửa toàn bộ việc Admin giao");
+        assertEquals(200, put("/api/cong-viec/cap-nhat-trang-thai/" + cvId + "?trangThai=" + enc("Đang thực hiện") + "&tienDo=40",
+                cb4, null).status());
+        Map<String, Object> adminThay = rows(get("/api/cong-viec/danh-sach", admin)).stream()
+                .filter(r -> id(r.get("id")) == cvId).findFirst().orElseThrow();
+        assertEquals(40, ((Number) adminThay.get("tienDo")).intValue(), "Admin thấy tiến độ cán bộ cập nhật");
+        assertEquals("Đang thực hiện", adminThay.get("trangThai"));
+
+        put("/api/cong-viec/cap-nhat-trang-thai/" + cvId + "?trangThai=" + enc("Hoàn thành"), cb4, null);
+        Map<String, Object> xong = rows(get("/api/cong-viec/danh-sach", admin)).stream()
+                .filter(r -> id(r.get("id")) == cvId).findFirst().orElseThrow();
+        assertEquals(100, ((Number) xong.get("tienDo")).intValue());
+        assertEquals(Boolean.FALSE, xong.get("quaHan"), "Hoàn thành thì hết quá hạn");
+
+        // Thu hồi công việc -> cán bộ không còn thấy
+        assertEquals(200, del("/api/cong-viec/xoa/" + cvId, admin).status());
+        assertFalse(rows(get("/api/cong-viec/danh-sach", cb4)).stream().anyMatch(r -> id(r.get("id")) == cvId));
+    }
+
+    // ---------------- 8 + 9. Đăng ký / hủy / điểm danh / đánh giá / thống kê ----------------
+
+    @Test @Order(8)
+    void t08_dangKy_huy_diemDanh_thongKe() throws Exception {
+        int truoc = ((Number) get("/api/thongke/bao-cao", cb3).map().get("tongThamGia")).intValue();
+
+        Kq dk = post("/api/dang-ky/dang-ky", sv5, "{\"suKienId\":" + keHoachId + ",\"tenDangNhap\":\"hocsinh01\"}");
+        assertEquals(200, dk.status(), dk.body());
+        assertEquals("hocsinh05", dk.map().get("tenDangNhap"), "Danh tính lấy từ token, không tin tenDangNhap client gửi");
+        long dkId = id(dk.map().get("id"));
+        assertEquals(400, post("/api/dang-ky/dang-ky", sv5, "{\"suKienId\":" + keHoachId + "}").status(), "Không đăng ký trùng");
+
+        assertTrue(rows(get("/api/dang-ky/theo-su-kien?suKienId=" + keHoachId, cb3)).stream()
+                .anyMatch(r -> "hocsinh05".equals(r.get("tenDangNhap"))), "Cán bộ thấy sinh viên đăng ký");
+        assertEquals(truoc + 1, ((Number) get("/api/thongke/bao-cao", cb3).map().get("tongThamGia")).intValue(), "Thống kê tăng");
+
+        assertEquals(400, put("/api/dang-ky/huy/" + dkId, sv1, null).status(), "Không hủy đăng ký của người khác");
+        assertEquals(200, put("/api/dang-ky/huy/" + dkId, sv5, null).status());
+        assertEquals(truoc, ((Number) get("/api/thongke/bao-cao", cb3).map().get("tongThamGia")).intValue(), "Thống kê giảm");
+
+        // Đăng ký lại rồi cán bộ điểm danh -> sinh viên thấy kết quả
+        assertEquals(200, post("/api/dang-ky/dang-ky", sv5, "{\"suKienId\":" + keHoachId + "}").status());
+        assertEquals(403, put("/api/dang-ky/diem-danh/" + dkId, cb4, "{\"trangThai\":\"Đã tham gia\"}").status(), "Ngoài phạm vi");
+        assertEquals(200, put("/api/dang-ky/diem-danh/" + dkId, cb3, "{\"trangThai\":\"Đã tham gia\"}").status());
+        assertTrue(rows(get("/api/dang-ky/cua-toi?tenDangNhap=hocsinh01", sv5)).stream()
+                .anyMatch(r -> id(r.get("id")) == dkId && "Đã tham gia".equals(r.get("trangThai"))), "Sinh viên nhận kết quả điểm danh");
+        // (Chức năng đánh giá sự kiện đã được nhóm bỏ ở commit 95a92e4)
+    }
+
+    // ---------------- 10. Vượt số lượng khi đăng ký đồng thời ----------------
+
+    @Test @Order(10)
+    void t10_khongVuotSoLuong_khiDongThoi() throws Exception {
+        long sk = id(post("/api/admin/su-kien", admin, suKienJson("Su kien 2 cho", 10, 2)).map().get("id"));
+        List<String> tokens = new ArrayList<>();
+        for (int i = 6; i <= 13; i++) tokens.add(dangNhap(String.format("hocsinh%02d", i), "hs123"));
+
+        ExecutorService pool = Executors.newFixedThreadPool(tokens.size());
+        CountDownLatch batDau = new CountDownLatch(1);
+        AtomicInteger thanhCong = new AtomicInteger();
+        List<Future<?>> fs = new ArrayList<>();
+        for (String t : tokens) {
+            fs.add(pool.submit(() -> {
+                batDau.await();
+                if (post("/api/dang-ky/dang-ky", t, "{\"suKienId\":" + sk + "}").status() == 200) thanhCong.incrementAndGet();
+                return null;
+            }));
+        }
+        batDau.countDown();
+        for (Future<?> f : fs) f.get(30, TimeUnit.SECONDS);
+        pool.shutdown();
+        assertEquals(2, thanhCong.get(), "Chỉ đúng 2 người đăng ký được");
+        assertEquals(2, dangKyRepo.countBySuKienIdAndTrangThaiNot(sk, "Đã hủy"));
+    }
+
+    // ---------------- 11. Tài liệu: tải lên / tải xuống / xuất / xóa ----------------
+
+    @Test @Order(11)
+    void t11_taiLieu() throws Exception {
+        byte[] noiDung = "Bien ban hop to chuc".getBytes(StandardCharsets.UTF_8);
+        MvcResult up = mvc.perform(multipart("/api/tai-lieu/tai-len")
+                .file(new MockMultipartFile("file", "BienBan.docx", "application/octet-stream", noiDung))
+                .param("suKienId", String.valueOf(keHoachId))
+                .header("Authorization", "Bearer " + cb3)).andReturn();
+        assertEquals(200, up.getResponse().getStatus(), up.getResponse().getContentAsString());
+        long tl = id(JSON.parseMap(up.getResponse().getContentAsString(StandardCharsets.UTF_8)).get("id"));
+
+        assertTrue(get("/api/tai-lieu/danh-sach", cb3).body().contains("BienBan.docx"));
+        assertFalse(get("/api/tai-lieu/danh-sach", cb4).body().contains("BienBan.docx"), "Ngoài phạm vi không thấy");
+
+        MvcResult dl = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/tai-lieu/" + tl + "/tai-xuong").header("Authorization", "Bearer " + cb3)).andReturn();
+        assertEquals(200, dl.getResponse().getStatus());
+        assertArrayEquals(noiDung, dl.getResponse().getContentAsByteArray(), "Tải xuống đúng nội dung đã lưu");
+        assertEquals(403, get("/api/tai-lieu/" + tl + "/tai-xuong", cb4).status());
+
+        assertTrue(get("/api/tai-lieu/xuat", cb3).body().contains("BienBan.docx"), "Xuất CSV có tài liệu");
+        assertEquals(200, del("/api/tai-lieu/" + tl, cb3).status());
+        assertFalse(get("/api/tai-lieu/danh-sach", cb3).body().contains("BienBan.docx"));
+        assertEquals(404, get("/api/tai-lieu/" + tl + "/tai-xuong", cb3).status());
+    }
+
+    // ---------------- 12. Khóa tài khoản / thu hồi quyền / phân quyền backend ----------------
+
+    @Test @Order(12)
+    void t12_khoaTaiKhoan_thuHoi_phanQuyen() throws Exception {
+        assertEquals(401, get("/api/admin/tai-khoan", null).status(), "Không token");
+        assertEquals(403, get("/api/admin/tai-khoan", sv1).status(), "Sinh viên gọi API Admin");
+        assertEquals(403, get("/api/admin/tai-khoan", cb1).status(), "Cán bộ gọi API Admin");
+        assertEquals(403, put("/api/thong-bao/gui/1", cb1, "{}").status(), "API đăng thẳng cũ đã chặn cán bộ");
+        assertEquals(403, get("/api/can-bo/su-kien", sv1).status());
+
+        TaiKhoan tk = taiKhoanRepo.findByTenDangNhap("canbo03").orElseThrow();
+        assertTrue(tk.getMatKhau().startsWith("$2"), "Mật khẩu đã băm BCrypt");
+        assertEquals(200, put("/api/admin/tai-khoan/" + tk.getId() + "/trang-thai", admin, "{\"trangThai\":\"BI_KHOA\"}").status());
+        assertEquals(401, get("/api/can-bo/su-kien", cb3).status(), "Token cũ của tài khoản bị khóa bị từ chối");
+        assertEquals(403, post("/api/auth/login", null, "{\"tenDangNhap\":\"canbo03\",\"matKhau\":\"canbo123\"}").status());
+        assertEquals(200, put("/api/admin/tai-khoan/" + tk.getId() + "/trang-thai", admin, "{\"trangThai\":\"HOAT_DONG\"}").status());
+        assertEquals(200, get("/api/can-bo/su-kien", cb3).status());
+
+        // Thu hồi phân công -> mất quyền quản lý sự kiện
+        long pcId = id(rows(get("/api/admin/su-kien/" + keHoachId + "/phan-cong", admin)).stream()
+                .filter(r -> "canbo03".equals(r.get("tenDangNhap"))).findFirst().orElseThrow().get("id"));
+        assertEquals(200, del("/api/admin/su-kien/phan-cong/" + pcId, admin).status());
+        assertEquals(403, get("/api/dang-ky/theo-su-kien?suKienId=" + keHoachId, cb3).status());
+
+        // Đổi mật khẩu không đổi được của người khác
+        assertEquals(200, put("/api/admin/doi-mat-khau", admin,
+                "{\"tenDangNhap\":\"canbo01\",\"matKhauCu\":\"admin123\",\"matKhauMoi\":\"admin456\"}").status());
+        dangNhap("admin", "admin456");
+        dangNhap("canbo01", "canbo123");
+        put("/api/admin/doi-mat-khau", admin, "{\"matKhauCu\":\"admin456\",\"matKhauMoi\":\"admin123\"}");
+    }
+
+    // ---------------- 13. Hồi quy: các màn hình chính trả dữ liệu ----------------
+
+    @Test @Order(13)
+    void t13_hoiQuy() throws Exception {
+        for (String u : List.of("/api/admin/tong-quan", "/api/admin/bao-cao", "/api/admin/su-kien", "/api/admin/thong-bao",
+                "/api/admin/thong-bao/dem", "/api/admin/tai-khoan", "/api/admin/yeu-cau", "/api/admin/phan-quyen/quyen",
+                "/api/admin/can-bo", "/api/cong-viec/thong-ke", "/api/thongke/tong-quan", "/api/thongke/bao-cao")) {
+            assertEquals(200, get(u, admin).status(), u);
+        }
+        for (String u : List.of("/api/can-bo/tong-quan", "/api/can-bo/su-kien", "/api/can-bo/thong-bao", "/api/can-bo/ke-hoach",
+                "/api/thong-bao/nhan", "/api/cong-viec/danh-sach", "/api/cong-viec/su-kien", "/api/cong-viec/nhan-su",
+                "/api/dang-ky/theo-su-kien", "/api/tai-lieu/danh-sach", "/api/thongke/bao-cao?tuNgay=2026-01-01&denNgay=2026-12-31")) {
+            assertEquals(200, get(u, cb1).status(), u);
+        }
+        for (String u : List.of("/api/su-kien/danh-sach", "/api/dang-ky/cua-toi",
+                "/api/sinh-vien/thong-tin", "/api/sinh-vien/thong-bao", "/api/tai-khoan/toi")) {
+            assertEquals(200, get(u, sv1).status(), u);
+        }
+        // Sinh viên không thấy sự kiện chưa duyệt (dữ liệu mẫu SK101/SK102 đang chờ duyệt)
+        assertFalse(get("/api/su-kien/danh-sach", sv1).body().contains("SK101"));
+        // Báo cáo cán bộ chỉ tính sự kiện được giao: cán bộ không được giao gì thì 0
+        assertEquals(0, ((Number) get("/api/thongke/bao-cao", cb4).map().get("tongSuKien")).intValue());
+    }
+
+    /** MockMvc tự mã hóa URL, nên chỉ trả nguyên chuỗi. */
+    private static String enc(String s) {
+        return s;
+    }
+}

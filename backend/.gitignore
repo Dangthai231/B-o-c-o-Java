@@ -35,3 +35,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### File tai lieu su kien do nguoi dung tai len ###
+uploads/

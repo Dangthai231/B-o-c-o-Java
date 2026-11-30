@@ -16,4 +16,9 @@ public interface SuKienRepository extends JpaRepository<SuKien, Long> {
             String tuKhoa, LocalDateTime tu, LocalDateTime den);
 
     Optional<SuKien> findByMaSuKien(String maSuKien);
+
+    /** Khóa dòng sự kiện (SELECT ... FOR UPDATE) trong transaction đăng ký để không vượt số lượng khi đăng ký đồng thời. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT s FROM SuKien s WHERE s.id = :id")
+    Optional<SuKien> khoaTheoId(@org.springframework.data.repository.query.Param("id") Long id);
 }

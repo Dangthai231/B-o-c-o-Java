@@ -16,6 +16,24 @@ public class TaiLieuSuKien {
     private LocalDate ngayTaiLen;
     private String nguoiTai;
 
+    // File thật được lưu trên đĩa của backend (tên file sinh ngẫu nhiên, không dùng tên client gửi)
+    private Long suKienId;
+    private String tenFileLuu;
+    private Long soByte;
+
+    public Long getSuKienId() { return suKienId; }
+    public void setSuKienId(Long suKienId) { this.suKienId = suKienId; }
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public String getTenFileLuu() { return tenFileLuu; }
+    public void setTenFileLuu(String tenFileLuu) { this.tenFileLuu = tenFileLuu; }
+
+    public Long getSoByte() { return soByte; }
+    public void setSoByte(Long soByte) { this.soByte = soByte; }
+
+    /** Có file thật để tải xuống hay không (dữ liệu cũ chỉ có tên). */
+    public boolean isCoFile() { return tenFileLuu != null && !tenFileLuu.isBlank(); }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 

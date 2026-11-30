@@ -13,6 +13,9 @@ import com.eventmanager.backend.repository.YeuCauThayDoiRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import com.eventmanager.backend.repository.PhanCongRepository;
+import com.eventmanager.backend.security.DongBoDuLieuCu;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,10 +36,15 @@ public class TaiKhoanAdminService {
     private final DangKySuKienRepository dangKyRepo;
     private final TaiKhoanQuyenRepository taiKhoanQuyenRepo;
     private final YeuCauThayDoiRepository yeuCauRepo;
+    private final PasswordEncoder passwordEncoder;
+    private final PhanCongRepository phanCongRepo;
 
     public TaiKhoanAdminService(TaiKhoanRepository taiKhoanRepo, SinhVienRepository sinhVienRepo,
                                 DangKySuKienRepository dangKyRepo, TaiKhoanQuyenRepository taiKhoanQuyenRepo,
-                                YeuCauThayDoiRepository yeuCauRepo) {
+                                YeuCauThayDoiRepository yeuCauRepo, PasswordEncoder passwordEncoder,
+                                PhanCongRepository phanCongRepo) {
+        this.passwordEncoder = passwordEncoder;
+        this.phanCongRepo = phanCongRepo;
         this.taiKhoanRepo = taiKhoanRepo;
         this.sinhVienRepo = sinhVienRepo;
         this.dangKyRepo = dangKyRepo;
@@ -106,7 +114,7 @@ public class TaiKhoanAdminService {
         // Bước 11: lưu vào CSDL
         TaiKhoan tk = new TaiKhoan();
         tk.setTenDangNhap(tenDangNhap);
-        tk.setMatKhau(matKhau);
+        tk.setMatKhau(passwordEncoder.encode(matKhau));
         tk.setVaiTro(vaiTro);
         ganThongTinCaNhan(tk, body);
         tk.setTrangThai(HangSo.TK_HOAT_DONG);
@@ -153,7 +161,7 @@ public class TaiKhoanAdminService {
             throw new LoiNghiepVu("Mật khẩu mới phải có ít nhất 6 ký tự");
         }
         TaiKhoan tk = layTheoId(id);
-        tk.setMatKhau(matKhauMoi.trim());
+        tk.setMatKhau(passwordEncoder.encode(matKhauMoi.trim()));
         taiKhoanRepo.save(tk);
     }
 
@@ -161,16 +169,19 @@ public class TaiKhoanAdminService {
     public void doiMatKhau(String tenDangNhap, String matKhauCu, String matKhauMoi) {
         TaiKhoan tk = taiKhoanRepo.findByTenDangNhap(tenDangNhap)
                 .orElseThrow(() -> LoiNghiepVu.khongTimThay("tài khoản"));
-        if (!tk.getMatKhau().equals(matKhauCu)) {
+        String luu = tk.getMatKhau();
+        boolean dung = DongBoDuLieuCu.laBCrypt(luu) ? passwordEncoder.matches(matKhauCu, luu) : luu.equals(matKhauCu);
+        if (!dung) {
             throw new LoiNghiepVu("Mật khẩu hiện tại không đúng");
         }
-        if (matKhauMoi == null || matKhauMoi.trim().length() < 6) {
+        String moi = matKhauMoi == null ? "" : matKhauMoi.trim();
+        if (moi.length() < 6) {
             throw new LoiNghiepVu("Mật khẩu mới phải có ít nhất 6 ký tự");
         }
-        if (matKhauMoi.equals(matKhauCu)) {
+        if (moi.equals(matKhauCu)) {
             throw new LoiNghiepVu("Mật khẩu mới phải khác mật khẩu hiện tại");
         }
-        tk.setMatKhau(matKhauMoi.trim());
+        tk.setMatKhau(passwordEncoder.encode(moi));
         taiKhoanRepo.save(tk);
     }
 
@@ -184,6 +195,7 @@ public class TaiKhoanAdminService {
             throw new LoiNghiepVu("Tài khoản đã có dữ liệu đăng ký sự kiện. Hãy khóa tài khoản thay vì xóa.");
         }
         taiKhoanQuyenRepo.deleteByTaiKhoanId(tk.getId());
+        phanCongRepo.deleteByTenDangNhap(tk.getTenDangNhap()); // thu hồi phân công của cán bộ bị xóa
         taiKhoanRepo.delete(tk);
     }
 

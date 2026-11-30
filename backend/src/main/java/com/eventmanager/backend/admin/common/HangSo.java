@@ -35,6 +35,8 @@ public final class HangSo {
     public static final String CHO_DUYET = "Chờ duyệt";
     public static final String DA_DUYET = "Đã duyệt";
     public static final String TU_CHOI = "Từ chối";
+    /** Kế hoạch sự kiện cán bộ đang soạn, chưa gửi Admin. 4 trạng thái kế hoạch: Bản nháp, Chờ duyệt, Từ chối, Đã duyệt. */
+    public static final String BAN_NHAP = "Bản nháp";
 
     // ---------- Trạng thái thông báo ----------
     public static final String TB_DA_DANG = "Đã đăng";

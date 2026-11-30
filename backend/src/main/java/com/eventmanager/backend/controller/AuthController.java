@@ -6,6 +6,11 @@ import com.eventmanager.backend.admin.service.TaiKhoanAdminService;
 import com.eventmanager.backend.admin.service.YeuCauThayDoiService;
 import com.eventmanager.backend.entity.TaiKhoan;
 import com.eventmanager.backend.repository.TaiKhoanRepository;
+import com.eventmanager.backend.security.DongBoDuLieuCu;
+import com.eventmanager.backend.security.JwtService;
+import com.eventmanager.backend.security.PhamVi;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -31,6 +36,12 @@ public class AuthController {
     @Autowired
     private TaiKhoanRepository repo;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JwtService jwtService;
+
     @PostMapping("/api/auth/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> request) {
         String username = request.get("tenDangNhap");
@@ -44,7 +55,7 @@ public class AuthController {
 
         if (tkOpt.isPresent()) {
             TaiKhoan tk = tkOpt.get();
-            if (tk.getMatKhau().equals(password.trim())) {
+            if (khopMatKhau(tk, password.trim())) {
                 // [Admin] Tài khoản bị khóa thì không cho đăng nhập
                 if ("BI_KHOA".equals(tk.getTrangThai())) {
                     return ResponseEntity.status(403).body(Map.of("status", "error",
@@ -53,12 +64,37 @@ public class AuthController {
                 return ResponseEntity.ok(Map.of(
                         "status", "success",
                         "vaiTro", tk.getVaiTro(),
-                        "tenDangNhap", tk.getTenDangNhap()
+                        "tenDangNhap", tk.getTenDangNhap(),
+                        "token", jwtService.taoToken(tk.getTenDangNhap(), tk.getVaiTro())
                 ));
             }
         }
 
         return ResponseEntity.status(401).body(Map.of("status", "error", "message", "Sai tài khoản hoặc mật khẩu"));
+    }
+
+    /** So mật khẩu BCrypt; mật khẩu cũ còn dạng chữ thường thì so trực tiếp rồi mã hóa lại luôn. */
+    private boolean khopMatKhau(TaiKhoan tk, String matKhau) {
+        String luu = tk.getMatKhau();
+        if (luu == null) return false;
+        if (DongBoDuLieuCu.laBCrypt(luu)) return passwordEncoder.matches(matKhau, luu);
+        if (!luu.equals(matKhau)) return false;
+        tk.setMatKhau(passwordEncoder.encode(matKhau));
+        repo.save(tk);
+        return true;
+    }
+
+    // Thông tin tài khoản đang đăng nhập (mọi vai trò)
+    @GetMapping("/api/tai-khoan/toi")
+    public Map<String, Object> toi(Authentication auth) {
+        return taiKhoanService.sangMap(repo.findByTenDangNhap(PhamVi.ten(auth)).orElseThrow());
+    }
+
+    // Đổi mật khẩu của chính mình (mọi vai trò). Body: {matKhauCu, matKhauMoi}
+    @PutMapping("/api/tai-khoan/doi-mat-khau")
+    public Map<String, String> doiMatKhauCuaToi(@RequestBody Map<String, Object> body, Authentication auth) {
+        taiKhoanService.doiMatKhau(PhamVi.ten(auth), DuLieu.chuoi(body, "matKhauCu"), DuLieu.chuoi(body, "matKhauMoi"));
+        return Map.of("message", "Đổi mật khẩu thành công");
     }
 
     // ---------- Tài khoản ----------
@@ -112,10 +148,10 @@ public class AuthController {
         return Map.of("message", "Đã xóa tài khoản");
     }
 
-    // PUT /api/admin/doi-mat-khau   Body: {tenDangNhap, matKhauCu, matKhauMoi}
+    // PUT /api/admin/doi-mat-khau   Body: {matKhauCu, matKhauMoi}. Tên đăng nhập lấy từ token, không lấy từ body.
     @PutMapping("/api/admin/doi-mat-khau")
-    public Map<String, String> doiMatKhau(@RequestBody Map<String, Object> body) {
-        taiKhoanService.doiMatKhau(DuLieu.chuoi(body, "tenDangNhap"),
+    public Map<String, String> doiMatKhau(@RequestBody Map<String, Object> body, Authentication auth) {
+        taiKhoanService.doiMatKhau(PhamVi.ten(auth),
                 DuLieu.chuoi(body, "matKhauCu"), DuLieu.chuoi(body, "matKhauMoi"));
         return Map.of("message", "Đổi mật khẩu thành công");
     }
@@ -182,7 +218,8 @@ public class AuthController {
     }
 
     @PostMapping("/api/yeu-cau-thay-doi/gui")
-    public Map<String, Object> guiYeuCau(@RequestBody Map<String, Object> body) {
+    public Map<String, Object> guiYeuCau(@RequestBody Map<String, Object> body, Authentication auth) {
+        body.put("tenDangNhap", PhamVi.ten(auth)); // người gửi = người đang đăng nhập
         return yeuCauService.guiYeuCau(body);
     }
 }

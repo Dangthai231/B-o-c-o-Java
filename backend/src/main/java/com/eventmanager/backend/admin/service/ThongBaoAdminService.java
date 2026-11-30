@@ -18,6 +18,7 @@ import java.util.*;
  * Vòng đời một thông báo:
  *   Chờ duyệt --(Duyệt)--> Đã duyệt --(Đăng)--> Đã đăng --(Gỡ)--> Đã gỡ
  *        \--(Từ chối)--> Từ chối --(Sửa lại)--> Chờ duyệt
+ * Cán bộ có thêm "Nháp" (chỉ người tạo thấy). Người nhận chỉ thấy thông báo "Đã đăng".
  */
 @Service
 public class ThongBaoAdminService {
@@ -42,6 +43,7 @@ public class ThongBaoAdminService {
 
         List<Map<String, Object>> kq = new ArrayList<>();
         for (ThongBao tb : ds) {
+            if (HangSo.TB_NHAP.equals(trangThaiChuan(tb))) continue; // bản nháp của cán bộ chưa gửi Admin
             if (!DuLieu.rong(trangThai) && !trangThai.equals(trangThaiChuan(tb))) continue;
             String timTrong = (DuLieu.khongNull(tb.getTieuDe()) + " " + DuLieu.khongNull(tb.getMaThongBao())
                     + " " + DuLieu.khongNull(tb.getDoiTuong())).toLowerCase(Locale.ROOT);
@@ -58,9 +60,95 @@ public class ThongBaoAdminService {
             dem.put(tt, 0L);
         }
         for (ThongBao tb : repo.findAll()) {
+            if (HangSo.TB_NHAP.equals(trangThaiChuan(tb))) continue;
             dem.merge(trangThaiChuan(tb), 1L, Long::sum);
         }
         return dem;
+    }
+
+    // ==================== PHÂN PHỐI CHO NGƯỜI NHẬN ====================
+
+    /** Đối tượng nhận của từng vai trò (khớp các lựa chọn trên form soạn thông báo). */
+    public static boolean danhChoVaiTro(String doiTuong, String vaiTro) {
+        String dt = doiTuong == null ? "" : doiTuong.trim();
+        if (dt.isEmpty() || dt.startsWith("Tất cả")) return true;
+        if (HangSo.HOC_SINH.equals(vaiTro)) return dt.equals("Sinh viên");
+        if (HangSo.CAN_BO.equals(vaiTro)) return dt.equals("Cán bộ sự kiện") || dt.equals("Ban tổ chức");
+        return HangSo.ADMIN.equals(vaiTro);
+    }
+
+    /** Thông báo người dùng nhận được: chỉ thông báo "Đã đăng" và đúng đối tượng. */
+    public List<Map<String, Object>> nhanDuoc(String vaiTro) {
+        List<ThongBao> ds = new ArrayList<>();
+        for (ThongBao tb : repo.findAll()) {
+            if (HangSo.TB_DA_DANG.equals(trangThaiChuan(tb)) && danhChoVaiTro(tb.getDoiTuong(), vaiTro)) ds.add(tb);
+        }
+        ds.sort(Comparator.comparing((ThongBao t) -> t.getNgayDang() == null ? LocalDateTime.MIN : t.getNgayDang()).reversed());
+        List<Map<String, Object>> kq = new ArrayList<>();
+        for (ThongBao tb : ds) {
+            Map<String, Object> m = sangMap(tb);
+            m.put("ngay", tb.getNgayDang()); // dạng ISO cho phần Sinh viên
+            kq.add(m);
+        }
+        return kq;
+    }
+
+    // ==================== THÔNG BÁO DO CÁN BỘ TẠO ====================
+
+    public List<Map<String, Object>> cuaCanBo(String tenDangNhap) {
+        List<Map<String, Object>> kq = new ArrayList<>();
+        repo.findAll().stream()
+                .filter(tb -> tenDangNhap.equals(tb.getNguoiTao()))
+                .sorted(Comparator.comparing(ThongBao::getId).reversed())
+                .forEach(tb -> kq.add(sangMap(tb)));
+        return kq;
+    }
+
+    /** gui = true: gửi Admin xét duyệt ("Chờ duyệt"); false: lưu "Nháp". */
+    @Transactional
+    public Map<String, Object> canBoTao(Map<String, Object> body, String tenDangNhap, boolean gui) {
+        ThongBao tb = new ThongBao();
+        ganVaKiemTra(tb, body);
+        tb.setMaThongBao(sinhMa());
+        tb.setTrangThai(gui ? HangSo.CHO_DUYET : HangSo.TB_NHAP);
+        tb.setNgayGui(LocalDate.now());
+        tb.setNguoiTao(tenDangNhap);
+        return sangMap(repo.save(tb));
+    }
+
+    /** Cán bộ chỉ sửa thông báo của mình khi đang Nháp / Chờ duyệt / Từ chối. Sửa bản bị từ chối rồi gửi -> Chờ duyệt. */
+    @Transactional
+    public Map<String, Object> canBoSua(Long id, Map<String, Object> body, String tenDangNhap, boolean gui) {
+        ThongBao tb = cuaToi(id, tenDangNhap);
+        String tt = trangThaiChuan(tb);
+        if (!Set.of(HangSo.TB_NHAP, HangSo.CHO_DUYET, HangSo.TU_CHOI).contains(tt)) {
+            throw new LoiNghiepVu("Thông báo \"" + tt + "\" không thể chỉnh sửa");
+        }
+        ganVaKiemTra(tb, body);
+        if (gui || HangSo.CHO_DUYET.equals(tt)) {
+            tb.setTrangThai(HangSo.CHO_DUYET);
+            tb.setLyDoTuChoi(null);
+            tb.setNgayGui(LocalDate.now());
+        }
+        return sangMap(repo.save(tb));
+    }
+
+    @Transactional
+    public void canBoXoa(Long id, String tenDangNhap) {
+        ThongBao tb = cuaToi(id, tenDangNhap);
+        String tt = trangThaiChuan(tb);
+        if (!HangSo.TB_NHAP.equals(tt) && !HangSo.TU_CHOI.equals(tt)) {
+            throw new LoiNghiepVu("Chỉ xóa được thông báo đang Nháp hoặc bị Từ chối");
+        }
+        repo.delete(tb);
+    }
+
+    private ThongBao cuaToi(Long id, String tenDangNhap) {
+        ThongBao tb = layTheoId(id);
+        if (!tenDangNhap.equals(tb.getNguoiTao())) {
+            throw new LoiNghiepVu(403, "Bạn chỉ được thao tác thông báo do mình tạo");
+        }
+        return tb;
     }
 
     public Map<String, Object> chiTiet(Long id) {

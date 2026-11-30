@@ -51,6 +51,8 @@ public class Quanlythongbao {
     private final String tenDangNhap;
     private final List<JsonObject> dsThongBaoGoc = new ArrayList<>();
     private final List<JsonObject> dsHienThi = new ArrayList<>();
+    private final List<JsonObject> dsNhanDuoc = new ArrayList<>(); // thông báo Admin đã đăng gửi tới cán bộ
+    private boolean dangXemNhanDuoc = false;
     private Long idThongBaoDangChon = null;
 
     private record SuKienItem(long id, String ten) {
@@ -98,9 +100,9 @@ public class Quanlythongbao {
         statsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 80));
 
         cardTong = new UI.StatCard("Tổng thông báo", Icons.BELL, Theme.PRIMARY, Theme.PRIMARY_SOFT);
-        cardDaGui = new UI.StatCard("Đã gửi / Đã đăng", Icons.SEND, Theme.SUCCESS, Theme.SUCCESS_SOFT);
+        cardDaGui = new UI.StatCard("Đã duyệt / Đã đăng", Icons.SEND, Theme.SUCCESS, Theme.SUCCESS_SOFT);
         cardChoDuyet = new UI.StatCard("Chờ duyệt", Icons.CLOCK, Theme.WARNING, Theme.WARNING_SOFT);
-        cardNhap = new UI.StatCard("Bản nháp / Khác", Icons.EDIT, Theme.MUTED, Theme.GRAY_SOFT);
+        cardNhap = new UI.StatCard("Nháp / Từ chối", Icons.EDIT, Theme.MUTED, Theme.GRAY_SOFT);
 
         statsRow.add(cardTong);
         statsRow.add(cardDaGui);
@@ -145,7 +147,7 @@ public class Quanlythongbao {
         tabBar = new UI.TabBar(idx -> {
             tabHienTai = idx;
             locDanhSach();
-        }, "Tất cả", "Đã gửi", "Chờ duyệt", "Nháp");
+        }, "Của tôi", "Đã đăng", "Chờ duyệt", "Nháp / Từ chối", "Nhận được");
         leftHeader.add(tabBar);
 
         leftCard.add(leftHeader, BorderLayout.NORTH);
@@ -162,15 +164,12 @@ public class Quanlythongbao {
 
         // Cột thao tác trên dòng: Nút Gửi nhanh + Nút Xóa
         bang.cotThaoTac(6, List.of(
-                new BangDep.NutThaoTac("gui", null, Icons.SEND, "Gửi ngay cho sinh viên"),
+                new BangDep.NutThaoTac("gui", null, Icons.SEND, "Gửi Admin xét duyệt"),
                 new BangDep.NutThaoTac("xoa", null, Icons.TRASH, "Xóa thông báo")
         ), (ma, dong) -> {
-            if ("gui".equals(ma)) {
-                // Chỉ hiện nút gửi nếu chưa đăng / chưa gửi
-                String tt = String.valueOf(bang.getModelBang().getValueAt(dong, 5));
-                return !"Đã đăng".equals(tt);
-            }
-            return true;
+            if (dangXemNhanDuoc) return false; // thông báo nhận được: chỉ xem
+            String tt = String.valueOf(bang.getModelBang().getValueAt(dong, 5));
+            return "Nháp".equals(tt) || "Từ chối".equals(tt); // chỉ gửi / xóa được bản Nháp hoặc bị Từ chối
         }, (ma, dong) -> {
             if (dong < 0 || dong >= dsHienThi.size()) return;
             JsonObject tb = dsHienThi.get(dong);
@@ -304,12 +303,12 @@ public class Quanlythongbao {
 
         // NÚT GỬI THÔNG BÁO: Nổi bật nhất (Primary)
         btnGuiThongBao = UI.nut("Gửi thông báo", Icons.SEND, UI.Kieu.CHINH);
-        btnGuiThongBao.setToolTipText("Gửi ngay thông báo tới sinh viên / người tham gia để họ thấy trên ứng dụng");
+        btnGuiThongBao.setToolTipText("Gửi thông báo cho Admin xét duyệt; người nhận chỉ thấy sau khi Admin duyệt và đăng");
         btnGuiThongBao.addActionListener(e -> thucHienGuiThongBao());
 
         // Nút Lưu nháp
         btnLuuNhap = UI.nut("Lưu nháp", Icons.EDIT, UI.Kieu.VIEN);
-        btnLuuNhap.setToolTipText("Lưu thông báo ở dạng nháp / chờ duyệt");
+        btnLuuNhap.setToolTipText("Lưu thông báo dạng nháp (chỉ mình bạn thấy)");
         btnLuuNhap.addActionListener(e -> thucHienLuuNhap());
 
         // Nút Cập nhật
@@ -342,7 +341,7 @@ public class Quanlythongbao {
     // ==================== TẢI DỮ LIỆU ====================
 
     private void loadSuKien() {
-        Api.chayNen(mainPanel, () -> Api.get("/api/su-kien/danh-sach"), kq -> {
+        Api.chayNen(mainPanel, () -> Api.get("/api/can-bo/su-kien"), kq -> {
             cbSuKien.removeAllItems();
             cbSuKien.addItem(new SuKienItem(0, "-- Không liên kết sự kiện --"));
             for (JsonElement el : Api.arr(kq)) {
@@ -352,32 +351,38 @@ public class Quanlythongbao {
         });
     }
 
+    /** Tải thông báo do mình tạo và thông báo nhận được (Admin đã đăng). */
     private void loadData() {
-        Api.chayNen(mainPanel, () -> Api.get("/api/admin/thong-bao"), kq -> {
+        Api.chayNen(mainPanel, () -> {
+            JsonObject kq = new JsonObject();
+            kq.add("cuaToi", Api.get("/api/can-bo/thong-bao"));
+            kq.add("nhanDuoc", Api.get("/api/thong-bao/nhan"));
+            return kq;
+        }, kq -> {
             dsThongBaoGoc.clear();
-            int tong = 0, daGui = 0, choDuyet = 0, nhap = 0;
-
-            for (JsonElement el : Api.arr(kq)) {
+            dsNhanDuoc.clear();
+            int tong = 0, daDang = 0, choDuyet = 0, nhap = 0;
+            for (JsonElement el : Api.arr(kq.getAsJsonObject(), "cuaToi")) {
                 JsonObject tb = el.getAsJsonObject();
                 dsThongBaoGoc.add(tb);
                 tong++;
                 String tt = Api.s(tb, "trangThai");
-                if ("Đã đăng".equals(tt) || "Đã gửi".equals(tt) || "Đã duyệt".equals(tt)) daGui++;
+                if ("Đã đăng".equals(tt) || "Đã duyệt".equals(tt)) daDang++;
                 else if ("Chờ duyệt".equals(tt)) choDuyet++;
-                else nhap++;
+                else if ("Nháp".equals(tt) || "Từ chối".equals(tt)) nhap++;
             }
+            for (JsonElement el : Api.arr(kq.getAsJsonObject(), "nhanDuoc")) dsNhanDuoc.add(el.getAsJsonObject());
 
-            // Cập nhật StatCards
             cardTong.setSo(tong);
-            cardDaGui.setSo(daGui);
+            cardDaGui.setSo(daDang);
             cardChoDuyet.setSo(choDuyet);
             cardNhap.setSo(nhap);
 
-            tabBar.doiTen(0, "Tất cả (" + tong + ")");
-            tabBar.doiTen(1, "Đã gửi (" + daGui + ")");
+            tabBar.doiTen(0, "Của tôi (" + tong + ")");
+            tabBar.doiTen(1, "Đã đăng (" + daDang + ")");
             tabBar.doiTen(2, "Chờ duyệt (" + choDuyet + ")");
-            tabBar.doiTen(3, "Nháp (" + nhap + ")");
-
+            tabBar.doiTen(3, "Nháp / Từ chối (" + nhap + ")");
+            tabBar.doiTen(4, "Nhận được (" + dsNhanDuoc.size() + ")");
             locDanhSach();
         });
     }
@@ -386,13 +391,14 @@ public class Quanlythongbao {
         String query = txtTimKiem.getText().trim().toLowerCase();
         dsHienThi.clear();
         bang.xoaHet();
+        dangXemNhanDuoc = tabHienTai == 4;
 
-        for (JsonObject tb : dsThongBaoGoc) {
+        for (JsonObject tb : dangXemNhanDuoc ? dsNhanDuoc : dsThongBaoGoc) {
             String tt = Api.s(tb, "trangThai");
             boolean matchTab = switch (tabHienTai) {
-                case 1 -> "Đã đăng".equals(tt) || "Đã gửi".equals(tt) || "Đã duyệt".equals(tt);
+                case 1 -> "Đã đăng".equals(tt) || "Đã duyệt".equals(tt);
                 case 2 -> "Chờ duyệt".equals(tt);
-                case 3 -> "Nháp".equals(tt) || "Từ chối".equals(tt) || "Đã hủy".equals(tt);
+                case 3 -> "Nháp".equals(tt) || "Từ chối".equals(tt) || "Đã gỡ".equals(tt);
                 default -> true;
             };
             if (!matchTab) continue;
@@ -401,31 +407,29 @@ public class Quanlythongbao {
             if (!query.isEmpty() && !searchField.contains(query)) continue;
 
             dsHienThi.add(tb);
-            bang.themDong(
-                    Api.n(tb, "id"),
-                    Api.s(tb, "maThongBao"),
-                    Api.s(tb, "tieuDe"),
-                    Api.s(tb, "doiTuong"),
-                    Api.s(tb, "ngayGui"),
-                    tt,
-                    ""
-            );
+            bang.themDong(Api.n(tb, "id"), Api.s(tb, "maThongBao"), Api.s(tb, "tieuDe"),
+                    Api.s(tb, "doiTuong"), Api.s(tb, "ngayGui"), tt, "");
         }
+    }
+
+    private boolean laCuaToi(long id) {
+        return dsThongBaoGoc.stream().anyMatch(tb -> Api.n(tb, "id") == id);
     }
 
     private void hienThiLenForm(JsonObject tb) {
         idThongBaoDangChon = Api.n(tb, "id");
-        String ma = Api.s(tb, "maThongBao");
-        lblFormTitle.setText("Chi tiết: " + ma);
+        boolean cuaToi = laCuaToi(idThongBaoDangChon);
+        lblFormTitle.setText((cuaToi ? "Chi tiết: " : "Thông báo nhận được: ") + Api.s(tb, "maThongBao"));
 
         String tt = Api.s(tb, "trangThai");
         badgeTrangThai.setText(tt);
-        txtTrangThaiHienThi.setText(tt);
+        String lyDo = Api.s(tb, "lyDoTuChoi");
+        txtTrangThaiHienThi.setText("Từ chối".equals(tt) && !lyDo.isEmpty() ? "Từ chối - Lý do: " + lyDo : tt);
+        txtTrangThaiHienThi.setToolTipText(lyDo.isEmpty() ? null : lyDo);
 
         txtTieuDe.setText(Api.s(tb, "tieuDe"));
         txtNoiDung.setText(Api.s(tb, "noiDung"));
         txtNoiDung.setCaretPosition(0);
-
         String dt = Api.s(tb, "doiTuong");
         for (int i = 0; i < cbDoiTuong.getItemCount(); i++) {
             if (cbDoiTuong.getItemAt(i).equalsIgnoreCase(dt)) {
@@ -435,12 +439,14 @@ public class Quanlythongbao {
         }
         txtNgayGui.setText(Api.s(tb, "ngayGui"));
 
-        // Nếu thông báo đã đăng/gửi thì nút Gửi đổi thành "Đã gửi" hoặc cho phép gửi lại
-        if ("Đã đăng".equals(tt) || "Đã gửi".equals(tt)) {
-            btnGuiThongBao.setText("Gửi lại");
-        } else {
-            btnGuiThongBao.setText("Gửi thông báo");
-        }
+        // Chỉ sửa / gửi / xóa thông báo của mình ở trạng thái cho phép
+        boolean suaDuoc = cuaToi && ("Nháp".equals(tt) || "Từ chối".equals(tt) || "Chờ duyệt".equals(tt));
+        boolean xoaDuoc = cuaToi && ("Nháp".equals(tt) || "Từ chối".equals(tt));
+        btnCapNhat.setEnabled(suaDuoc);
+        btnGuiThongBao.setEnabled(suaDuoc && !"Chờ duyệt".equals(tt));
+        btnLuuNhap.setEnabled(!cuaToi || "Nháp".equals(tt));
+        btnXoa.setEnabled(xoaDuoc);
+        btnGuiThongBao.setText("Từ chối".equals(tt) ? "Sửa và gửi lại" : "Gửi duyệt");
     }
 
     private void resetForm() {
@@ -448,144 +454,114 @@ public class Quanlythongbao {
         lblFormTitle.setText("Soạn thông báo mới");
         badgeTrangThai.setText("Mới");
         txtTrangThaiHienThi.setText("Soạn mới");
+        txtTrangThaiHienThi.setToolTipText(null);
         txtTieuDe.setText("");
         txtNoiDung.setText("");
         cbDoiTuong.setSelectedIndex(0);
-        cbSuKien.setSelectedIndex(0);
+        if (cbSuKien.getItemCount() > 0) cbSuKien.setSelectedIndex(0);
         txtNgayGui.setText(LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
-        btnGuiThongBao.setText("Gửi thông báo");
+        btnGuiThongBao.setText("Gửi duyệt");
+        btnGuiThongBao.setEnabled(true);
+        btnLuuNhap.setEnabled(true);
+        btnCapNhat.setEnabled(false);
+        btnXoa.setEnabled(false);
         bang.clearSelection();
     }
 
-    // ==================== CÁC HÀNH ĐỘNG GỬI / TẠO / SỬA / XÓA ====================
+    // ==================== GỬI DUYỆT / LƯU NHÁP / SỬA / XÓA ====================
 
-    /**
-     * Nút GỬI THÔNG BÁO:
-     * - Nếu đang chọn 1 thông báo có sẵn: Gửi thông báo đó (PUT /api/thong-bao/gui/{id})
-     * - Nếu đang soạn mới: Tạo mới và gửi ngay (POST /api/admin/thong-bao?guiNgay=true)
-     */
-    private void thucHienGuiThongBao() {
+    private JsonObject docForm() {
         String tieuDe = txtTieuDe.getText().trim();
         String noiDung = txtNoiDung.getText().trim();
-        String doiTuong = (String) cbDoiTuong.getSelectedItem();
-
         if (tieuDe.isEmpty() || noiDung.isEmpty()) {
             HopThoai.loi(mainPanel, "Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo!");
-            return;
+            return null;
         }
-
-        if (!HopThoai.xacNhan(mainPanel, "Xác nhận gửi thông báo",
-                "Thông báo sẽ được gửi tới <b>" + doiTuong + "</b>.<br>Học sinh/sinh viên sẽ nhìn thấy thông báo này ngay trên ứng dụng. Tiếp tục?",
-                "Gửi ngay", UI.Kieu.CHINH)) {
-            return;
-        }
-
-        if (idThongBaoDangChon != null) {
-            // Cập nhật nội dung trước rồi gửi
-            JsonObject body = new JsonObject();
-            body.addProperty("tieuDe", tieuDe);
-            body.addProperty("noiDung", noiDung);
-            body.addProperty("doiTuong", doiTuong);
-            Api.chayNen(mainPanel, () -> {
-                Api.put("/api/admin/thong-bao/" + idThongBaoDangChon, body);
-                return Api.put("/api/thong-bao/gui/" + idThongBaoDangChon, new JsonObject());
-            }, res -> {
-                HopThoai.thanhCong(mainPanel, "Đã gửi thông báo thành công! Sinh viên đã có thể thấy thông báo này.");
-                loadData();
-            });
-        } else {
-            // Tạo mới và gửi ngay
-            JsonObject body = new JsonObject();
-            body.addProperty("tieuDe", tieuDe);
-            body.addProperty("noiDung", noiDung);
-            body.addProperty("doiTuong", doiTuong);
-            Api.chayNen(mainPanel, () -> Api.post("/api/admin/thong-bao?guiNgay=true&nguoiTao=" + Api.e(tenDangNhap), body), kq -> {
-                HopThoai.thanhCong(mainPanel, "Đã tạo và gửi thông báo thành công!");
-                resetForm();
-                loadData();
-            });
-        }
+        JsonObject body = new JsonObject();
+        body.addProperty("tieuDe", tieuDe);
+        body.addProperty("noiDung", noiDung);
+        body.addProperty("doiTuong", (String) cbDoiTuong.getSelectedItem());
+        return body;
     }
 
-    /** Gửi thông báo theo ID trực tiếp từ nút trên dòng bảng */
-    private void guiThongBaoTheoId(long id, String tieuDe) {
-        if (!HopThoai.xacNhan(mainPanel, "Gửi thông báo",
-                "Bạn có chắc muốn gửi thông báo:<br><b>" + tieuDe + "</b><br>tới sinh viên ngay bây giờ?",
-                "Gửi ngay", UI.Kieu.CHINH)) {
+    /** Gửi thông báo cho Admin xét duyệt (Chờ duyệt). Bản bị từ chối: sửa rồi gửi lại trên chính bản ghi đó. */
+    private void thucHienGuiThongBao() {
+        JsonObject body = docForm();
+        if (body == null) return;
+        if (!HopThoai.xacNhan(mainPanel, "Gửi duyệt",
+                "Thông báo sẽ được gửi tới <b>Admin</b> để xét duyệt.<br>Người nhận (<b>" + cbDoiTuong.getSelectedItem()
+                        + "</b>) chỉ thấy sau khi Admin duyệt và đăng. Tiếp tục?", "Gửi duyệt", UI.Kieu.CHINH)) {
             return;
         }
-        Api.chayNen(mainPanel, () -> Api.put("/api/thong-bao/gui/" + id, new JsonObject()), res -> {
-            HopThoai.thanhCong(mainPanel, "Đã gửi thông báo thành công tới sinh viên!");
+        Long id = idThongBaoDangChon != null && laCuaToi(idThongBaoDangChon) ? idThongBaoDangChon : null;
+        Api.chayNen(mainPanel, () -> id != null
+                ? Api.put("/api/can-bo/thong-bao/" + id + "?gui=true", body)
+                : Api.post("/api/can-bo/thong-bao?gui=true", body), kq -> {
+            HopThoai.thanhCong(mainPanel, "Đã gửi thông báo cho Admin xét duyệt.");
+            resetForm();
             loadData();
         });
     }
 
-    /** Lưu dạng nháp / chờ duyệt (POST guiNgay=false) */
-    private void thucHienLuuNhap() {
-        String tieuDe = txtTieuDe.getText().trim();
-        String noiDung = txtNoiDung.getText().trim();
-        String doiTuong = (String) cbDoiTuong.getSelectedItem();
-
-        if (tieuDe.isEmpty() || noiDung.isEmpty()) {
-            HopThoai.loi(mainPanel, "Vui lòng nhập đủ tiêu đề và nội dung!");
+    /** Gửi duyệt nhanh từ nút trên dòng (thông báo Nháp / Từ chối của mình). */
+    private void guiThongBaoTheoId(long id, String tieuDe) {
+        JsonObject tb = dsThongBaoGoc.stream().filter(t -> Api.n(t, "id") == id).findFirst().orElse(null);
+        if (tb == null) return;
+        if (!HopThoai.xacNhan(mainPanel, "Gửi duyệt",
+                "Gửi thông báo <b>" + tieuDe + "</b> cho Admin xét duyệt?", "Gửi duyệt", UI.Kieu.CHINH)) {
             return;
         }
+        JsonObject body = Api.body("tieuDe", Api.s(tb, "tieuDe"), "noiDung", Api.s(tb, "noiDung"), "doiTuong", Api.s(tb, "doiTuong"));
+        Api.chayNen(mainPanel, () -> Api.put("/api/can-bo/thong-bao/" + id + "?gui=true", body), res -> {
+            HopThoai.thanhCong(mainPanel, "Đã gửi thông báo cho Admin xét duyệt.");
+            loadData();
+        });
+    }
 
-        JsonObject body = new JsonObject();
-        body.addProperty("tieuDe", tieuDe);
-        body.addProperty("noiDung", noiDung);
-        body.addProperty("doiTuong", doiTuong);
-
-        Api.chayNen(mainPanel, () -> Api.post("/api/admin/thong-bao?guiNgay=false&nguoiTao=" + Api.e(tenDangNhap), body), kq -> {
+    /** Lưu nháp: tạo mới hoặc lưu lại bản nháp đang chọn. Chỉ người tạo thấy. */
+    private void thucHienLuuNhap() {
+        JsonObject body = docForm();
+        if (body == null) return;
+        Long id = idThongBaoDangChon != null && laCuaToi(idThongBaoDangChon) ? idThongBaoDangChon : null;
+        Api.chayNen(mainPanel, () -> id != null
+                ? Api.put("/api/can-bo/thong-bao/" + id + "?gui=false", body)
+                : Api.post("/api/can-bo/thong-bao?gui=false", body), kq -> {
             HopThoai.thanhCong(mainPanel, "Đã lưu bản nháp thông báo!");
             resetForm();
             loadData();
         });
     }
 
-    /** Cập nhật thông báo đang chọn */
+    /** Cập nhật nội dung thông báo của mình (Nháp / Chờ duyệt / Từ chối), không đổi trạng thái. */
     private void thucHienCapNhat() {
-        if (idThongBaoDangChon == null) {
-            HopThoai.loi(mainPanel, "Vui lòng chọn một thông báo từ danh sách để cập nhật!");
+        if (idThongBaoDangChon == null || !laCuaToi(idThongBaoDangChon)) {
+            HopThoai.loi(mainPanel, "Vui lòng chọn một thông báo do bạn tạo để cập nhật!");
             return;
         }
-        String tieuDe = txtTieuDe.getText().trim();
-        String noiDung = txtNoiDung.getText().trim();
-        String doiTuong = (String) cbDoiTuong.getSelectedItem();
-
-        if (tieuDe.isEmpty() || noiDung.isEmpty()) {
-            HopThoai.loi(mainPanel, "Vui lòng nhập đủ tiêu đề và nội dung!");
-            return;
-        }
-
-        JsonObject body = new JsonObject();
-        body.addProperty("tieuDe", tieuDe);
-        body.addProperty("noiDung", noiDung);
-        body.addProperty("doiTuong", doiTuong);
-
-        Api.chayNen(mainPanel, () -> Api.put("/api/admin/thong-bao/" + idThongBaoDangChon, body), kq -> {
+        JsonObject body = docForm();
+        if (body == null) return;
+        long id = idThongBaoDangChon;
+        Api.chayNen(mainPanel, () -> Api.put("/api/can-bo/thong-bao/" + id + "?gui=false", body), kq -> {
             HopThoai.thanhCong(mainPanel, "Cập nhật thông báo thành công!");
             loadData();
         });
     }
 
-    /** Xóa thông báo từ form */
     private void thucHienXoaForm() {
-        if (idThongBaoDangChon == null) {
-            HopThoai.loi(mainPanel, "Vui lòng chọn thông báo cần xóa!");
+        if (idThongBaoDangChon == null || !laCuaToi(idThongBaoDangChon)) {
+            HopThoai.loi(mainPanel, "Vui lòng chọn thông báo do bạn tạo cần xóa!");
             return;
         }
         xoaThongBaoTheoId(idThongBaoDangChon, txtTieuDe.getText());
     }
 
-    /** Xóa thông báo theo ID */
+    /** Chỉ xóa được thông báo của mình đang Nháp / Từ chối (backend kiểm tra lại). */
     private void xoaThongBaoTheoId(long id, String tieuDe) {
         if (!HopThoai.xacNhan(mainPanel, "Xác nhận xóa",
-                "Bạn có chắc muốn xóa thông báo: <b>" + tieuDe + "</b>?",
-                "Xóa", UI.Kieu.NGUY_HIEM)) {
+                "Bạn có chắc muốn xóa thông báo: <b>" + tieuDe + "</b>?", "Xóa", UI.Kieu.NGUY_HIEM)) {
             return;
         }
-        Api.chayNen(mainPanel, () -> Api.delete("/api/thong-bao/xoa/" + id), res -> {
+        Api.chayNen(mainPanel, () -> Api.delete("/api/can-bo/thong-bao/" + id), res -> {
             HopThoai.thanhCong(mainPanel, "Đã xóa thông báo!");
             resetForm();
             loadData();

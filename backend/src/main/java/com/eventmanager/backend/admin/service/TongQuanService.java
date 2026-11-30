@@ -75,7 +75,7 @@ public class TongQuanService {
 
         Map<String, Object> kq = new LinkedHashMap<>();
         kq.put("tongTaiKhoan", taiKhoanRepo.count());
-        kq.put("tongSuKien", dsSuKien.size());
+        kq.put("tongSuKien", dsSuKien.stream().filter(s -> HangSo.DA_DUYET.equals(s.getTrangThaiDuyet())).count());
         kq.put("suKienSapDienRa", sapDienRa);
         kq.put("thongBaoDaDang", dsThongBao.stream()
                 .filter(t -> HangSo.TB_DA_DANG.equals(ThongBaoAdminService.trangThaiChuan(t))).count());
@@ -88,8 +88,13 @@ public class TongQuanService {
     }
 
     public Map<String, Object> baoCao() {
-        List<SuKien> dsSuKien = suKienRepo.findAll();
-        List<DangKySuKien> dsDangKy = dangKyRepo.findAll();
+        // Chỉ sự kiện đã duyệt; lượt đăng ký của sự kiện đã hủy không tính (thống nhất với báo cáo Cán bộ)
+        List<SuKien> dsSuKien = suKienRepo.findAll().stream()
+                .filter(s -> HangSo.DA_DUYET.equals(s.getTrangThaiDuyet())).toList();
+        Set<Long> conHieuLuc = new HashSet<>();
+        dsSuKien.stream().filter(s -> !HangSo.SK_DA_HUY.equals(s.getTrangThai())).forEach(s -> conHieuLuc.add(s.getId()));
+        List<DangKySuKien> dsDangKy = dangKyRepo.findAll().stream()
+                .filter(d -> conHieuLuc.contains(d.getSuKienId())).toList();
 
         // 1. Số sự kiện theo 6 tháng gần nhất (tính theo tháng bắt đầu)
         YearMonth thangNay = YearMonth.now();

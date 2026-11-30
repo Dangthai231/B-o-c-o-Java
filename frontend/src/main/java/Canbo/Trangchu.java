@@ -26,10 +26,11 @@ import java.util.function.Consumer;
 public class Trangchu {
 
     private JPanel mainPanel;
-    private final UI.StatCard theTk = new UI.StatCard("Tổng tài khoản", Icons.USERS, Theme.PRIMARY, Theme.PRIMARY_SOFT);
-    private final UI.StatCard theSk = new UI.StatCard("Tổng sự kiện", Icons.CALENDAR, Theme.PURPLE, Theme.PURPLE_SOFT);
+    // Số liệu theo phạm vi cán bộ được phân công (GET /api/can-bo/tong-quan)
+    private final UI.StatCard theTk = new UI.StatCard("Lượt đăng ký", Icons.USERS, Theme.PRIMARY, Theme.PRIMARY_SOFT);
+    private final UI.StatCard theSk = new UI.StatCard("Sự kiện được giao", Icons.CALENDAR, Theme.PURPLE, Theme.PURPLE_SOFT);
     private final UI.StatCard theSap = new UI.StatCard("Sắp diễn ra", Icons.CLOCK, Theme.SUCCESS, Theme.SUCCESS_SOFT);
-    private final UI.StatCard theTb = new UI.StatCard("Thông báo đã đăng", Icons.BELL, Theme.WARNING, Theme.WARNING_SOFT);
+    private final UI.StatCard theTb = new UI.StatCard("Thông báo nhận được", Icons.BELL, Theme.WARNING, Theme.WARNING_SOFT);
 
     private final BangDep bangSapToi = new BangDep("id", "Sự kiện", "Bắt đầu", "Đăng ký");
     private ViecCanLam viecKeHoach, viecThongBao, viecYeuCau;
@@ -86,7 +87,7 @@ public class Trangchu {
         UI.FlatButton xemHet = UI.nut("Xem tất cả", Icons.CHEVRON_RIGHT, UI.Kieu.NHAT);
         xemHet.setHorizontalTextPosition(SwingConstants.LEFT);
         xemHet.addActionListener(e -> {
-            if (onNavigate != null) onNavigate.accept("sukien");
+            if (onNavigate != null) onNavigate.accept("nguoithamgia");
         });
         dauTrai.add(xemHet, BorderLayout.EAST);
         trai.add(dauTrai, BorderLayout.NORTH);
@@ -127,12 +128,12 @@ public class Trangchu {
         JPanel ds = new JPanel(new GridLayout(3, 1, 0, 10));
         ds.setOpaque(false);
 
-        viecKeHoach = new ViecCanLam("Kế hoạch sự kiện chờ duyệt", Icons.FILE, Theme.WARNING, Theme.WARNING_SOFT,
-                () -> { if (onNavigate != null) onNavigate.accept("sukien"); });
-        viecThongBao = new ViecCanLam("Thông báo chờ duyệt", Icons.BELL, Theme.PRIMARY, Theme.PRIMARY_SOFT,
+        viecKeHoach = new ViecCanLam("Kế hoạch của tôi chờ duyệt", Icons.FILE, Theme.WARNING, Theme.WARNING_SOFT,
+                () -> { if (onNavigate != null) onNavigate.accept("kehoach"); });
+        viecThongBao = new ViecCanLam("Thông báo của tôi chờ duyệt", Icons.BELL, Theme.PRIMARY, Theme.PRIMARY_SOFT,
                 () -> { if (onNavigate != null) onNavigate.accept("thongbao"); });
-        viecYeuCau = new ViecCanLam("Yêu cầu đổi thông tin", Icons.USER, Theme.PURPLE, Theme.PURPLE_SOFT,
-                () -> { if (onNavigate != null) onNavigate.accept("nguoithamgia"); });
+        viecYeuCau = new ViecCanLam("Công việc quá hạn", Icons.CLOCK, Theme.PURPLE, Theme.PURPLE_SOFT,
+                () -> { if (onNavigate != null) onNavigate.accept("congviec"); });
 
         ds.add(viecKeHoach);
         ds.add(viecThongBao);
@@ -148,23 +149,17 @@ public class Trangchu {
         mainPanel.add(giua, BorderLayout.CENTER);
     }
 
+    /** Trạng thái ban đầu trước khi tải xong: không hiển thị số liệu giả. */
     private void napDuLieuMacDinh() {
-        theTk.setSo(31);
-        theSk.setSo(17);
-        theSap.setSo(8);
-        theTb.setSo(2);
-
-        viecKeHoach.setSo(2);
-        viecThongBao.setSo(3);
-        viecYeuCau.setSo(3);
-        lblTongViec.setText("8 việc đang chờ bạn xử lý");
-
+        theTk.setSo(0);
+        theSk.setSo(0);
+        theSap.setSo(0);
+        theTb.setSo(0);
+        viecKeHoach.setSo(0);
+        viecThongBao.setSo(0);
+        viecYeuCau.setSo(0);
+        lblTongViec.setText("Đang tải dữ liệu...");
         bangSapToi.xoaHet();
-        bangSapToi.themDong(1L, "Đêm nhạc chào tân sinh viên\nSân trường EPU", "09/11/2026 08:00", "0 / 2");
-        bangSapToi.themDong(2L, "Giải bóng đá Liên chi đoàn CNTT\nSân bóng EPU", "11/11/2026 08:00", "4 / 120");
-        bangSapToi.themDong(3L, "Seminar An toàn thông tin cho sinh viên\nPhòng hội thảo nhà E", "13/11/2026 08:00", "4 / 100");
-        bangSapToi.themDong(4L, "Workshop Lập trình Java Spring Boot\nPhòng máy B305", "16/11/2026 08:00", "5 / 40");
-        bangSapToi.themDong(5L, "Cuộc thi Hackathon EPU\nPhòng máy B301-B305", "20/11/2026 08:00", "3 / 50");
     }
 
     public void taiLai() {
@@ -180,8 +175,8 @@ public class Trangchu {
                             .connectTimeout(Duration.ofSeconds(3))
                             .build();
 
-                    HttpRequest req = HttpRequest.newBuilder()
-                            .uri(URI.create("http://localhost:8080/api/admin/tong-quan"))
+                    HttpRequest req = com.eventmanager.fe.api.ApiClient.kemToken(HttpRequest.newBuilder())
+                            .uri(URI.create(com.eventmanager.fe.api.ApiClient.BASE_URL + "/api/can-bo/tong-quan"))
                             .GET()
                             .timeout(Duration.ofSeconds(4))
                             .build();
@@ -204,8 +199,8 @@ public class Trangchu {
 
                             if (o.has("suKienSapToi") && o.get("suKienSapToi").isJsonArray()) {
                                 JsonArray arr = o.getAsJsonArray("suKienSapToi");
-                                if (arr.size() > 0) {
-                                    bangSapToi.xoaHet();
+                                bangSapToi.xoaHet();
+                                {
                                     for (JsonElement el : arr) {
                                         JsonObject s = el.getAsJsonObject();
                                         long id = s.has("id") ? s.get("id").getAsLong() : 0;
@@ -219,9 +214,11 @@ public class Trangchu {
                                 }
                             }
                         });
+                    } else {
+                        SwingUtilities.invokeLater(() -> lblTongViec.setText("Không tải được dữ liệu (HTTP " + res.statusCode() + ")"));
                     }
                 } catch (Exception ex) {
-                    // Backend offline -> giữ nguyên dữ liệu mặc định đẹp mắt
+                    SwingUtilities.invokeLater(() -> lblTongViec.setText("Không kết nối được máy chủ"));
                 }
                 return null;
             }

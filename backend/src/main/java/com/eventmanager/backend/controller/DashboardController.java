@@ -22,9 +22,13 @@ public class DashboardController {
     @Autowired
     private TrangChuRepository repo;
 
+    @Autowired
+    private com.eventmanager.backend.security.PhamVi phamVi;
+
+    // Admin: toàn hệ thống; Cán bộ: chỉ sự kiện được phân công
     @GetMapping("/api/thongke/tong-quan")
-    public ResponseEntity<Map<String, Object>> getTongQuanDashboard() {
-        return ResponseEntity.ok(repo.getThongKeTongQuan());
+    public ResponseEntity<Map<String, Object>> getTongQuanDashboard(org.springframework.security.core.Authentication auth) {
+        return ResponseEntity.ok(repo.getThongKeTongQuan(phamVi.phamViSuKien(auth)));
     }
 
     // Báo cáo cho Cán bộ. Lọc theo ngày bắt đầu sự kiện (bỏ trống = không lọc)
@@ -32,11 +36,12 @@ public class DashboardController {
     @GetMapping("/api/thongke/bao-cao")
     public ResponseEntity<?> getBaoCaoThongKe(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay,
+            org.springframework.security.core.Authentication auth) {
         if (tuNgay != null && denNgay != null && tuNgay.isAfter(denNgay)) {
             return ResponseEntity.badRequest().body(Map.of("message", "\"Từ ngày\" phải trước \"Đến ngày\""));
         }
-        return ResponseEntity.ok(repo.getThongKeBaoCao(tuNgay, denNgay));
+        return ResponseEntity.ok(repo.getThongKeBaoCao(tuNgay, denNgay, phamVi.phamViSuKien(auth)));
     }
 
     @GetMapping("/api/admin/tong-quan")

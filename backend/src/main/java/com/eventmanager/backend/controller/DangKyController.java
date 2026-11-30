@@ -6,6 +6,9 @@ import com.eventmanager.backend.entity.SuKien;
 import com.eventmanager.backend.repository.DangKySuKienRepository;
 import com.eventmanager.backend.repository.SinhVienRepository;
 import com.eventmanager.backend.repository.SuKienRepository;
+import com.eventmanager.backend.security.PhamVi;
+import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -40,11 +43,19 @@ public class DangKyController {
     @Autowired
     private SinhVienRepository sinhVienRepo;
 
+    @Autowired
+    private PhamVi phamVi;
+
     // Cán bộ: sinh viên đã đăng ký (một sự kiện, hoặc tất cả nếu bỏ suKienId), kèm hồ sơ sinh viên.
     // GET /api/dang-ky/theo-su-kien?suKienId=3
     @GetMapping("/theo-su-kien")
-    public List<Map<String, Object>> getTheoSuKien(@RequestParam(required = false) Long suKienId) {
-        List<DangKySuKien> ds = suKienId == null ? repo.findAll() : repo.findBySuKienId(suKienId);
+    public List<Map<String, Object>> getTheoSuKien(@RequestParam(required = false) Long suKienId, Authentication auth) {
+        // Cán bộ chỉ thấy đăng ký của sự kiện mình được phân công; Admin thấy tất cả
+        Set<Long> phamViSk = phamVi.phamViSuKien(auth);
+        if (suKienId != null) phamVi.kiemTraSuKien(auth, suKienId);
+        List<DangKySuKien> ds = (suKienId == null ? repo.findAll() : repo.findBySuKienId(suKienId)).stream()
+                .filter(dk -> phamViSk == null || phamViSk.contains(dk.getSuKienId()))
+                .toList();
         Map<Long, SuKien> suKien = new HashMap<>();
         List<Map<String, Object>> kq = new ArrayList<>();
         for (DangKySuKien dk : ds) {
@@ -75,10 +86,15 @@ public class DangKyController {
     // Cán bộ điểm danh. PUT /api/dang-ky/diem-danh/5   Body: {"trangThai": "Đã tham gia" | "Vắng mặt" | "Đã đăng ký"}
     // ("Đã đăng ký" = đưa về chưa điểm danh). Sinh viên thấy trạng thái mới ngay ở "Sự kiện của tôi".
     @PutMapping("/diem-danh/{id}")
-    public ResponseEntity<?> diemDanh(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> diemDanh(@PathVariable Long id, @RequestBody Map<String, Object> body, Authentication auth) {
         DangKySuKien dk = repo.findById(id).orElse(null);
         if (dk == null) {
             return loi("Không tìm thấy lượt đăng ký");
+        }
+        phamVi.kiemTraSuKien(auth, dk.getSuKienId());
+        SuKien skDd = suKienRepo.findById(dk.getSuKienId()).orElse(null);
+        if (skDd != null && "Đã hủy".equals(skDd.getTrangThai())) {
+            return loi("Sự kiện đã hủy, không thể điểm danh");
         }
         String trangThai = body.get("trangThai") == null ? "" : body.get("trangThai").toString();
         if (!Set.of(DA_THAM_GIA, VANG_MAT, DA_DANG_KY).contains(trangThai)) {
@@ -94,7 +110,8 @@ public class DangKyController {
     // Xem thông tin đăng ký: các sự kiện mà sinh viên đã đăng ký (kèm tên, thời gian sự kiện)
     // GET /api/dang-ky/cua-toi?tenDangNhap=hocsinh01
     @GetMapping("/cua-toi")
-    public List<Map<String, Object>> getCuaToi(@RequestParam String tenDangNhap) {
+    public List<Map<String, Object>> getCuaToi(Authentication auth) {
+        String tenDangNhap = PhamVi.ten(auth); // không tin tham số client gửi lên
         List<Map<String, Object>> kq = new ArrayList<>();
         for (DangKySuKien dk : repo.findByTenDangNhapOrderByNgayDangKyDesc(tenDangNhap)) {
             SuKien sk = suKienRepo.findById(dk.getSuKienId()).orElse(null);
@@ -107,6 +124,7 @@ public class DangKyController {
             row.put("tenSuKien", sk.getTenSuKien());
             row.put("diaDiem", sk.getDiaDiem());
             row.put("thoiGianBatDau", sk.getThoiGianBatDau());
+            row.put("trangThaiSuKien", SuKienController.trangThaiHienTai(sk));
             row.put("ngayDangKy", dk.getNgayDangKy());
             row.put("trangThai", dk.getTrangThai());
             kq.add(row);
@@ -117,27 +135,30 @@ public class DangKyController {
     // Xem trạng thái tham gia của 1 sinh viên với 1 sự kiện
     // GET /api/dang-ky/trang-thai?suKienId=1&tenDangNhap=hocsinh01
     @GetMapping("/trang-thai")
-    public Map<String, Object> getTrangThai(@RequestParam Long suKienId, @RequestParam String tenDangNhap) {
-        return repo.findBySuKienIdAndTenDangNhap(suKienId, tenDangNhap)
+    public Map<String, Object> getTrangThai(@RequestParam Long suKienId, Authentication auth) {
+        return repo.findBySuKienIdAndTenDangNhap(suKienId, PhamVi.ten(auth))
                 .<Map<String, Object>>map(dk -> Map.of("trangThai", dk.getTrangThai(), "id", dk.getId()))
                 .orElse(Map.of("trangThai", "Chưa đăng ký"));
     }
 
     // Đăng ký tham gia. Body: {"suKienId": 1, "tenDangNhap": "hocsinh01"}
+    // Transaction + khóa dòng sự kiện: hai sinh viên đăng ký chỗ cuối cùng cùng lúc thì chỉ một người được nhận.
     @PostMapping("/dang-ky")
-    public ResponseEntity<?> dangKy(@RequestBody Map<String, Object> body) {
-        if (body.get("suKienId") == null || body.get("tenDangNhap") == null) {
-            return loi("Thiếu suKienId hoặc tenDangNhap");
+    @Transactional
+    public ResponseEntity<?> dangKy(@RequestBody Map<String, Object> body, Authentication auth) {
+        Long suKienId = docId(body.get("suKienId"));
+        if (suKienId == null) {
+            return loi("Thiếu hoặc sai suKienId");
         }
-        Long suKienId = ((Number) body.get("suKienId")).longValue();
-        String tenDangNhap = body.get("tenDangNhap").toString();
+        String tenDangNhap = PhamVi.ten(auth);
 
-        SuKien sk = suKienRepo.findById(suKienId).orElse(null);
+        SuKien sk = suKienRepo.khoaTheoId(suKienId).orElse(null);
         if (sk == null || !SuKienController.daDuyet(sk)) {
             return loi("Sự kiện không tồn tại");
         }
-        if ("Đã hủy".equals(sk.getTrangThai()) || "Đã kết thúc".equals(sk.getTrangThai())) {
-            return loi("Sự kiện " + sk.getTrangThai().toLowerCase() + ", không thể đăng ký");
+        String ttHienTai = SuKienController.trangThaiHienTai(sk);
+        if ("Đã hủy".equals(ttHienTai) || "Đã kết thúc".equals(ttHienTai)) {
+            return loi("Sự kiện " + ttHienTai.toLowerCase() + ", không thể đăng ký");
         }
         if (sk.getThoiGianBatDau() != null && sk.getThoiGianBatDau().isBefore(LocalDateTime.now())) {
             return loi("Sự kiện đã bắt đầu, không thể đăng ký");
@@ -166,7 +187,8 @@ public class DangKyController {
 
     // Hủy đăng ký. PUT /api/dang-ky/huy/5?tenDangNhap=hocsinh01
     @PutMapping("/huy/{id}")
-    public ResponseEntity<?> huyDangKy(@PathVariable Long id, @RequestParam String tenDangNhap) {
+    public ResponseEntity<?> huyDangKy(@PathVariable Long id, Authentication auth) {
+        String tenDangNhap = PhamVi.ten(auth);
         DangKySuKien dk = repo.findById(id).orElse(null);
         if (dk == null || !dk.getTenDangNhap().equals(tenDangNhap)) {
             return loi("Không tìm thấy đăng ký của bạn");
@@ -181,6 +203,15 @@ public class DangKyController {
 
         dk.setTrangThai(DA_HUY);
         return ResponseEntity.ok(repo.save(dk));
+    }
+
+    static Long docId(Object v) {
+        if (v instanceof Number n) return n.longValue();
+        try {
+            return v == null ? null : Long.parseLong(v.toString().trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private ResponseEntity<Map<String, String>> loi(String message) {

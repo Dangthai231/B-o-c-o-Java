@@ -95,7 +95,7 @@ public class Api {
     public static JsonElement delete(String path) throws ApiClient.ApiException {
         try {
             HttpResponse<String> res = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()
-                    .send(HttpRequest.newBuilder(URI.create(ApiClient.BASE_URL + path)).DELETE()
+                    .send(ApiClient.kemToken(HttpRequest.newBuilder(URI.create(ApiClient.BASE_URL + path))).DELETE()
                             .timeout(Duration.ofSeconds(10)).build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             JsonElement json = res.body() == null || res.body().isBlank() ? JsonNull.INSTANCE
                     : com.google.gson.JsonParser.parseString(res.body());

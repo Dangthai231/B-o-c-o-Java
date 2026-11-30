@@ -13,4 +13,8 @@ public interface PhanCongRepository extends JpaRepository<PhanCong, Long> {
     boolean existsBySuKienIdAndTenDangNhap(Long suKienId, String tenDangNhap);
 
     long countBySuKienId(Long suKienId);
+
+    List<PhanCong> findByTenDangNhap(String tenDangNhap);
+
+    void deleteByTenDangNhap(String tenDangNhap);
 }

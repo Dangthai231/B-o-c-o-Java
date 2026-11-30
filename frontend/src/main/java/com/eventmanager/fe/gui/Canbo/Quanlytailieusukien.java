@@ -1,34 +1,51 @@
 package com.eventmanager.fe.gui.Canbo;
 
-import com.google.gson.JsonArray;
+import com.eventmanager.fe.api.Api;
+import com.eventmanager.fe.api.ApiClient;
+import com.eventmanager.fe.gui.Admin.common.HopThoai;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 import javax.swing.*;
 import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import java.awt.*;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.io.File;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
+/**
+ * Quản lý tài liệu sự kiện: file được tải lên backend và lưu thật (vẫn còn sau khi mở lại ứng dụng).
+ * Chỉ hiện / thao tác tài liệu của các sự kiện cán bộ được phân công (backend kiểm tra quyền).
+ */
 public class Quanlytailieusukien {
     private JPanel mainPanel;
     private JTable tableTaiLieu;
     private DefaultTableModel tableModel;
+    private JComboBox<SuKienItem> cbSuKien;
     private JButton btnTaiLen;
+    private JButton btnTaiXuong;
     private JButton btnXuatTaiLieu;
     private JButton btnXoa;
+    private JButton btnLamMoi;
+    private JLabel lblTrangThai;
+    private final List<JsonObject> dsTaiLieu = new ArrayList<>();
+
+    private record SuKienItem(long id, String ten) {
+        @Override
+        public String toString() {
+            return ten;
+        }
+    }
 
     public Quanlytailieusukien() {
         initUI();
-        loadData();
+        taiLai();
     }
 
     private void initUI() {
@@ -36,21 +53,39 @@ public class Quanlytailieusukien {
         mainPanel.setBackground(Color.WHITE);
         mainPanel.setBorder(new EmptyBorder(20, 25, 20, 25));
 
-        // Title
+        // Tiêu đề + chọn sự kiện
+        JPanel top = new JPanel(new BorderLayout(10, 8));
+        top.setOpaque(false);
         JLabel lblTitle = new JLabel("Quản lý tài liệu sự kiện");
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 22));
         lblTitle.setForeground(new Color(30, 30, 30));
-        mainPanel.add(lblTitle, BorderLayout.NORTH);
+        top.add(lblTitle, BorderLayout.NORTH);
 
-        // Table
-        String[] columnNames = {"Tên tài liệu", "Loại", "Kích thước", "Ngày tải lên", "Người tải"};
+        JPanel locRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        locRow.setOpaque(false);
+        JLabel lblSk = new JLabel("Sự kiện được phân công:");
+        lblSk.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        locRow.add(lblSk);
+        cbSuKien = new JComboBox<>();
+        cbSuKien.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        cbSuKien.setPreferredSize(new Dimension(360, 30));
+        cbSuKien.addActionListener(e -> loadData());
+        locRow.add(cbSuKien);
+        lblTrangThai = new JLabel(" ");
+        lblTrangThai.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblTrangThai.setForeground(new Color(100, 100, 100));
+        locRow.add(lblTrangThai);
+        top.add(locRow, BorderLayout.SOUTH);
+        mainPanel.add(top, BorderLayout.NORTH);
+
+        // Bảng
+        String[] columnNames = {"Tên tài liệu", "Sự kiện", "Loại", "Kích thước", "Ngày tải lên", "Người tải"};
         tableModel = new DefaultTableModel(columnNames, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
-
         tableTaiLieu = new JTable(tableModel);
         tableTaiLieu.setRowHeight(28);
         tableTaiLieu.setFont(new Font("Segoe UI", Font.PLAIN, 13));
@@ -58,62 +93,41 @@ public class Quanlytailieusukien {
         tableTaiLieu.setShowGrid(true);
         tableTaiLieu.setSelectionBackground(new Color(25, 118, 210));
         tableTaiLieu.setSelectionForeground(Color.WHITE);
+        tableTaiLieu.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
         JTableHeader header = tableTaiLieu.getTableHeader();
         header.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         header.setBackground(new Color(245, 245, 245));
         header.setForeground(Color.BLACK);
         header.setPreferredSize(new Dimension(header.getWidth(), 30));
-
-        tableTaiLieu.getColumnModel().getColumn(0).setPreferredWidth(260);
-        tableTaiLieu.getColumnModel().getColumn(1).setPreferredWidth(90);
-        tableTaiLieu.getColumnModel().getColumn(2).setPreferredWidth(110);
-        tableTaiLieu.getColumnModel().getColumn(3).setPreferredWidth(130);
-        tableTaiLieu.getColumnModel().getColumn(4).setPreferredWidth(130);
+        tableTaiLieu.getColumnModel().getColumn(0).setPreferredWidth(240);
+        tableTaiLieu.getColumnModel().getColumn(1).setPreferredWidth(200);
 
         JScrollPane scrollPane = new JScrollPane(tableTaiLieu);
         scrollPane.getViewport().setBackground(Color.WHITE);
         scrollPane.setBorder(new LineBorder(new Color(180, 180, 180), 1));
         mainPanel.add(scrollPane, BorderLayout.CENTER);
 
-        // Bottom Action Buttons
+        // Nút thao tác
         JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 0));
         bottomPanel.setBackground(Color.WHITE);
-
         btnTaiLen = createActionButton("Tải lên tài liệu");
-        btnXuatTaiLieu = createActionButton("Xuất tài liệu");
+        btnTaiXuong = createActionButton("Tải xuống");
+        btnXuatTaiLieu = createActionButton("Xuất danh sách (Excel)");
         btnXoa = createActionButton("Xóa tài liệu");
-
+        btnLamMoi = createActionButton("Làm mới");
         bottomPanel.add(btnTaiLen);
+        bottomPanel.add(btnTaiXuong);
         bottomPanel.add(btnXuatTaiLieu);
         bottomPanel.add(btnXoa);
-
+        bottomPanel.add(btnLamMoi);
         mainPanel.add(bottomPanel, BorderLayout.SOUTH);
 
-        // Actions
-        btnTaiLen.addActionListener(e -> {
-            String ten = JOptionPane.showInputDialog(mainPanel, "Nhập tên tài liệu:", "Tải lên tài liệu", JOptionPane.PLAIN_MESSAGE);
-            if (ten != null && !ten.trim().isEmpty()) {
-                tableModel.addRow(new Object[]{ten.trim(), "XLSX", "15 KB", "25/10/2026", "Cán bộ"});
-                JOptionPane.showMessageDialog(mainPanel, "Tải lên tài liệu thành công!", "Thông báo", JOptionPane.INFORMATION_MESSAGE);
-            }
-        });
-
-        btnXuatTaiLieu.addActionListener(e -> {
-            JOptionPane.showMessageDialog(mainPanel, "Xuất danh sách tài liệu thành công (DanhSachTaiLieu_Export.xlsx)!", "Xuất tài liệu", JOptionPane.INFORMATION_MESSAGE);
-        });
-
-        btnXoa.addActionListener(e -> {
-            int selected = tableTaiLieu.getSelectedRow();
-            if (selected >= 0) {
-                int confirm = JOptionPane.showConfirmDialog(mainPanel, "Bạn có chắc muốn xóa tài liệu này không?", "Xác nhận xóa", JOptionPane.YES_NO_OPTION);
-                if (confirm == JOptionPane.YES_OPTION) {
-                    tableModel.removeRow(selected);
-                }
-            } else {
-                JOptionPane.showMessageDialog(mainPanel, "Vui lòng chọn tài liệu cần xóa trên bảng!", "Thông báo", JOptionPane.WARNING_MESSAGE);
-            }
-        });
+        btnTaiLen.addActionListener(e -> taiLen());
+        btnTaiXuong.addActionListener(e -> taiXuong());
+        btnXuatTaiLieu.addActionListener(e -> xuatDanhSach());
+        btnXoa.addActionListener(e -> xoa());
+        btnLamMoi.addActionListener(e -> taiLai());
     }
 
     private JButton createActionButton(String text) {
@@ -130,46 +144,125 @@ public class Quanlytailieusukien {
         return btn;
     }
 
-    private void loadData() {
-        // Sample default data matching screenshot
-        tableModel.setRowCount(0);
-        tableModel.addRow(new Object[]{"DanhSachTaiLieu_Export.xlsx", "XLSX", "10 KB", "19/10/2026", "Cán bộ"});
-        tableModel.addRow(new Object[]{"DanhSachTaiLieu_Export.xlsx", "XLSX", "10 KB", "25/10/2026", "Cán bộ"});
+    // ==================== DỮ LIỆU ====================
 
-        // Try load from backend if available
-        SwingWorker<Void, Void> worker = new SwingWorker<>() {
-            @Override
-            protected Void doInBackground() {
-                try {
-                    HttpClient client = HttpClient.newHttpClient();
-                    HttpRequest request = HttpRequest.newBuilder()
-                            .uri(URI.create("http://localhost:8080/api/tai-lieu/danh-sach"))
-                            .GET()
-                            .build();
-
-                    HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-                    if (response.statusCode() == 200) {
-                        JsonArray arr = JsonParser.parseString(response.body()).getAsJsonArray();
-                        if (arr.size() > 0) {
-                            SwingUtilities.invokeLater(() -> {
-                                tableModel.setRowCount(0);
-                                for (JsonElement elem : arr) {
-                                    JsonObject obj = elem.getAsJsonObject();
-                                    String ten = obj.has("tenTaiLieu") ? obj.get("tenTaiLieu").getAsString() : "";
-                                    String loai = obj.has("loai") ? obj.get("loai").getAsString() : "XLSX";
-                                    String kichThuoc = obj.has("kichThuoc") ? obj.get("kichThuoc").getAsString() : "10 KB";
-                                    String ngay = obj.has("ngayTaiLen") ? obj.get("ngayTaiLen").getAsString() : "25/10/2026";
-                                    String nguoi = obj.has("nguoiTai") ? obj.get("nguoiTai").getAsString() : "Cán bộ";
-                                    tableModel.addRow(new Object[]{ten, loai, kichThuoc, ngay, nguoi});
-                                }
-                            });
-                        }
-                    }
-                } catch (Exception ignored) {}
-                return null;
+    /** Tải lại danh sách sự kiện được phân công rồi danh sách tài liệu. */
+    public void taiLai() {
+        Api.chayNen(mainPanel, () -> Api.get("/api/can-bo/su-kien"), kq -> {
+            long dangChon = suKienDangChon();
+            cbSuKien.removeAllItems();
+            cbSuKien.addItem(new SuKienItem(0, "-- Tất cả sự kiện được phân công --"));
+            for (JsonElement el : Api.arr(kq)) {
+                JsonObject sk = el.getAsJsonObject();
+                SuKienItem it = new SuKienItem(Api.n(sk, "id"), Api.s(sk, "tenSuKien"));
+                cbSuKien.addItem(it);
+                if (it.id() == dangChon) cbSuKien.setSelectedItem(it);
             }
-        };
-        worker.execute();
+            loadData();
+        });
+    }
+
+    private long suKienDangChon() {
+        SuKienItem it = (SuKienItem) cbSuKien.getSelectedItem();
+        return it == null ? 0 : it.id();
+    }
+
+    private void loadData() {
+        long sk = suKienDangChon();
+        String url = "/api/tai-lieu/danh-sach" + (sk > 0 ? "?suKienId=" + sk : "");
+        Api.chayNen(mainPanel, () -> Api.get(url), kq -> {
+            dsTaiLieu.clear();
+            tableModel.setRowCount(0);
+            for (JsonElement el : Api.arr(kq)) {
+                JsonObject o = el.getAsJsonObject();
+                dsTaiLieu.add(o);
+                tableModel.addRow(new Object[]{Api.s(o, "tenTaiLieu"), Api.s(o, "tenSuKien"), Api.s(o, "loai"),
+                        Api.s(o, "kichThuoc"), Api.s(o, "ngayTaiLen"), Api.s(o, "nguoiTai")});
+            }
+            lblTrangThai.setText(dsTaiLieu.isEmpty() ? "Chưa có tài liệu" : dsTaiLieu.size() + " tài liệu");
+        });
+    }
+
+    private JsonObject taiLieuDangChon() {
+        int r = tableTaiLieu.getSelectedRow();
+        if (r < 0 || r >= dsTaiLieu.size()) {
+            HopThoai.loi(mainPanel, "Vui lòng chọn một tài liệu trong bảng!");
+            return null;
+        }
+        return dsTaiLieu.get(tableTaiLieu.convertRowIndexToModel(r));
+    }
+
+    // ==================== THAO TÁC ====================
+
+    private void taiLen() {
+        long sk = suKienDangChon();
+        if (sk <= 0) {
+            HopThoai.loi(mainPanel, "Vui lòng chọn sự kiện cần tải tài liệu lên.");
+            return;
+        }
+        JFileChooser fc = new JFileChooser();
+        fc.setDialogTitle("Chọn tài liệu tải lên");
+        if (fc.showOpenDialog(mainPanel) != JFileChooser.APPROVE_OPTION) return;
+        File f = fc.getSelectedFile();
+        Api.chayNen(mainPanel, () -> ApiClient.upload("/api/tai-lieu/tai-len", f.toPath(), Map.of("suKienId", String.valueOf(sk))),
+                kq -> {
+                    HopThoai.thanhCong(mainPanel, "Đã tải lên: " + f.getName());
+                    loadData();
+                });
+    }
+
+    private void taiXuong() {
+        JsonObject tl = taiLieuDangChon();
+        if (tl == null) return;
+        if (!"true".equals(Api.s(tl, "coFile"))) {
+            HopThoai.loi(mainPanel, "Tài liệu này là dữ liệu cũ, không có file đính kèm để tải xuống.");
+            return;
+        }
+        JFileChooser fc = new JFileChooser();
+        fc.setSelectedFile(new File(Api.s(tl, "tenTaiLieu")));
+        if (fc.showSaveDialog(mainPanel) != JFileChooser.APPROVE_OPTION) return;
+        File dich = fc.getSelectedFile();
+        long id = Api.n(tl, "id");
+        Api.chayNen(mainPanel, () -> {
+            byte[] du = ApiClient.getBytes("/api/tai-lieu/" + id + "/tai-xuong");
+            try {
+                Files.write(dich.toPath(), du);
+            } catch (java.io.IOException ex) {
+                throw new ApiClient.ApiException("Không ghi được file: " + ex.getMessage());
+            }
+            return du.length;
+        }, n -> HopThoai.thanhCong(mainPanel, "Đã lưu " + dich.getName() + " (" + n + " byte)"));
+    }
+
+    private void xuatDanhSach() {
+        JFileChooser fc = new JFileChooser();
+        fc.setSelectedFile(new File("DanhSachTaiLieu.csv"));
+        if (fc.showSaveDialog(mainPanel) != JFileChooser.APPROVE_OPTION) return;
+        File dich = fc.getSelectedFile();
+        long sk = suKienDangChon();
+        Api.chayNen(mainPanel, () -> {
+            byte[] du = ApiClient.getBytes("/api/tai-lieu/xuat" + (sk > 0 ? "?suKienId=" + sk : ""));
+            try {
+                Files.write(dich.toPath(), du);
+            } catch (java.io.IOException ex) {
+                throw new ApiClient.ApiException("Không ghi được file: " + ex.getMessage());
+            }
+            return dich;
+        }, f -> HopThoai.thanhCong(mainPanel, "Đã xuất danh sách tài liệu ra " + f.getName() + " (mở được bằng Excel)"));
+    }
+
+    private void xoa() {
+        JsonObject tl = taiLieuDangChon();
+        if (tl == null) return;
+        if (!HopThoai.xacNhan(mainPanel, "Xác nhận xóa", "Xóa tài liệu <b>" + Api.s(tl, "tenTaiLieu")
+                + "</b>? File trên máy chủ cũng bị xóa.", "Xóa", com.eventmanager.fe.gui.Admin.common.UI.Kieu.NGUY_HIEM)) {
+            return;
+        }
+        long id = Api.n(tl, "id");
+        Api.chayNen(mainPanel, () -> Api.delete("/api/tai-lieu/" + id), r -> {
+            HopThoai.thanhCong(mainPanel, "Đã xóa tài liệu");
+            loadData();
+        });
     }
 
     public JPanel getMainPanel() {

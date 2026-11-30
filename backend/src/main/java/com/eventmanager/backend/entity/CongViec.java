@@ -75,6 +75,21 @@ public class CongViec {
     public LocalDate getHanChot() { return hanChot; }
     public void setHanChot(LocalDate hanChot) { this.hanChot = hanChot; }
 
+    /** Quá hạn = đã qua hạn chót mà chưa "Hoàn thành" (tính khi đọc, không lưu cột). */
+    @Transient
+    public boolean isQuaHan() {
+        return hanChot != null && hanChot.isBefore(LocalDate.now()) && !"Hoàn thành".equals(trangThai);
+    }
+
+    /** Tên đăng nhập người được giao: nhanSu lưu dạng "Họ tên (canbo01)" hoặc "canbo01". */
+    @Transient
+    public String getTenDangNhapNhanSu() {
+        if (nhanSu == null || nhanSu.isBlank()) return "";
+        String s = nhanSu.trim();
+        int mo = s.lastIndexOf('('), dong = s.lastIndexOf(')');
+        return (mo >= 0 && dong > mo) ? s.substring(mo + 1, dong).trim() : s;
+    }
+
     public LocalDateTime getNgayTao() { return ngayTao; }
     public void setNgayTao(LocalDateTime ngayTao) { this.ngayTao = ngayTao; }
 }

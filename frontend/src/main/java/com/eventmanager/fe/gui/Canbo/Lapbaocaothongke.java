@@ -203,6 +203,7 @@ public class Lapbaocaothongke {
             }
         }
         if (lblCapNhat != null) {
+            lblCapNhat.setForeground(new Color(100, 100, 100));
             lblCapNhat.setText("Cập nhật lúc " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
                     + (url.contains("?") ? "  (từ " + txtTuNgay.getText().trim() + " đến " + txtDenNgay.getText().trim() + ")" : "  (năm nay)"));
         }
@@ -212,7 +213,7 @@ public class Lapbaocaothongke {
             protected Void doInBackground() {
                 try {
                     HttpClient client = HttpClient.newHttpClient();
-                    HttpRequest request = HttpRequest.newBuilder()
+                    HttpRequest request = com.eventmanager.fe.api.ApiClient.kemToken(HttpRequest.newBuilder())
                             .uri(URI.create(duongDan))
                             .GET()
                             .build();
@@ -245,12 +246,30 @@ public class Lapbaocaothongke {
                                 chartPanel.setData(m);
                             }
                         });
+                    } else {
+                        baoLoi("Không tải được báo cáo (HTTP " + response.statusCode() + ")");
                     }
-                } catch (Exception ignored) {}
+                } catch (Exception ex) {
+                    baoLoi("Không kết nối được máy chủ. Hãy chạy backend trước.");
+                }
                 return null;
             }
         };
         worker.execute();
+    }
+
+    /** Báo lỗi thay vì giữ số liệu cũ / số 0 như thể đã tải thành công. */
+    private void baoLoi(String thongBao) {
+        SwingUtilities.invokeLater(() -> {
+            if (lblCapNhat != null) {
+                lblCapNhat.setText(thongBao);
+                lblCapNhat.setForeground(new Color(198, 40, 40));
+            }
+        });
+    }
+
+    public void taiLai() {
+        loadBaoCaoData();
     }
 
     public JPanel getMainPanel() {

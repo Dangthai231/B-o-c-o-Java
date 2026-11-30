@@ -4,6 +4,9 @@ import com.eventmanager.backend.admin.common.DuLieu;
 import com.eventmanager.backend.admin.service.ThongBaoAdminService;
 import com.eventmanager.backend.entity.ThongBao;
 import com.eventmanager.backend.repository.ThongBaoRepository;
+import com.eventmanager.backend.admin.common.HangSo;
+import com.eventmanager.backend.security.PhamVi;
+import org.springframework.security.core.Authentication;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -23,7 +26,15 @@ public class ThongBaoController {
     @Autowired
     private ThongBaoRepository repo;
 
-    // Đổ dữ liệu lên JTable
+    // Thông báo người đang đăng nhập nhận được: chỉ "Đã đăng" và đúng đối tượng theo vai trò.
+    @GetMapping("/api/thong-bao/nhan")
+    public List<Map<String, Object>> nhanDuoc(Authentication auth) {
+        String vaiTro = PhamVi.laAdmin(auth) ? HangSo.ADMIN
+                : PhamVi.co(auth, HangSo.CAN_BO) ? HangSo.CAN_BO : HangSo.HOC_SINH;
+        return thongBaoAdminService.nhanDuoc(vaiTro);
+    }
+
+    // (API cũ, chỉ Admin) Đổ dữ liệu lên JTable
     @GetMapping("/api/thong-bao/danh-sach")
     public List<ThongBao> getAll() {
         return repo.findAll();
@@ -86,9 +97,10 @@ public class ThongBaoController {
     // Body: {tieuDe, noiDung, doiTuong}
     @PostMapping("/api/admin/thong-bao")
     public Map<String, Object> taoMoi(@RequestBody Map<String, Object> body,
-                                      @RequestParam(defaultValue = "admin") String nguoiTao,
-                                      @RequestParam(defaultValue = "false") boolean guiNgay) {
-        return thongBaoAdminService.taoMoi(body, nguoiTao, guiNgay);
+                                      @RequestParam(defaultValue = "false") boolean guiNgay,
+                                      Authentication auth) {
+        // Chỉ Admin vào được /api/admin/**; người tạo lấy từ token
+        return thongBaoAdminService.taoMoi(body, PhamVi.ten(auth), guiNgay);
     }
 
     @PutMapping("/api/admin/thong-bao/{id}")

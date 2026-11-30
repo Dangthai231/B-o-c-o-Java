@@ -6,95 +6,90 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
+/**
+ * Số liệu thống kê tính trực tiếp từ dữ liệu nghiệp vụ (không lưu bảng riêng, không có số mặc định):
+ * - Sự kiện: bảng su_kien, chỉ sự kiện đã duyệt.
+ * - Đăng ký / điểm danh: bảng dang_ky_su_kien (nguồn duy nhất; bảng cũ nguoi_tham_gia không dùng để thống kê).
+ * - Công việc: bảng cong_viec.
+ * phamVi = null: toàn hệ thống (Admin); ngược lại chỉ các sự kiện được phân công (Cán bộ).
+ */
 @Repository
 public class TrangChuRepository {
+
+    private static final String DA_DUYET = "s.trang_thai_duyet = 'Đã duyệt'";
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    public int getCount(String sql, Object... thamSo) {
-        try {
-            Integer count = jdbcTemplate.queryForObject(sql, Integer.class, thamSo);
-            return count != null ? count : 0;
-        } catch (Exception e) {
-            return 0;
-        }
+    private int dem(String sql, Object... thamSo) {
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, thamSo);
+        return count != null ? count : 0;
     }
 
-    public Map<String, Object> getThongKeTongQuan() {
-        Map<String, Object> map = new HashMap<>();
+    /** Điều kiện giới hạn sự kiện theo phạm vi (id là số nguyên lấy từ CSDL nên ghép chuỗi an toàn). */
+    private static String phamVi(String cot, Set<Long> ids) {
+        if (ids == null) return "";
+        if (ids.isEmpty()) return " AND 1 = 0";
+        return " AND " + cot + " IN (" + ids.stream().map(String::valueOf).collect(Collectors.joining(",")) + ")";
+    }
 
-        int soSuKienDangToChuc = getCount("SELECT COUNT(*) FROM events WHERE Status = 'Ongoing'");
-        if (soSuKienDangToChuc == 0) soSuKienDangToChuc = 3;
+    public Map<String, Object> getThongKeTongQuan(Set<Long> ids) {
+        String sk = "SELECT COUNT(*) FROM su_kien s WHERE " + DA_DUYET + phamVi("s.id", ids);
+        String dk = "SELECT COUNT(*) FROM dang_ky_su_kien d JOIN su_kien s ON s.id = d.su_kien_id WHERE "
+                + DA_DUYET + " AND s.trang_thai <> 'Đã hủy'" + phamVi("s.id", ids);
+        String cv = "SELECT COUNT(*) FROM cong_viec c WHERE 1 = 1" + phamVi("c.su_kien_id", ids);
+        String tl = "SELECT COUNT(*) FROM tai_lieu_su_kien t WHERE 1 = 1" + phamVi("t.su_kien_id", ids);
 
-        int soSuKienHoanThanh = getCount("SELECT COUNT(*) FROM events WHERE Status = 'Completed'");
-        if (soSuKienHoanThanh == 0) soSuKienHoanThanh = 7;
-
-        int soNguoiThamGia = getCount("SELECT COUNT(*) FROM nguoi_tham_gia");
-        if (soNguoiThamGia == 0) soNguoiThamGia = getCount("SELECT COUNT(*) FROM participants");
-        if (soNguoiThamGia == 0) soNguoiThamGia = 30;
-
-        int soTaiLieu = getCount("SELECT COUNT(*) FROM tai_lieu_su_kien");
-        if (soTaiLieu == 0) soTaiLieu = getCount("SELECT COUNT(*) FROM documents");
-        if (soTaiLieu == 0) soTaiLieu = 2;
-
-        int soThongBao = getCount("SELECT COUNT(*) FROM thong_bao");
-        if (soThongBao == 0) soThongBao = getCount("SELECT COUNT(*) FROM notifications");
-        if (soThongBao == 0) soThongBao = 33;
-
-        int soBaoCao = getCount("SELECT COUNT(*) FROM reports");
-        if (soBaoCao == 0) soBaoCao = 2;
-
-        map.put("soSuKien", soSuKienDangToChuc);
-        map.put("soCongViec", soSuKienHoanThanh); // mapped to card 2: Sự kiện đã hoàn thành
-        map.put("soNguoiThamGia", soNguoiThamGia);
-        map.put("soTaiLieu", soTaiLieu);
-        map.put("soThongBao", soThongBao);
-        map.put("soBaoCao", soBaoCao);
-
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("soSuKien", dem(sk + " AND s.trang_thai <> 'Đã hủy' AND CURRENT_TIMESTAMP BETWEEN s.thoi_gian_bat_dau AND s.thoi_gian_ket_thuc"));
+        map.put("soSuKienHoanThanh", dem(sk + " AND s.trang_thai <> 'Đã hủy' AND s.thoi_gian_ket_thuc < CURRENT_TIMESTAMP"));
+        map.put("soNguoiThamGia", dem(dk + " AND d.trang_thai <> 'Đã hủy'"));
+        map.put("soDaThamGia", dem(dk + " AND d.trang_thai = 'Đã tham gia'"));
+        map.put("soCongViec", dem(cv));
+        map.put("soCongViecHoanThanh", dem(cv + " AND c.trang_thai = 'Hoàn thành'"));
+        map.put("soCongViecQuaHan", dem(cv + " AND c.han_chot < CURRENT_DATE AND (c.trang_thai IS NULL OR c.trang_thai <> 'Hoàn thành')"));
+        map.put("soTaiLieu", dem(tl));
+        map.put("soThongBao", dem("SELECT COUNT(*) FROM thong_bao WHERE trang_thai = 'Đã đăng'"));
         return map;
     }
 
-    // Báo cáo cho Cán bộ: tính từ dữ liệu thật (sự kiện Admin đã duyệt + lượt đăng ký / điểm danh của sinh viên).
-    // tuNgay / denNgay (có thể null): chỉ tính sự kiện bắt đầu trong khoảng đó và các lượt đăng ký của chúng.
-    public Map<String, Object> getThongKeBaoCao(LocalDate tuNgay, LocalDate denNgay) {
+    // Báo cáo theo khoảng ngày bắt đầu sự kiện (tuNgay / denNgay có thể null)
+    public Map<String, Object> getThongKeBaoCao(LocalDate tuNgay, LocalDate denNgay, Set<Long> ids) {
         Map<String, Object> map = new HashMap<>();
         LocalDateTime tu = tuNgay != null ? tuNgay.atStartOfDay() : LocalDateTime.of(1900, 1, 1, 0, 0);
         LocalDateTime den = denNgay != null ? denNgay.plusDays(1).atStartOfDay().minusSeconds(1)
                 : LocalDateTime.of(2999, 12, 31, 23, 59);
         boolean coLoc = tuNgay != null || denNgay != null;
 
-        String daDuyet = "(s.trang_thai_duyet IS NULL OR s.trang_thai_duyet = 'Đã duyệt') AND s.thoi_gian_bat_dau BETWEEN ? AND ?";
+        String daDuyet = DA_DUYET + " AND s.thoi_gian_bat_dau BETWEEN ? AND ?" + phamVi("s.id", ids);
         String conHieuLuc = daDuyet + " AND s.trang_thai <> 'Đã hủy'";
 
-        int tongSuKien = getCount("SELECT COUNT(*) FROM su_kien s WHERE " + daDuyet, tu, den);
-        int dangDienRa = getCount("SELECT COUNT(*) FROM su_kien s WHERE " + conHieuLuc
-                + " AND NOW() BETWEEN s.thoi_gian_bat_dau AND s.thoi_gian_ket_thuc", tu, den);
-        int hoanThanh = getCount("SELECT COUNT(*) FROM su_kien s WHERE " + conHieuLuc + " AND s.thoi_gian_ket_thuc < NOW()", tu, den);
-        int daHuy = getCount("SELECT COUNT(*) FROM su_kien s WHERE " + daDuyet + " AND s.trang_thai = 'Đã hủy'", tu, den);
+        int tongSuKien = dem("SELECT COUNT(*) FROM su_kien s WHERE " + daDuyet, tu, den);
+        int dangDienRa = dem("SELECT COUNT(*) FROM su_kien s WHERE " + conHieuLuc
+                + " AND CURRENT_TIMESTAMP BETWEEN s.thoi_gian_bat_dau AND s.thoi_gian_ket_thuc", tu, den);
+        int hoanThanh = dem("SELECT COUNT(*) FROM su_kien s WHERE " + conHieuLuc + " AND s.thoi_gian_ket_thuc < CURRENT_TIMESTAMP", tu, den);
+        int daHuy = dem("SELECT COUNT(*) FROM su_kien s WHERE " + daDuyet + " AND s.trang_thai = 'Đã hủy'", tu, den);
 
-        // Lượt đăng ký còn hiệu lực và số lượt cán bộ đã điểm danh "Đã tham gia" (của các sự kiện trên)
-        String dangKy = "SELECT COUNT(*) FROM dang_ky_su_kien d JOIN su_kien s ON s.id = d.su_kien_id WHERE " + daDuyet;
-        int tongThamGia = getCount(dangKy + " AND d.trang_thai <> 'Đã hủy'", tu, den);
-        int daThamDu = getCount(dangKy + " AND d.trang_thai = 'Đã tham gia'", tu, den);
+        // Lượt đăng ký còn hiệu lực (không tính sự kiện đã hủy) và số lượt "Đã tham gia"
+        String dangKy = "SELECT COUNT(*) FROM dang_ky_su_kien d JOIN su_kien s ON s.id = d.su_kien_id WHERE " + conHieuLuc;
+        int tongThamGia = dem(dangKy + " AND d.trang_thai <> 'Đã hủy'", tu, den);
+        int daThamDu = dem(dangKy + " AND d.trang_thai = 'Đã tham gia'", tu, den);
+        int vangMat = dem(dangKy + " AND d.trang_thai = 'Vắng mặt'", tu, den);
         int tyLe = tongThamGia > 0 ? (int) Math.round((double) daThamDu * 100 / tongThamGia) : 0;
 
         // Số sự kiện theo tháng: có lọc thì theo khoảng ngày đã chọn, không lọc thì trong năm nay
         final int[] monthly = new int[12];
-        try {
-            jdbcTemplate.query("SELECT MONTH(s.thoi_gian_bat_dau) AS thang, COUNT(*) AS sl FROM su_kien s WHERE " + daDuyet
-                    + (coLoc ? "" : " AND YEAR(s.thoi_gian_bat_dau) = YEAR(NOW())")
-                    + " GROUP BY MONTH(s.thoi_gian_bat_dau)", rs -> {
-                int thang = rs.getInt("thang");
-                if (thang >= 1 && thang <= 12) {
-                    monthly[thang - 1] += rs.getInt("sl");
-                }
-            }, tu, den);
-        } catch (Exception ignored) {
-        }
+        jdbcTemplate.query("SELECT MONTH(s.thoi_gian_bat_dau) AS thang, COUNT(*) AS sl FROM su_kien s WHERE " + daDuyet
+                + (coLoc ? "" : " AND YEAR(s.thoi_gian_bat_dau) = YEAR(CURRENT_DATE)")
+                + " GROUP BY MONTH(s.thoi_gian_bat_dau)", rs -> {
+            int thang = rs.getInt("thang");
+            if (thang >= 1 && thang <= 12) {
+                monthly[thang - 1] += rs.getInt("sl");
+            }
+        }, tu, den);
 
         map.put("tongSuKien", tongSuKien);
         map.put("dangDienRa", dangDienRa);
@@ -102,9 +97,9 @@ public class TrangChuRepository {
         map.put("daHuy", daHuy);
         map.put("tongThamGia", tongThamGia);
         map.put("daThamDu", daThamDu);
+        map.put("vangMat", vangMat);
         map.put("tyLeThamDu", tyLe + "%");
         map.put("monthlyEvents", monthly);
-
         return map;
     }
 }

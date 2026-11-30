@@ -247,6 +247,9 @@ public class Login {
 
                                 String vaiTro = result.get("vaiTro").getAsString();
                                 String user = result.get("tenDangNhap").getAsString();
+                                // Lưu token: mọi request sau đó tự gửi kèm, backend dựa vào token để phân quyền
+                                com.eventmanager.fe.api.ApiClient.setToken(
+                                        result.has("token") ? result.get("token").getAsString() : null);
 
                                 moTrangChuTheoVaiTro(vaiTro, user);
                             } else if (status == 401) {
@@ -316,6 +319,8 @@ public class Login {
     }
 
     public static void main(String[] args) {
+        // Mở màn hình đăng nhập (kể cả sau khi Đăng xuất) thì bỏ token cũ
+        com.eventmanager.fe.api.ApiClient.setToken(null);
         SwingUtilities.invokeLater(() -> {
             try {
                 UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());

@@ -78,9 +78,10 @@ public class SuKienController {
         return "Sắp diễn ra";
     }
 
-    // Sinh viên chỉ thấy sự kiện đã được Admin duyệt (NULL = sự kiện cũ, coi như đã duyệt)
+    // Chỉ sự kiện Admin đã duyệt mới được công bố (NULL / Bản nháp / Chờ duyệt / Từ chối đều bị ẩn).
+    // Dữ liệu cũ có NULL đã được DongBoDuLieuCu chuyển thành "Đã duyệt" khi khởi động.
     public static boolean daDuyet(SuKien sk) {
-        return sk.getTrangThaiDuyet() == null || "Đã duyệt".equals(sk.getTrangThaiDuyet());
+        return "Đã duyệt".equals(sk.getTrangThaiDuyet());
     }
 
     // Xem chi tiết sự kiện, kèm số người đã đăng ký
@@ -115,8 +116,8 @@ public class SuKienController {
     // Body: {tenSuKien, diaDiem, thoiGianBatDau:"15/11/2026 08:00", thoiGianKetThuc, soLuongToiDa, donViToChuc, moTa}
     @PostMapping("/api/admin/su-kien")
     public Map<String, Object> taoMoi(@RequestBody Map<String, Object> body,
-                                      @RequestParam(defaultValue = "admin") String nguoiTao) {
-        return suKienAdminService.taoMoi(body, nguoiTao);
+                                      org.springframework.security.core.Authentication auth) {
+        return suKienAdminService.taoMoi(body, com.eventmanager.backend.security.PhamVi.ten(auth));
     }
 
     @PutMapping("/api/admin/su-kien/{id}")

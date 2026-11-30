@@ -367,13 +367,10 @@ public class Quanlycongviec {
             @Override
             protected JsonArray doInBackground() {
                 try {
+                    // Backend chỉ trả sự kiện cán bộ được phân công
                     return Api.arr(Api.get("/api/cong-viec/su-kien"));
                 } catch (Exception ex) {
-                    try {
-                        return Api.arr(Api.get("/api/su-kien/danh-sach"));
-                    } catch (Exception ignored) {
-                        return new JsonArray();
-                    }
+                    return new JsonArray();
                 }
             }
 
