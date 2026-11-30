@@ -254,7 +254,7 @@
                   <size top="14" left="14" bottom="14" right="14" />
                 </border>
                 <children>
-                  <component id="a180" class="javax.swing.JLabel" binding="lblBieuTuongDiemDanhGiaTrungBinh">
+                  <component id="a180" class="javax.swing.JLabel" binding="lblBieuTuongTyLeThamDu">
                     <constraints border-constraint="West" />
                     <properties>
                       <font name="Segoe UI" size="28" style="1" />
@@ -281,10 +281,10 @@
                         <properties>
                           <font name="Segoe UI" size="12" style="0" />
                           <foreground color="-10322536" />
-                          <text value="Điểm đánh giá TB" />
+                          <text value="Tỷ lệ tham dự" />
                         </properties>
                       </component>
-                      <component id="a182" class="javax.swing.JLabel" binding="lblDiemDanhGiaTrungBinh">
+                      <component id="a182" class="javax.swing.JLabel" binding="lblTyLeThamDu">
                         <constraints>
                           <grid row="1" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" indent="0" use-parent-layout="false" />
                         </constraints>

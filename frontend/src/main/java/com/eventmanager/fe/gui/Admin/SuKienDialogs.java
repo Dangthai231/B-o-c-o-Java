@@ -184,14 +184,12 @@ final class SuKienDialogs {
             tienDo.add(UI.thanhTienDo(dk / (double) toiDa, dk >= toiDa ? Theme.DANGER : Theme.PRIMARY), BorderLayout.CENTER);
             d.truong("Tiến độ đăng ký", tienDo, true);
 
-            // 4 ô số nhỏ
-            JPanel o4 = new JPanel(new GridLayout(1, 4, 10, 0));
+            // 3 ô số nhỏ
+            JPanel o4 = new JPanel(new GridLayout(1, 3, 10, 0));
             o4.setOpaque(false);
             o4.add(oSo("Đã tham gia", String.valueOf(Api.n(o, "soThamGia")), Theme.SUCCESS));
             o4.add(oSo("Vắng mặt", String.valueOf(Api.n(o, "soVangMat")), Theme.DANGER));
             o4.add(oSo("Đã hủy đăng ký", String.valueOf(Api.n(o, "soHuy")), Theme.MUTED));
-            o4.add(oSo("Đánh giá TB", Api.n(o, "soDanhGia") == 0 ? "–"
-                    : Api.d(o, "diemTrungBinh") + " ★ (" + Api.n(o, "soDanhGia") + ")", Theme.WARNING));
             d.khoi(o4);
 
             // Cán bộ phụ trách

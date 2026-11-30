@@ -6,7 +6,6 @@ import com.eventmanager.backend.entity.DangKySuKien;
 import com.eventmanager.backend.entity.SuKien;
 import com.eventmanager.backend.entity.ThongBao;
 import com.eventmanager.backend.repository.DangKySuKienRepository;
-import com.eventmanager.backend.repository.DanhGiaSuKienRepository;
 import com.eventmanager.backend.repository.SuKienRepository;
 import com.eventmanager.backend.repository.TaiKhoanRepository;
 import com.eventmanager.backend.repository.ThongBaoRepository;
@@ -28,17 +27,15 @@ public class TongQuanService {
     private final ThongBaoRepository thongBaoRepo;
     private final YeuCauThayDoiRepository yeuCauRepo;
     private final DangKySuKienRepository dangKyRepo;
-    private final DanhGiaSuKienRepository danhGiaRepo;
 
     public TongQuanService(TaiKhoanRepository taiKhoanRepo, SuKienRepository suKienRepo,
                            ThongBaoRepository thongBaoRepo, YeuCauThayDoiRepository yeuCauRepo,
-                           DangKySuKienRepository dangKyRepo, DanhGiaSuKienRepository danhGiaRepo) {
+                           DangKySuKienRepository dangKyRepo) {
         this.taiKhoanRepo = taiKhoanRepo;
         this.suKienRepo = suKienRepo;
         this.thongBaoRepo = thongBaoRepo;
         this.yeuCauRepo = yeuCauRepo;
         this.dangKyRepo = dangKyRepo;
-        this.danhGiaRepo = danhGiaRepo;
     }
 
     public Map<String, Object> tongQuan() {
@@ -127,8 +124,6 @@ public class TongQuanService {
         // 3. Tỉ lệ tham gia trên các lượt đăng ký của sự kiện đã kết thúc
         long thamGia = dsDangKy.stream().filter(d -> "Đã tham gia".equals(d.getTrangThai())).count();
         long vang = dsDangKy.stream().filter(d -> "Vắng mặt".equals(d.getTrangThai())).count();
-        double diemTb = danhGiaRepo.findAll().stream().filter(d -> d.getSoSao() != null)
-                .mapToInt(d -> d.getSoSao()).average().orElse(0);
 
         Map<String, Long> theoVaiTro = new LinkedHashMap<>();
         for (String vt : HangSo.DS_VAI_TRO) theoVaiTro.put(HangSo.tenVaiTro(vt), taiKhoanRepo.countByVaiTro(vt));
@@ -139,7 +134,6 @@ public class TongQuanService {
         kq.put("tongDangKy", dsDangKy.stream().filter(d -> !"Đã hủy".equals(d.getTrangThai())).count());
         kq.put("soThamGia", thamGia);
         kq.put("soVangMat", vang);
-        kq.put("diemDanhGiaTb", Math.round(diemTb * 10) / 10.0);
         kq.put("taiKhoanTheoVaiTro", theoVaiTro);
         return kq;
     }

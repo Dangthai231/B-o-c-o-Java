@@ -127,7 +127,7 @@
                     </constraints>
                     <properties>
                       <foreground color="-15456181"/>
-                      <text value="Chờ đánh giá"/>
+                      <text value="Vắng mặt"/>
                     </properties>
                   </component>
                   <component id="1a50f" class="javax.swing.JLabel">

@@ -4,12 +4,10 @@ import com.eventmanager.backend.admin.common.DuLieu;
 import com.eventmanager.backend.admin.common.HangSo;
 import com.eventmanager.backend.admin.common.LoiNghiepVu;
 import com.eventmanager.backend.entity.DangKySuKien;
-import com.eventmanager.backend.entity.DanhGiaSuKien;
 import com.eventmanager.backend.entity.PhanCong;
 import com.eventmanager.backend.entity.SuKien;
 import com.eventmanager.backend.entity.TaiKhoan;
 import com.eventmanager.backend.repository.DangKySuKienRepository;
-import com.eventmanager.backend.repository.DanhGiaSuKienRepository;
 import com.eventmanager.backend.repository.PhanCongRepository;
 import com.eventmanager.backend.repository.SuKienRepository;
 import com.eventmanager.backend.repository.TaiKhoanRepository;
@@ -33,16 +31,14 @@ public class SuKienAdminService {
 
     private final SuKienRepository suKienRepo;
     private final DangKySuKienRepository dangKyRepo;
-    private final DanhGiaSuKienRepository danhGiaRepo;
     private final PhanCongRepository phanCongRepo;
     private final TaiKhoanRepository taiKhoanRepo;
 
     public SuKienAdminService(SuKienRepository suKienRepo, DangKySuKienRepository dangKyRepo,
-                              DanhGiaSuKienRepository danhGiaRepo, PhanCongRepository phanCongRepo,
+                              PhanCongRepository phanCongRepo,
                               TaiKhoanRepository taiKhoanRepo) {
         this.suKienRepo = suKienRepo;
         this.dangKyRepo = dangKyRepo;
-        this.danhGiaRepo = danhGiaRepo;
         this.phanCongRepo = phanCongRepo;
         this.taiKhoanRepo = taiKhoanRepo;
     }
@@ -135,7 +131,7 @@ public class SuKienAdminService {
 
     // ==================== THEO DÕI SỰ KIỆN ====================
 
-    /** Thông tin và tiến độ: số đăng ký / tối đa, đã tham gia, vắng, đánh giá, cán bộ phụ trách. */
+    /** Thông tin và tiến độ: số đăng ký / tối đa, đã tham gia, vắng, cán bộ phụ trách. */
     public Map<String, Object> theoDoi(Long id) {
         SuKien sk = layTheoId(id);
         List<DangKySuKien> dsDangKy = dangKyRepo.findBySuKienId(id);
@@ -144,17 +140,11 @@ public class SuKienAdminService {
         long vang = dsDangKy.stream().filter(d -> VANG_MAT.equals(d.getTrangThai())).count();
         long huy = dsDangKy.stream().filter(d -> DA_HUY_DANG_KY.equals(d.getTrangThai())).count();
 
-        List<DanhGiaSuKien> dsDanhGia = danhGiaRepo.findBySuKienIdOrderByNgayDanhGiaDesc(id);
-        double diemTb = dsDanhGia.stream().filter(d -> d.getSoSao() != null)
-                .mapToInt(DanhGiaSuKien::getSoSao).average().orElse(0);
-
         Map<String, Object> kq = chiTiet(id);
         kq.put("soDangKy", dangKy);
         kq.put("soThamGia", thamGia);
         kq.put("soVangMat", vang);
         kq.put("soHuy", huy);
-        kq.put("soDanhGia", dsDanhGia.size());
-        kq.put("diemTrungBinh", Math.round(diemTb * 10) / 10.0);
         kq.put("tienDoThoiGian", moTaThoiGian(sk));
         kq.put("phanCong", dsPhanCong(id));
         return kq;
