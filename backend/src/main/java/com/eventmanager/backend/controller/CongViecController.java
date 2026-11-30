@@ -1,8 +1,10 @@
 package com.eventmanager.backend.controller;
 
 import com.eventmanager.backend.admin.common.TrangThaiSuKien;
+import com.eventmanager.backend.admin.common.DuLieu;
 import com.eventmanager.backend.admin.common.HangSo;
 import com.eventmanager.backend.admin.common.LoiNghiepVu;
+import com.eventmanager.backend.admin.service.TaiKhoanAdminService;
 import com.eventmanager.backend.entity.CongViec;
 import com.eventmanager.backend.entity.SuKien;
 import com.eventmanager.backend.entity.TaiKhoan;
@@ -27,7 +29,7 @@ import java.util.*;
 @RequestMapping("/api/cong-viec")
 public class CongViecController {
 
-    static final List<String> DS_TRANG_THAI = List.of("Chưa bắt đầu", "Đang thực hiện", "Hoàn thành", "Tạm hoãn");
+    static final List<String> DS_TRANG_THAI = HangSo.DS_TRANG_THAI_CONG_VIEC;
 
     @Autowired
     private CongViecRepository repo;
@@ -40,6 +42,9 @@ public class CongViecController {
 
     @Autowired
     private PhamVi phamVi;
+
+    @Autowired
+    private TaiKhoanAdminService taiKhoanService;
 
     /** Việc thuộc phạm vi cán bộ: sự kiện được phân công, hoặc việc giao đích danh cho cán bộ. */
     public static boolean trongPhamVi(CongViec cv, String ten, Set<Long> suKienDuocGiao) {
@@ -76,24 +81,14 @@ public class CongViecController {
         return loc(ds, auth);
     }
 
-    @GetMapping("/theo-su-kien/{suKienId}")
-    public List<CongViec> theoSuKien(@PathVariable Long suKienId, Authentication auth) {
-        return loc(repo.findBySuKienIdOrderByIdDesc(suKienId), auth);
-    }
-
-    @GetMapping("/theo-trang-thai")
-    public List<CongViec> theoTrangThai(@RequestParam String trangThai, Authentication auth) {
-        return loc(repo.findByTrangThaiOrderByIdDesc(trangThai), auth);
-    }
-
     // 2. Thống kê & tiến độ (theo phạm vi người gọi)
     @GetMapping("/thong-ke")
     public Map<String, Object> thongKe(Authentication auth) {
         List<CongViec> ds = loc(repo.findAll(), auth);
         Map<String, Object> map = new HashMap<>();
         map.put("tongCong", ds.size());
-        for (String[] k : new String[][]{{"chuaBatDau", "Chưa bắt đầu"}, {"dangThucHien", "Đang thực hiện"},
-                {"hoanThanh", "Hoàn thành"}, {"tamHoan", "Tạm hoãn"}}) {
+        for (String[] k : new String[][]{{"chuaBatDau", HangSo.CV_CHUA_BAT_DAU}, {"dangThucHien", HangSo.CV_DANG_THUC_HIEN},
+                {"hoanThanh", HangSo.CV_HOAN_THANH}, {"tamHoan", HangSo.CV_TAM_HOAN}}) {
             map.put(k[0], ds.stream().filter(cv -> k[1].equals(cv.getTrangThai())).count());
         }
         map.put("quaHan", ds.stream().filter(CongViec::isQuaHan).count());
@@ -119,18 +114,16 @@ public class CongViecController {
                 }).toList();
     }
 
-    // 4. Danh sách cán bộ đang hoạt động để phân công
+    // 4. Danh sách cán bộ đang hoạt động để phân công (dùng lại TaiKhoanAdminService.dsCanBoHoatDong)
     @GetMapping("/nhan-su")
     public List<Map<String, Object>> danhSachNhanSu() {
-        List<TaiKhoan> canBoList = taiKhoanRepo.findByVaiTroOrderByHoTenAsc("CAN_BO");
-        return canBoList.stream().filter(tk -> !HangSo.TK_BI_KHOA.equals(tk.getTrangThai())).map(tk -> {
+        return taiKhoanService.dsCanBoHoatDong().stream().map(tk -> {
+            String ten = (String) tk.get("tenDangNhap");
+            String hoTen = (String) tk.get("hoTen");
             Map<String, Object> m = new HashMap<>();
-            m.put("id", tk.getId());
-            m.put("tenDangNhap", tk.getTenDangNhap());
-            String hoTen = (tk.getHoTen() != null && !tk.getHoTen().isBlank())
-                    ? tk.getHoTen() + " (" + tk.getTenDangNhap() + ")"
-                    : tk.getTenDangNhap();
-            m.put("hienThi", hoTen);
+            m.put("id", tk.get("id"));
+            m.put("tenDangNhap", ten);
+            m.put("hienThi", hoTen == null || hoTen.isBlank() ? ten : hoTen + " (" + ten + ")");
             return m;
         }).toList();
     }
@@ -147,10 +140,10 @@ public class CongViecController {
         dongBoTenSuKien(cv);
         cv.setNguoiGiao(PhamVi.ten(auth)); // người giao = người đang đăng nhập
         if (cv.getTrangThai() == null || cv.getTrangThai().isBlank()) {
-            cv.setTrangThai("Chưa bắt đầu");
+            cv.setTrangThai(HangSo.CV_CHUA_BAT_DAU);
         }
         if (cv.getTienDo() == null) {
-            cv.setTienDo("Hoàn thành".equals(cv.getTrangThai()) ? 100 : 0);
+            cv.setTienDo(HangSo.CV_HOAN_THANH.equals(cv.getTrangThai()) ? 100 : 0);
         }
         return ResponseEntity.ok(repo.save(cv));
     }
@@ -174,7 +167,7 @@ public class CongViecController {
         dongBoTenSuKien(cv);
         cv.setMucDoUuTien(cvDetails.getMucDoUuTien());
         cv.setHanChot(cvDetails.getHanChot());
-        if ("Hoàn thành".equals(cv.getTrangThai())) {
+        if (HangSo.CV_HOAN_THANH.equals(cv.getTrangThai())) {
             cv.setTienDo(100);
         }
         return ResponseEntity.ok(repo.save(cv));
@@ -215,9 +208,9 @@ public class CongViecController {
         if (tienDo != null) {
             cv.setTienDo(Math.max(0, Math.min(100, tienDo)));
         }
-        if ("Hoàn thành".equals(trangThai)) {
+        if (HangSo.CV_HOAN_THANH.equals(trangThai)) {
             cv.setTienDo(100);
-        } else if ("Chưa bắt đầu".equals(trangThai) && tienDo == null) {
+        } else if (HangSo.CV_CHUA_BAT_DAU.equals(trangThai) && tienDo == null) {
             cv.setTienDo(0);
         }
         return ResponseEntity.ok(repo.save(cv));
@@ -283,9 +276,7 @@ public class CongViecController {
     private String sinhMa() {
         Set<String> daCo = new HashSet<>();
         repo.findAll().forEach(c -> daCo.add(c.getMaCv()));
-        int so = 1;
-        while (daCo.contains(String.format("CV%03d", so))) so++;
-        return String.format("CV%03d", so);
+        return DuLieu.maTiepTheo("CV", 1, daCo::contains);
     }
 
     private void dongBoTenSuKien(CongViec cv) {

@@ -56,6 +56,13 @@ public final class DuLieu {
         }
     }
 
+    /** Sinh mã dạng tiền tố + 3 chữ số (VD: SK001), bắt đầu từ batDau, bỏ qua mã đã tồn tại. */
+    public static String maTiepTheo(String tienTo, int batDau, java.util.function.Predicate<String> daTonTai) {
+        int so = Math.max(1, batDau);
+        while (daTonTai.test(String.format("%s%03d", tienTo, so))) so++;
+        return String.format("%s%03d", tienTo, so);
+    }
+
     public static int docSo(String s, String tenTruong) {
         try {
             return Integer.parseInt(s.trim());

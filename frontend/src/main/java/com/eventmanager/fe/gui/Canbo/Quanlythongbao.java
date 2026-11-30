@@ -1,5 +1,6 @@
 package com.eventmanager.fe.gui.Canbo;
 
+import com.eventmanager.fe.api.Api;
 import com.eventmanager.fe.gui.Admin.common.*;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -570,8 +571,5 @@ public class Quanlythongbao {
 
     public JPanel getMainPanel() {
         return mainPanel;
-    }
-
-    private void $$$setupUI$$$() {
     }
 }

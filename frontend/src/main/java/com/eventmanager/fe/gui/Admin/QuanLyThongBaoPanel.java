@@ -7,7 +7,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -234,7 +233,7 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
             luu.setEnabled(false);
             SuKienDialogs.guiForm(d, luu, loi,
                     () -> laSua ? Api.put("/api/admin/thong-bao/" + Api.n(tb, "id"), body)
-                            : Api.post("/api/admin/thong-bao?nguoiTao=" + Api.e(dieuHuong.tenDangNhap()), body),
+                            : Api.post("/api/admin/thong-bao", body),
                     () -> {
                         HopThoai.thanhCong(this, laSua ? "Cập nhật thành công" : "Tạo thông báo thành công");
                         if (!laSua) chonTrangThai(0);

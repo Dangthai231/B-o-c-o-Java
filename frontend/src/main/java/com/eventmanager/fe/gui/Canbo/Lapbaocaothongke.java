@@ -273,9 +273,6 @@ public class Lapbaocaothongke {
         return mainPanel;
     }
 
-    private void $$$setupUI$$$() {
-    }
-
     private static class BarChartPanel extends JPanel {
         private int[] data;
 

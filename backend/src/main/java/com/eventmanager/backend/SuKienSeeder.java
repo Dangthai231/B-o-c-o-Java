@@ -1,6 +1,6 @@
 package com.eventmanager.backend;
 
-import com.eventmanager.backend.controller.DangKyController;
+import com.eventmanager.backend.admin.common.HangSo;
 import com.eventmanager.backend.entity.DangKySuKien;
 import com.eventmanager.backend.entity.SinhVien;
 import com.eventmanager.backend.entity.SuKien;
@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -27,8 +26,6 @@ import java.util.List;
 @Component
 public class SuKienSeeder implements CommandLineRunner {
 
-    private static final String DA_THAM_GIA = "Đã tham gia";
-    private static final String VANG_MAT = "Vắng mặt";
     private static final int SO_SINH_VIEN = 14;
 
     private final SuKienRepository suKienRepo;
@@ -95,11 +92,11 @@ public class SuKienSeeder implements CommandLineRunner {
                 "Chương trình văn nghệ tri ân thầy cô nhân ngày Nhà giáo Việt Nam.");
 
         // hocsinh01 dùng để demo: đã tham gia 4 sự kiện cũ, đăng ký 1 sự kiện sắp tới (hủy được)
-        taoDangKy(sk1, "hocsinh01", DA_THAM_GIA);
-        taoDangKy(sk2, "hocsinh01", DA_THAM_GIA);
-        taoDangKy(sk4, "hocsinh01", DangKyController.DA_DANG_KY);
-        taoDangKy(sk9, "hocsinh01", DA_THAM_GIA);
-        taoDangKy(sk10, "hocsinh01", DA_THAM_GIA);
+        taoDangKy(sk1, "hocsinh01", HangSo.DK_DA_THAM_GIA);
+        taoDangKy(sk2, "hocsinh01", HangSo.DK_DA_THAM_GIA);
+        taoDangKy(sk4, "hocsinh01", HangSo.DK_DA_DANG_KY);
+        taoDangKy(sk9, "hocsinh01", HangSo.DK_DA_THAM_GIA);
+        taoDangKy(sk10, "hocsinh01", HangSo.DK_DA_THAM_GIA);
 
         // Các sinh viên còn lại: trạng thái sinh theo công thức cố định để lần chạy nào cũng giống nhau
         List<SuKien> daDienRa = List.of(sk8, sk9, sk10, sk1, sk2, sk11);
@@ -108,12 +105,12 @@ public class SuKienSeeder implements CommandLineRunner {
             String sv = tenDangNhap(i);
             for (int j = 0; j < daDienRa.size(); j++) {
                 if ((i + j) % 3 != 0) {
-                    taoDangKy(daDienRa.get(j), sv, (i * (j + 1)) % 5 == 0 ? VANG_MAT : DA_THAM_GIA);
+                    taoDangKy(daDienRa.get(j), sv, (i * (j + 1)) % 5 == 0 ? HangSo.DK_VANG_MAT : HangSo.DK_DA_THAM_GIA);
                 }
             }
             for (int j = 0; j < sapDienRa.size(); j++) {
                 if ((i + j) % 3 == 0) {
-                    taoDangKy(sapDienRa.get(j), sv, (i + 2 * j) % 5 == 0 ? DangKyController.DA_HUY : DangKyController.DA_DANG_KY);
+                    taoDangKy(sapDienRa.get(j), sv, (i + 2 * j) % 5 == 0 ? HangSo.DK_DA_HUY : HangSo.DK_DA_DANG_KY);
                 }
             }
         }
@@ -207,9 +204,9 @@ public class SuKienSeeder implements CommandLineRunner {
     // Bỏ qua nếu sinh viên đã có đăng ký với sự kiện này, hoặc sự kiện đã đủ chỗ
     private void taoDangKy(SuKien sk, String tenDangNhap, String trangThai) {
         if (dangKyRepo.findBySuKienIdAndTenDangNhap(sk.getId(), tenDangNhap).isPresent()) return;
-        boolean giuCho = !DangKyController.DA_HUY.equals(trangThai);
+        boolean giuCho = !HangSo.DK_DA_HUY.equals(trangThai);
         if (giuCho && sk.getSoLuongToiDa() != null
-                && dangKyRepo.countBySuKienIdAndTrangThaiNot(sk.getId(), DangKyController.DA_HUY) >= sk.getSoLuongToiDa()) {
+                && dangKyRepo.countBySuKienIdAndTrangThaiNot(sk.getId(), HangSo.DK_DA_HUY) >= sk.getSoLuongToiDa()) {
             return;
         }
 

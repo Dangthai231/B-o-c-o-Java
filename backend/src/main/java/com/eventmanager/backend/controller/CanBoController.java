@@ -5,7 +5,6 @@ import com.eventmanager.backend.admin.common.DuLieu;
 import com.eventmanager.backend.admin.common.HangSo;
 import com.eventmanager.backend.admin.service.SuKienAdminService;
 import com.eventmanager.backend.admin.service.ThongBaoAdminService;
-import com.eventmanager.backend.entity.CongViec;
 import com.eventmanager.backend.entity.PhanCong;
 import com.eventmanager.backend.entity.SuKien;
 import com.eventmanager.backend.repository.CongViecRepository;
@@ -67,7 +66,7 @@ public class CanBoController {
                     m.put("thoiGianBatDau", sk.getThoiGianBatDau());
                     m.put("thoiGianKetThuc", sk.getThoiGianKetThuc());
                     m.put("soLuongToiDa", sk.getSoLuongToiDa());
-                    m.put("soDaDangKy", dangKyRepo.countBySuKienIdAndTrangThaiNot(sk.getId(), DangKyController.DA_HUY));
+                    m.put("soDaDangKy", dangKyRepo.countBySuKienIdAndTrangThaiNot(sk.getId(), HangSo.DK_DA_HUY));
                     m.put("trangThai", TrangThaiSuKien.hienTai(sk));
                     m.put("vaiTroPhuTrach", DuLieu.khongNull(vaiTro.get(sk.getId())));
                     kq.add(m);
@@ -85,7 +84,7 @@ public class CanBoController {
         LocalDateTime now = LocalDateTime.now();
 
         long luotDangKy = 0;
-        for (Long id : ids) luotDangKy += dangKyRepo.countBySuKienIdAndTrangThaiNot(id, DangKyController.DA_HUY);
+        for (Long id : ids) luotDangKy += dangKyRepo.countBySuKienIdAndTrangThaiNot(id, HangSo.DK_DA_HUY);
         long keHoachCho = suKienRepo.findAll().stream()
                 .filter(sk -> ten.equals(sk.getNguoiTao()) && HangSo.CHO_DUYET.equals(TrangThaiSuKien.duyet(sk))).count();
         long thongBaoCho = thongBaoService.cuaCanBo(ten).stream()
@@ -106,7 +105,7 @@ public class CanBoController {
                     m.put("tenSuKien", sk.getTenSuKien());
                     m.put("diaDiem", DuLieu.khongNull(sk.getDiaDiem()));
                     m.put("thoiGianBatDau", DuLieu.dinhDang(sk.getThoiGianBatDau()));
-                    m.put("soDangKy", dangKyRepo.countBySuKienIdAndTrangThaiNot(sk.getId(), DangKyController.DA_HUY));
+                    m.put("soDangKy", dangKyRepo.countBySuKienIdAndTrangThaiNot(sk.getId(), HangSo.DK_DA_HUY));
                     m.put("soLuongToiDa", sk.getSoLuongToiDa() == null ? 0 : sk.getSoLuongToiDa());
                     sapToi.add(m);
                 });

@@ -69,7 +69,7 @@ public class TongQuanService {
                     m.put("tenSuKien", s.getTenSuKien());
                     m.put("thoiGianBatDau", DuLieu.dinhDang(s.getThoiGianBatDau()));
                     m.put("diaDiem", DuLieu.khongNull(s.getDiaDiem()));
-                    m.put("soDangKy", dangKyRepo.countBySuKienIdAndTrangThaiNot(s.getId(), "Đã hủy"));
+                    m.put("soDangKy", dangKyRepo.countBySuKienIdAndTrangThaiNot(s.getId(), HangSo.DK_DA_HUY));
                     m.put("soLuongToiDa", s.getSoLuongToiDa() == null ? 0 : s.getSoLuongToiDa());
                     sapToi.add(m);
                 });
@@ -113,7 +113,7 @@ public class TongQuanService {
         // 2. Top 5 sự kiện nhiều lượt đăng ký nhất
         Map<Long, Long> demDangKy = new HashMap<>();
         for (DangKySuKien dk : dsDangKy) {
-            if (!"Đã hủy".equals(dk.getTrangThai())) demDangKy.merge(dk.getSuKienId(), 1L, Long::sum);
+            if (!HangSo.DK_DA_HUY.equals(dk.getTrangThai())) demDangKy.merge(dk.getSuKienId(), 1L, Long::sum);
         }
         List<Map<String, Object>> top = new ArrayList<>();
         dsSuKien.stream()
@@ -128,8 +128,8 @@ public class TongQuanService {
                 });
 
         // 3. Tỉ lệ tham gia trên các lượt đăng ký của sự kiện đã kết thúc
-        long thamGia = dsDangKy.stream().filter(d -> "Đã tham gia".equals(d.getTrangThai())).count();
-        long vang = dsDangKy.stream().filter(d -> "Vắng mặt".equals(d.getTrangThai())).count();
+        long thamGia = dsDangKy.stream().filter(d -> HangSo.DK_DA_THAM_GIA.equals(d.getTrangThai())).count();
+        long vang = dsDangKy.stream().filter(d -> HangSo.DK_VANG_MAT.equals(d.getTrangThai())).count();
 
         Map<String, Long> theoVaiTro = new LinkedHashMap<>();
         for (String vt : HangSo.DS_VAI_TRO) theoVaiTro.put(HangSo.tenVaiTro(vt), taiKhoanRepo.countByVaiTro(vt));
@@ -137,7 +137,7 @@ public class TongQuanService {
         Map<String, Object> kq = new LinkedHashMap<>();
         kq.put("suKienTheoThang", theoThang);
         kq.put("topDangKy", top);
-        kq.put("tongDangKy", dsDangKy.stream().filter(d -> !"Đã hủy".equals(d.getTrangThai())).count());
+        kq.put("tongDangKy", dsDangKy.stream().filter(d -> !HangSo.DK_DA_HUY.equals(d.getTrangThai())).count());
         kq.put("soThamGia", thamGia);
         kq.put("soVangMat", vang);
         kq.put("taiKhoanTheoVaiTro", theoVaiTro);

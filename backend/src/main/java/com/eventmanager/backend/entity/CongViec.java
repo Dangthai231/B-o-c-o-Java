@@ -1,5 +1,6 @@
 package com.eventmanager.backend.entity;
 
+import com.eventmanager.backend.admin.common.HangSo;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -32,7 +33,7 @@ public class CongViec {
     @PrePersist
     protected void onCreate() {
         if (ngayTao == null) ngayTao = LocalDateTime.now();
-        if (trangThai == null) trangThai = "Chưa bắt đầu";
+        if (trangThai == null) trangThai = HangSo.CV_CHUA_BAT_DAU;
         if (tienDo == null) tienDo = 0;
         if (mucDoUuTien == null) mucDoUuTien = "Trung bình";
     }
@@ -78,7 +79,7 @@ public class CongViec {
     /** Quá hạn = đã qua hạn chót mà chưa "Hoàn thành" (tính khi đọc, không lưu cột). */
     @Transient
     public boolean isQuaHan() {
-        return hanChot != null && hanChot.isBefore(LocalDate.now()) && !"Hoàn thành".equals(trangThai);
+        return hanChot != null && hanChot.isBefore(LocalDate.now()) && !HangSo.CV_HOAN_THANH.equals(trangThai);
     }
 
     /** Tên đăng nhập người được giao: nhanSu lưu dạng "Họ tên (canbo01)" hoặc "canbo01". */

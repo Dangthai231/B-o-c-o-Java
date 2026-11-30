@@ -1,5 +1,6 @@
 package com.eventmanager.backend.controller;
 
+import com.eventmanager.backend.admin.common.HangSo;
 import com.eventmanager.backend.admin.common.TrangThaiSuKien;
 import com.eventmanager.backend.entity.DangKySuKien;
 import com.eventmanager.backend.entity.SinhVien;
@@ -30,10 +31,6 @@ import java.util.Set;
 @RequestMapping("/api/dang-ky")
 public class DangKyController {
 
-    public static final String DA_DANG_KY = "Đã đăng ký";
-    public static final String DA_HUY = "Đã hủy";
-    public static final String DA_THAM_GIA = "Đã tham gia";
-    public static final String VANG_MAT = "Vắng mặt";
 
     @Autowired
     private DangKySuKienRepository repo;
@@ -96,14 +93,14 @@ public class DangKyController {
         }
         phamVi.kiemTraSuKien(auth, dk.getSuKienId());
         SuKien skDd = suKienRepo.findById(dk.getSuKienId()).orElse(null);
-        if (skDd != null && "Đã hủy".equals(skDd.getTrangThai())) {
+        if (skDd != null && HangSo.SK_DA_HUY.equals(skDd.getTrangThai())) {
             return loi("Sự kiện đã hủy, không thể điểm danh");
         }
         String trangThai = body.get("trangThai") == null ? "" : body.get("trangThai").toString();
-        if (!Set.of(DA_THAM_GIA, VANG_MAT, DA_DANG_KY).contains(trangThai)) {
+        if (!Set.of(HangSo.DK_DA_THAM_GIA, HangSo.DK_VANG_MAT, HangSo.DK_DA_DANG_KY).contains(trangThai)) {
             return loi("Trạng thái điểm danh không hợp lệ");
         }
-        if (DA_HUY.equals(dk.getTrangThai())) {
+        if (HangSo.DK_DA_HUY.equals(dk.getTrangThai())) {
             return loi("Sinh viên đã hủy đăng ký, không thể điểm danh");
         }
         dk.setTrangThai(trangThai);
@@ -160,7 +157,7 @@ public class DangKyController {
             return loi("Sự kiện không tồn tại");
         }
         String ttHienTai = TrangThaiSuKien.hienTai(sk);
-        if ("Đã hủy".equals(ttHienTai) || "Đã kết thúc".equals(ttHienTai)) {
+        if (HangSo.SK_DA_HUY.equals(ttHienTai) || HangSo.SK_DA_KET_THUC.equals(ttHienTai)) {
             return loi("Sự kiện " + ttHienTai.toLowerCase() + ", không thể đăng ký");
         }
         if (sk.getThoiGianBatDau() != null && sk.getThoiGianBatDau().isBefore(LocalDateTime.now())) {
@@ -168,11 +165,11 @@ public class DangKyController {
         }
 
         DangKySuKien dk = repo.findBySuKienIdAndTenDangNhap(suKienId, tenDangNhap).orElse(null);
-        if (dk != null && !DA_HUY.equals(dk.getTrangThai())) {
+        if (dk != null && !HangSo.DK_DA_HUY.equals(dk.getTrangThai())) {
             return loi("Bạn đã đăng ký sự kiện này rồi");
         }
 
-        long soDaDangKy = repo.countBySuKienIdAndTrangThaiNot(suKienId, DA_HUY);
+        long soDaDangKy = repo.countBySuKienIdAndTrangThaiNot(suKienId, HangSo.DK_DA_HUY);
         if (sk.getSoLuongToiDa() != null && soDaDangKy >= sk.getSoLuongToiDa()) {
             return loi("Sự kiện đã đủ số lượng người tham gia");
         }
@@ -184,7 +181,7 @@ public class DangKyController {
             dk.setTenDangNhap(tenDangNhap);
         }
         dk.setNgayDangKy(LocalDateTime.now());
-        dk.setTrangThai(DA_DANG_KY);
+        dk.setTrangThai(HangSo.DK_DA_DANG_KY);
         return ResponseEntity.ok(repo.save(dk));
     }
 
@@ -196,15 +193,15 @@ public class DangKyController {
         if (dk == null || !dk.getTenDangNhap().equals(tenDangNhap)) {
             return loi("Không tìm thấy đăng ký của bạn");
         }
-        if (!DA_DANG_KY.equals(dk.getTrangThai())) {
-            return loi("Chỉ hủy được khi trạng thái là \"" + DA_DANG_KY + "\"");
+        if (!HangSo.DK_DA_DANG_KY.equals(dk.getTrangThai())) {
+            return loi("Chỉ hủy được khi trạng thái là \"" + HangSo.DK_DA_DANG_KY + "\"");
         }
         SuKien sk = suKienRepo.findById(dk.getSuKienId()).orElse(null);
         if (sk != null && sk.getThoiGianBatDau() != null && sk.getThoiGianBatDau().isBefore(LocalDateTime.now())) {
             return loi("Sự kiện đã bắt đầu, không thể hủy đăng ký");
         }
 
-        dk.setTrangThai(DA_HUY);
+        dk.setTrangThai(HangSo.DK_DA_HUY);
         return ResponseEntity.ok(repo.save(dk));
     }
 

@@ -1,16 +1,15 @@
 package com.eventmanager.backend.controller;
 
 import com.eventmanager.backend.admin.common.DuLieu;
+import com.eventmanager.backend.admin.common.HangSo;
 import com.eventmanager.backend.admin.service.PhanQuyenService;
 import com.eventmanager.backend.admin.service.TaiKhoanAdminService;
 import com.eventmanager.backend.admin.service.YeuCauThayDoiService;
 import com.eventmanager.backend.entity.TaiKhoan;
 import com.eventmanager.backend.repository.TaiKhoanRepository;
-import com.eventmanager.backend.security.DongBoDuLieuCu;
 import com.eventmanager.backend.security.JwtService;
 import com.eventmanager.backend.security.PhamVi;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -37,9 +36,6 @@ public class AuthController {
     private TaiKhoanRepository repo;
 
     @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
     private JwtService jwtService;
 
     @PostMapping("/api/auth/login")
@@ -55,9 +51,9 @@ public class AuthController {
 
         if (tkOpt.isPresent()) {
             TaiKhoan tk = tkOpt.get();
-            if (khopMatKhau(tk, password.trim())) {
+            if (taiKhoanService.khopMatKhau(tk, password.trim())) {
                 // [Admin] Tài khoản bị khóa thì không cho đăng nhập
-                if ("BI_KHOA".equals(tk.getTrangThai())) {
+                if (HangSo.TK_BI_KHOA.equals(tk.getTrangThai())) {
                     return ResponseEntity.status(403).body(Map.of("status", "error",
                             "message", "Tài khoản đã bị khóa. Vui lòng liên hệ Quản trị viên."));
                 }
@@ -71,17 +67,6 @@ public class AuthController {
         }
 
         return ResponseEntity.status(401).body(Map.of("status", "error", "message", "Sai tài khoản hoặc mật khẩu"));
-    }
-
-    /** So mật khẩu BCrypt; mật khẩu cũ còn dạng chữ thường thì so trực tiếp rồi mã hóa lại luôn. */
-    private boolean khopMatKhau(TaiKhoan tk, String matKhau) {
-        String luu = tk.getMatKhau();
-        if (luu == null) return false;
-        if (DongBoDuLieuCu.laBCrypt(luu)) return passwordEncoder.matches(matKhau, luu);
-        if (!luu.equals(matKhau)) return false;
-        tk.setMatKhau(passwordEncoder.encode(matKhau));
-        repo.save(tk);
-        return true;
     }
 
     // Thông tin tài khoản đang đăng nhập (mọi vai trò)

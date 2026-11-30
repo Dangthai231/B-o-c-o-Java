@@ -79,7 +79,7 @@ final class SuKienDialogs {
             if (laSua) body.addProperty("trangThai", (String) cboTrangThai.getSelectedItem());
             luu.setEnabled(false);
             guiForm(d, luu, loi, () -> laSua ? Api.put("/api/admin/su-kien/" + Api.n(sk, "id"), body)
-                            : Api.post("/api/admin/su-kien?nguoiTao=" + Api.e(nguoiTao), body),
+                            : Api.post("/api/admin/su-kien", body),
                     () -> {
                         HopThoai.thanhCong(cha, laSua ? "Cập nhật sự kiện thành công" : "Tạo sự kiện thành công");
                         xongThi.run();

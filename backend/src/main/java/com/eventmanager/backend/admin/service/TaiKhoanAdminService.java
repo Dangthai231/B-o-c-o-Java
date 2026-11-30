@@ -169,9 +169,7 @@ public class TaiKhoanAdminService {
     public void doiMatKhau(String tenDangNhap, String matKhauCu, String matKhauMoi) {
         TaiKhoan tk = taiKhoanRepo.findByTenDangNhap(tenDangNhap)
                 .orElseThrow(() -> LoiNghiepVu.khongTimThay("tài khoản"));
-        String luu = tk.getMatKhau();
-        boolean dung = DongBoDuLieuCu.laBCrypt(luu) ? passwordEncoder.matches(matKhauCu, luu) : luu.equals(matKhauCu);
-        if (!dung) {
+        if (!khopMatKhau(tk, matKhauCu)) {
             throw new LoiNghiepVu("Mật khẩu hiện tại không đúng");
         }
         String moi = matKhauMoi == null ? "" : matKhauMoi.trim();
@@ -200,6 +198,21 @@ public class TaiKhoanAdminService {
     }
 
     // ==================== HÀM PHỤ ====================
+
+    /**
+     * So mật khẩu nhập vào với mật khẩu đã lưu (BCrypt). Dùng chung cho đăng nhập và đổi mật khẩu.
+     * Dữ liệu cũ còn dạng chữ thường thì so trực tiếp rồi mã hóa lại luôn.
+     */
+    @Transactional
+    public boolean khopMatKhau(TaiKhoan tk, String matKhau) {
+        String luu = tk.getMatKhau();
+        if (luu == null || matKhau == null) return false;
+        if (DongBoDuLieuCu.laBCrypt(luu)) return passwordEncoder.matches(matKhau, luu);
+        if (!luu.equals(matKhau)) return false;
+        tk.setMatKhau(passwordEncoder.encode(matKhau));
+        taiKhoanRepo.save(tk);
+        return true;
+    }
 
     public TaiKhoan layTheoId(Long id) {
         return taiKhoanRepo.findById(id).orElseThrow(() -> LoiNghiepVu.khongTimThay("tài khoản"));

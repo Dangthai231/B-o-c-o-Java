@@ -2,6 +2,7 @@ package com.eventmanager.backend.controller;
 
 import com.eventmanager.backend.admin.common.TrangThaiSuKien;
 import com.eventmanager.backend.admin.common.DuLieu;
+import com.eventmanager.backend.admin.common.HangSo;
 import com.eventmanager.backend.admin.service.SuKienAdminService;
 import com.eventmanager.backend.entity.SuKien;
 import com.eventmanager.backend.repository.DangKySuKienRepository;
@@ -64,7 +65,7 @@ public class SuKienController {
         m.put("soLuongToiDa", sk.getSoLuongToiDa());
         m.put("donViToChuc", sk.getDonViToChuc());
         m.put("trangThai", TrangThaiSuKien.hienTai(sk));
-        m.put("soDaDangKy", dangKyRepo.countBySuKienIdAndTrangThaiNot(sk.getId(), DangKyController.DA_HUY));
+        m.put("soDaDangKy", dangKyRepo.countBySuKienIdAndTrangThaiNot(sk.getId(), HangSo.DK_DA_HUY));
         return m;
     }
 
@@ -76,10 +77,9 @@ public class SuKienController {
             return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy sự kiện"));
         }
 
-        Map<String, Object> thongTin = kemSoDangKy(sk);
+        // Số người đã đăng ký nằm trong "suKien" (soDaDangKy)
         Map<String, Object> kq = new HashMap<>();
-        kq.put("suKien", thongTin);
-        kq.put("soDaDangKy", thongTin.get("soDaDangKy"));
+        kq.put("suKien", kemSoDangKy(sk));
         return ResponseEntity.ok(kq);
     }
 

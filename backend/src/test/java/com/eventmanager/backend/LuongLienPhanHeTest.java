@@ -1,7 +1,5 @@
 package com.eventmanager.backend;
 
-import com.eventmanager.backend.entity.DangKySuKien;
-import com.eventmanager.backend.entity.SuKien;
 import com.eventmanager.backend.entity.TaiKhoan;
 import com.eventmanager.backend.repository.DangKySuKienRepository;
 import com.eventmanager.backend.repository.SuKienRepository;

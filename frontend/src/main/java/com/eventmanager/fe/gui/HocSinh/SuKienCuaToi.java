@@ -1,5 +1,6 @@
 package com.eventmanager.fe.gui.HocSinh;
 
+import com.eventmanager.fe.api.Api;
 import com.eventmanager.fe.gui.Admin.common.*;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -8,9 +9,7 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Use case "Đăng ký tham gia sự kiện": xem thông tin đăng ký, hủy đăng ký, xem trạng thái tham gia.
@@ -101,10 +100,9 @@ public class SuKienCuaToi extends TrangSinhVien {
     /** GET /api/dang-ky/cua-toi */
     @Override
     public void taiLai() {
-        String ten = Api.e(dieuHuong.tenDangNhap());
         Api.chayNen(this, () -> {
             JsonObject kq = new JsonObject();
-            kq.add("dangKy", Api.get("/api/dang-ky/cua-toi?tenDangNhap=" + ten));
+            kq.add("dangKy", Api.get("/api/dang-ky/cua-toi"));
             return kq;
         }, kq -> {
             tatCa.clear();

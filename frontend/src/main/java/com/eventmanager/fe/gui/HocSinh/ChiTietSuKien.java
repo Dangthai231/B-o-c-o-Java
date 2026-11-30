@@ -1,5 +1,6 @@
 package com.eventmanager.fe.gui.HocSinh;
 
+import com.eventmanager.fe.api.Api;
 import com.eventmanager.fe.gui.Admin.common.*;
 import com.google.gson.JsonObject;
 
@@ -18,7 +19,7 @@ final class ChiTietSuKien {
     static void hien(Component cha, long suKienId, String tenDangNhap, Runnable sauKhiDoi) {
         Api.chayNen(cha, () -> {
             JsonObject ct = Api.obj(Api.get("/api/su-kien/" + suKienId));
-            ct.add("cuaToi", Api.get("/api/dang-ky/trang-thai?suKienId=" + suKienId + "&tenDangNhap=" + Api.e(tenDangNhap)));
+            ct.add("cuaToi", Api.get("/api/dang-ky/trang-thai?suKienId=" + suKienId));
             return ct;
         }, ct -> dungHopThoai(cha, ct, tenDangNhap, sauKhiDoi));
     }
@@ -40,7 +41,7 @@ final class ChiTietSuKien {
         d.truong("Địa điểm", HopThoai.oChiXem(Api.s(sk, "diaDiem")), true);
 
         // Số chỗ: "12 / 40 chỗ" + thanh tiến độ
-        long da = Api.n(ct, "soDaDangKy"), toiDa = Api.n(sk, "soLuongToiDa");
+        long da = Api.n(sk, "soDaDangKy"), toiDa = Api.n(sk, "soLuongToiDa");
         JPanel cho = new JPanel(new BorderLayout(10, 0));
         cho.setOpaque(false);
         cho.add(UI.nhan(da + " / " + (toiDa > 0 ? toiDa : "∞") + " chỗ", Theme.BODY_BOLD, Theme.TEXT), BorderLayout.WEST);
@@ -86,7 +87,6 @@ final class ChiTietSuKien {
         }
         JsonObject body = new JsonObject();
         body.addProperty("suKienId", suKienId);
-        body.addProperty("tenDangNhap", tenDangNhap);
         Api.chayNen(cha, () -> Api.post("/api/dang-ky/dang-ky", body), kq -> {
             HopThoai.thanhCong(cha, "Đăng ký thành công!");
             xong.run();
@@ -99,7 +99,7 @@ final class ChiTietSuKien {
                 "Hủy đăng ký", UI.Kieu.NGUY_HIEM)) {
             return;
         }
-        Api.chayNen(cha, () -> Api.put("/api/dang-ky/huy/" + dangKyId + "?tenDangNhap=" + Api.e(tenDangNhap), null), kq -> {
+        Api.chayNen(cha, () -> Api.put("/api/dang-ky/huy/" + dangKyId, null), kq -> {
             HopThoai.thanhCong(cha, "Đã hủy đăng ký");
             xong.run();
         });

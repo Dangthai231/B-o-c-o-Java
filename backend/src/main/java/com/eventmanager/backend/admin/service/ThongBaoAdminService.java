@@ -155,11 +155,6 @@ public class ThongBaoAdminService {
         return sangMap(layTheoId(id));
     }
 
-    @Transactional
-    public Map<String, Object> taoMoi(Map<String, Object> body, String nguoiTao) {
-        return taoMoi(body, nguoiTao, false);
-    }
-
     /** guiNgay = true: Cán bộ gửi thẳng -> "Đã đăng" luôn, sinh viên thấy ngay (Admin vẫn gỡ được). */
     @Transactional
     public Map<String, Object> taoMoi(Map<String, Object> body, String nguoiTao, boolean guiNgay) {
@@ -246,9 +241,7 @@ public class ThongBaoAdminService {
     }
 
     private String sinhMa() {
-        int so = (int) repo.count() + 1;
-        while (repo.existsByMaThongBao(String.format("TB%03d", so))) so++;
-        return String.format("TB%03d", so);
+        return DuLieu.maTiepTheo("TB", (int) repo.count() + 1, repo::existsByMaThongBao);
     }
 
     private Map<String, Object> sangMap(ThongBao tb) {

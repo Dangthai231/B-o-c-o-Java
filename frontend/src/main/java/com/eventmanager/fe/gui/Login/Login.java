@@ -280,9 +280,6 @@ public class Login {
         return mainPanel;
     }
 
-    private void $$$setupUI$$$() {
-    }
-
     public static void main(String[] args) {
         // Mở màn hình đăng nhập (kể cả sau khi Đăng xuất) thì bỏ token cũ
         com.eventmanager.fe.api.ApiClient.setToken(null);

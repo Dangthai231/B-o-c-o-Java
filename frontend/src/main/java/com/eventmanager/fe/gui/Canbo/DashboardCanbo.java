@@ -319,11 +319,6 @@ public class DashboardCanbo {
         return mainPanel;
     }
 
-    public static void main(String[] args) {
-        // Mở màn hình Login chuẩn
-        Login.main(args);
-    }
-
     /** Một mục trên menu bên trái: bo góc 10px, đổi màu khi hover/chọn */
     private static class MucMenu extends UI.RoundPanel {
         private final JLabel lbl;

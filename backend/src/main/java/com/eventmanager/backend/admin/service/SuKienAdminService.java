@@ -26,9 +26,6 @@ import java.util.*;
 @Service
 public class SuKienAdminService {
 
-    private static final String DA_HUY_DANG_KY = "Đã hủy";
-    private static final String DA_THAM_GIA = "Đã tham gia";
-    private static final String VANG_MAT = "Vắng mặt";
 
     private final SuKienRepository suKienRepo;
     private final DangKySuKienRepository dangKyRepo;
@@ -70,7 +67,10 @@ public class SuKienAdminService {
     }
 
     public Map<String, Object> chiTiet(Long id) {
-        SuKien sk = layTheoId(id);
+        return chiTiet(layTheoId(id));
+    }
+
+    private Map<String, Object> chiTiet(SuKien sk) {
         Map<String, Object> m = sangMap(sk);
         m.put("moTa", DuLieu.khongNull(sk.getMoTa()));
         m.put("lyDoTuChoi", DuLieu.khongNull(sk.getLyDoTuChoi()));
@@ -139,7 +139,7 @@ public class SuKienAdminService {
         suKienRepo.findAll().stream()
                 .filter(sk -> tenDangNhap.equals(sk.getNguoiTao()))
                 .sorted(Comparator.comparing(SuKien::getId).reversed())
-                .forEach(sk -> kq.add(chiTiet(sk.getId())));
+                .forEach(sk -> kq.add(chiTiet(sk))); // dùng luôn bản ghi đã đọc, không truy vấn lại
         return kq;
     }
 
@@ -195,10 +195,10 @@ public class SuKienAdminService {
     public Map<String, Object> theoDoi(Long id) {
         SuKien sk = layTheoId(id);
         List<DangKySuKien> dsDangKy = dangKyRepo.findBySuKienId(id);
-        long dangKy = dsDangKy.stream().filter(d -> !DA_HUY_DANG_KY.equals(d.getTrangThai())).count();
-        long thamGia = dsDangKy.stream().filter(d -> DA_THAM_GIA.equals(d.getTrangThai())).count();
-        long vang = dsDangKy.stream().filter(d -> VANG_MAT.equals(d.getTrangThai())).count();
-        long huy = dsDangKy.stream().filter(d -> DA_HUY_DANG_KY.equals(d.getTrangThai())).count();
+        long dangKy = dsDangKy.stream().filter(d -> !HangSo.DK_DA_HUY.equals(d.getTrangThai())).count();
+        long thamGia = dsDangKy.stream().filter(d -> HangSo.DK_DA_THAM_GIA.equals(d.getTrangThai())).count();
+        long vang = dsDangKy.stream().filter(d -> HangSo.DK_VANG_MAT.equals(d.getTrangThai())).count();
+        long huy = dsDangKy.stream().filter(d -> HangSo.DK_DA_HUY.equals(d.getTrangThai())).count();
 
         Map<String, Object> kq = chiTiet(id);
         kq.put("soDangKy", dangKy);
@@ -283,7 +283,7 @@ public class SuKienAdminService {
     }
 
     private long soDangKy(Long suKienId) {
-        return dangKyRepo.countBySuKienIdAndTrangThaiNot(suKienId, DA_HUY_DANG_KY);
+        return dangKyRepo.countBySuKienIdAndTrangThaiNot(suKienId, HangSo.DK_DA_HUY);
     }
 
     /** Kiểm tra dữ liệu nhập (bước "Kiểm tra dữ liệu" trong biểu đồ) rồi gán vào entity. */
@@ -317,9 +317,7 @@ public class SuKienAdminService {
     private String sinhMaSuKien() {
         Set<String> daCo = new HashSet<>();
         suKienRepo.findAll().forEach(s -> daCo.add(s.getMaSuKien()));
-        int so = 1;
-        while (daCo.contains(String.format("SK%03d", so))) so++;
-        return String.format("SK%03d", so);
+        return DuLieu.maTiepTheo("SK", 1, daCo::contains);
     }
 
     private String moTaThoiGian(SuKien sk) {

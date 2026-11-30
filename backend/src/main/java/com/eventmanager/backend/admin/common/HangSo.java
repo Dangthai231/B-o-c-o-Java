@@ -52,6 +52,20 @@ public final class HangSo {
     public static final List<String> DS_TRANG_THAI_SU_KIEN =
             List.of(SK_SAP_DIEN_RA, SK_DANG_DIEN_RA, SK_DA_KET_THUC, SK_DA_HUY);
 
+    // ---------- Trạng thái đăng ký tham gia sự kiện ----------
+    public static final String DK_DA_DANG_KY = "Đã đăng ký";
+    public static final String DK_DA_HUY = "Đã hủy";
+    public static final String DK_DA_THAM_GIA = "Đã tham gia";
+    public static final String DK_VANG_MAT = "Vắng mặt";
+
+    // ---------- Trạng thái công việc ----------
+    public static final String CV_CHUA_BAT_DAU = "Chưa bắt đầu";
+    public static final String CV_DANG_THUC_HIEN = "Đang thực hiện";
+    public static final String CV_HOAN_THANH = "Hoàn thành";
+    public static final String CV_TAM_HOAN = "Tạm hoãn";
+    public static final List<String> DS_TRANG_THAI_CONG_VIEC =
+            List.of(CV_CHUA_BAT_DAU, CV_DANG_THUC_HIEN, CV_HOAN_THANH, CV_TAM_HOAN);
+
     // ---------- Biểu thức kiểm tra định dạng ----------
     public static final String REGEX_EMAIL = "^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$";
     public static final String REGEX_SDT = "^0\\d{9}$";

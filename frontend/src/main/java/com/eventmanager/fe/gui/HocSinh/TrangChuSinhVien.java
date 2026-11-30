@@ -1,5 +1,6 @@
 package com.eventmanager.fe.gui.HocSinh;
 
+import com.eventmanager.fe.api.Api;
 import com.eventmanager.fe.gui.Admin.common.*;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -73,11 +74,10 @@ public class TrangChuSinhVien extends TrangSinhVien {
 
     @Override
     public void taiLai() {
-        String ten = Api.e(dieuHuong.tenDangNhap());
         Api.chayNen(this, () -> {
             JsonObject kq = new JsonObject();
             kq.add("suKien", Api.get("/api/su-kien/danh-sach"));
-            kq.add("dangKy", Api.get("/api/dang-ky/cua-toi?tenDangNhap=" + ten));
+            kq.add("dangKy", Api.get("/api/dang-ky/cua-toi"));
             return kq;
         }, this::hienThi);
     }

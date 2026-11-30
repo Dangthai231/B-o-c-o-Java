@@ -1,5 +1,6 @@
 package com.eventmanager.fe.gui.HocSinh;
 
+import com.eventmanager.fe.api.Api;
 import com.eventmanager.fe.gui.Admin.common.*;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -128,12 +129,11 @@ public class TraCuuSuKien extends TrangSinhVien {
         StringBuilder url = new StringBuilder("/api/su-kien/danh-sach?tuKhoa=").append(Api.e(oTim.getText().trim()));
         if (tu != null) url.append("&tuNgay=").append(HocSinhUI.isoNgay(tu));
         if (den != null) url.append("&denNgay=").append(HocSinhUI.isoNgay(den));
-        String ten = Api.e(dieuHuong.tenDangNhap());
 
         Api.chayNen(this, () -> {
             JsonObject kq = new JsonObject();
             kq.add("suKien", Api.get(url.toString()));
-            kq.add("dangKy", Api.get("/api/dang-ky/cua-toi?tenDangNhap=" + ten));
+            kq.add("dangKy", Api.get("/api/dang-ky/cua-toi"));
             return kq;
         }, kq -> {
             tatCa.clear();
