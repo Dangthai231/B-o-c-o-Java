@@ -21,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
  * 2. Sự kiện có trang_thai_duyet = NULL / rỗng (chưa xác định được đã duyệt hợp lệ) -> "Chờ duyệt",
  *    Admin duyệt lại mới được công bố cho sinh viên.
  * 3. Thông báo cũ của Cán bộ ở trạng thái "Đã gửi" hoặc NULL -> "Chờ duyệt".
+ * 4. Trạng thái tài khoản ghi kiểu cũ ("Hoạt động", "Bị khóa", NULL) -> HOAT_DONG / BI_KHOA
+ *    để thống kê và bộ lọc trạng thái bên Admin đếm đúng.
  */
 @Component
 public class DongBoDuLieuCu {
@@ -48,6 +50,14 @@ public class DongBoDuLieuCu {
                 t.setMatKhau(encoder.encode(t.getMatKhau()));
                 taiKhoanRepo.save(t);
                 mk++;
+            }
+            String tt = t.getTrangThai();
+            if (tt == null || tt.isBlank() || "Hoạt động".equalsIgnoreCase(tt.trim())) {
+                t.setTrangThai(HangSo.TK_HOAT_DONG);
+                taiKhoanRepo.save(t);
+            } else if ("Bị khóa".equalsIgnoreCase(tt.trim())) {
+                t.setTrangThai(HangSo.TK_BI_KHOA);
+                taiKhoanRepo.save(t);
             }
         }
         for (SuKien s : suKienRepo.findAll()) {

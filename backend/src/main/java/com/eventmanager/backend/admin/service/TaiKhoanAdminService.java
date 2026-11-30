@@ -15,6 +15,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import com.eventmanager.backend.repository.PhanCongRepository;
 import com.eventmanager.backend.security.DongBoDuLieuCu;
+import com.eventmanager.backend.security.PhamVi;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -104,6 +107,7 @@ public class TaiKhoanAdminService {
         if (!HangSo.DS_VAI_TRO.contains(vaiTro)) {
             throw new LoiNghiepVu("Vai trò không hợp lệ");
         }
+        chanLeoThang(null, vaiTro);
         kiemTraThongTinCaNhan(body, null);
 
         // Bước 7: kiểm tra tên đăng nhập / email đã tồn tại
@@ -130,6 +134,7 @@ public class TaiKhoanAdminService {
     @Transactional
     public Map<String, Object> capNhat(Long id, Map<String, Object> body) {
         TaiKhoan tk = layTheoId(id);
+        chanLeoThang(tk, null);
         kiemTraThongTinCaNhan(body, tk.getId());
         ganThongTinCaNhan(tk, body);
         taiKhoanRepo.save(tk);
@@ -142,6 +147,7 @@ public class TaiKhoanAdminService {
     @Transactional
     public Map<String, Object> doiTrangThai(Long id, String trangThaiMoi) {
         TaiKhoan tk = layTheoId(id);
+        chanLeoThang(tk, null);
         if (!HangSo.TK_HOAT_DONG.equals(trangThaiMoi) && !HangSo.TK_BI_KHOA.equals(trangThaiMoi)) {
             throw new LoiNghiepVu("Trạng thái không hợp lệ");
         }
@@ -161,6 +167,7 @@ public class TaiKhoanAdminService {
             throw new LoiNghiepVu("Mật khẩu mới phải có ít nhất 6 ký tự");
         }
         TaiKhoan tk = layTheoId(id);
+        chanLeoThang(tk, null);
         tk.setMatKhau(passwordEncoder.encode(matKhauMoi.trim()));
         taiKhoanRepo.save(tk);
     }
@@ -186,6 +193,7 @@ public class TaiKhoanAdminService {
     @Transactional
     public void xoa(Long id) {
         TaiKhoan tk = layTheoId(id);
+        chanLeoThang(tk, null);
         if (HangSo.ADMIN.equals(tk.getVaiTro())) {
             throw new LoiNghiepVu("Không thể xóa tài khoản Quản trị viên");
         }
@@ -195,6 +203,29 @@ public class TaiKhoanAdminService {
         taiKhoanQuyenRepo.deleteByTaiKhoanId(tk.getId());
         phanCongRepo.deleteByTenDangNhap(tk.getTenDangNhap()); // thu hồi phân công của cán bộ bị xóa
         taiKhoanRepo.delete(tk);
+    }
+
+    // ==================== CHẶN LEO THANG QUYỀN ====================
+
+    /**
+     * Tài khoản KHÔNG phải Admin nhưng được cấp riêng quyền QL_TAI_KHOAN / PHAN_QUYEN
+     * chỉ được quản lý tài khoản thường, không được:
+     *  - tạo tài khoản Admin hoặc đổi vai trò ai đó thành Admin (vaiTroMoi = ADMIN);
+     *  - sửa / khóa / đặt lại mật khẩu / xóa / phân quyền tài khoản Admin;
+     *  - tự thay đổi tài khoản hoặc quyền của chính mình qua màn hình quản trị.
+     * Admin thật thì không bị giới hạn bởi hàm này.
+     */
+    public void chanLeoThang(TaiKhoan dich, String vaiTroMoi) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || PhamVi.laAdmin(auth)) {
+            return; // Admin, hoặc code nội bộ (seeder) không qua HTTP
+        }
+        if (HangSo.ADMIN.equals(vaiTroMoi) || (dich != null && HangSo.ADMIN.equals(dich.getVaiTro()))) {
+            throw new LoiNghiepVu(403, "Chỉ Quản trị viên mới được thao tác với tài khoản / vai trò Quản trị viên");
+        }
+        if (dich != null && dich.getTenDangNhap().equals(auth.getName())) {
+            throw new LoiNghiepVu(403, "Không được tự thay đổi tài khoản hoặc quyền của chính mình");
+        }
     }
 
     // ==================== HÀM PHỤ ====================

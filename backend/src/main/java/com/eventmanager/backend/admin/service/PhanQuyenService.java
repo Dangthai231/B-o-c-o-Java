@@ -68,6 +68,7 @@ public class PhanQuyenService {
     @Transactional
     public Map<String, Object> capQuyen(Long taiKhoanId, List<String> dsMaQuyen) {
         TaiKhoan tk = taiKhoanService.layTheoId(taiKhoanId);
+        taiKhoanService.chanLeoThang(tk, null);
         Set<String> hopLe = new HashSet<>();
         quyenRepo.findAll().forEach(q -> hopLe.add(q.getMaQuyen()));
         Set<String> theoVaiTro = quyenTheoVaiTro(tk.getVaiTro());
@@ -103,6 +104,7 @@ public class PhanQuyenService {
             throw new LoiNghiepVu("Vai trò không hợp lệ");
         }
         TaiKhoan tk = taiKhoanService.layTheoId(taiKhoanId);
+        taiKhoanService.chanLeoThang(tk, vaiTroMoi);
         if (vaiTroMoi.equals(tk.getVaiTro())) {
             throw new LoiNghiepVu("Tài khoản đang có vai trò này rồi");
         }

@@ -459,6 +459,50 @@ class LuongLienPhanHeTest {
                 String.class, id), "Dòng mới ghi cả cột cũ");
     }
 
+    // ---------------- 12f. Được cấp quyền quản lý tài khoản nhưng không leo thang thành Admin ----------------
+
+    @Test @Order(18)
+    void t12f_khongLeoThangThanhAdmin() throws Exception {
+        long cb2Id = taiKhoanRepo.findByTenDangNhap("canbo02").orElseThrow().getId();
+        long adminId = taiKhoanRepo.findByTenDangNhap("admin").orElseThrow().getId();
+        assertEquals(200, put("/api/admin/phan-quyen/tai-khoan/" + cb2Id + "/quyen", admin,
+                "{\"dsMaQuyen\":[\"QL_TAI_KHOAN\",\"PHAN_QUYEN\"]}").status());
+        String c = dangNhap("canbo02", "canbo123");
+
+        assertEquals(403, post("/api/admin/tai-khoan", c, "{\"tenDangNhap\":\"admin_gia\",\"matKhau\":\"123456\","
+                + "\"vaiTro\":\"ADMIN\",\"hoTen\":\"Gia\",\"email\":\"gia@epu.edu.vn\"}").status(), "Không tạo được Admin");
+        assertEquals(403, put("/api/admin/tai-khoan/" + adminId + "/dat-lai-mat-khau", c,
+                "{\"matKhauMoi\":\"hack123\"}").status(), "Không đặt lại mật khẩu Admin");
+        assertEquals(401, post("/api/auth/login", null, "{\"tenDangNhap\":\"admin\",\"matKhau\":\"hack123\"}").status());
+        assertEquals(403, put("/api/admin/phan-quyen/tai-khoan/" + cb2Id + "/vai-tro", c,
+                "{\"vaiTro\":\"ADMIN\"}").status(), "Không tự đổi thành Admin");
+        assertEquals(403, put("/api/admin/phan-quyen/tai-khoan/" + cb2Id + "/quyen", c,
+                "{\"dsMaQuyen\":[\"QL_SU_KIEN\"]}").status(), "Không tự cấp quyền cho mình");
+        assertEquals("CAN_BO", taiKhoanRepo.findByTenDangNhap("canbo02").orElseThrow().getVaiTro());
+
+        // Quyền ủy thác vẫn dùng được cho tài khoản thường
+        assertEquals(200, post("/api/admin/tai-khoan", c, "{\"tenDangNhap\":\"sv_uythac\",\"matKhau\":\"123456\","
+                + "\"vaiTro\":\"HOC_SINH\",\"hoTen\":\"SV Uy Thac\",\"email\":\"svuythac@epu.edu.vn\"}").status());
+
+        // Thu hồi quyền để không ảnh hưởng test khác
+        assertEquals(200, put("/api/admin/phan-quyen/tai-khoan/" + cb2Id + "/quyen", admin, "{\"dsMaQuyen\":[]}").status());
+    }
+
+    // ---------------- 12g. Trạng thái tài khoản kiểu cũ được chuẩn hóa ----------------
+
+    @Test @Order(19)
+    void t12g_trangThaiTaiKhoanCu() throws Exception {
+        TaiKhoan tk = taiKhoanRepo.findByTenDangNhap("hocsinh02").orElseThrow();
+        tk.setTrangThai("Hoạt động");
+        taiKhoanRepo.save(tk);
+        dongBoDuLieuCu.chuanHoa();
+        assertEquals("HOAT_DONG", taiKhoanRepo.findByTenDangNhap("hocsinh02").orElseThrow().getTrangThai());
+        Map<String, Object> tkStat = get("/api/admin/tai-khoan/thong-ke", admin).map();
+        assertEquals(((Number) tkStat.get("tongTaiKhoan")).longValue(),
+                ((Number) tkStat.get("dangHoatDong")).longValue() + ((Number) tkStat.get("biKhoa")).longValue(),
+                "Hoạt động + Bị khóa = Tổng");
+    }
+
     // ---------------- 13. Hồi quy: các màn hình chính trả dữ liệu ----------------
 
     @Test @Order(13)
