@@ -1,4 +1,4 @@
-package Canbo;
+package com.eventmanager.fe.gui.Canbo;
 
 import com.eventmanager.fe.gui.Admin.common.*;
 import com.google.gson.JsonArray;

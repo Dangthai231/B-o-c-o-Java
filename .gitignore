@@ -15,3 +15,6 @@ replay_pid*
 __pycache__/
 
 *.bak
+
+# Ket qua bien dich IntelliJ
+out/
