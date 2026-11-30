@@ -196,6 +196,7 @@ public class SuKienSeeder implements CommandLineRunner {
             sk.setSoLuongToiDa(soLuong);
             sk.setDonViToChuc("Liên Chi đoàn CNTT");
             sk.setTrangThai(trangThai);
+            sk.setTrangThaiDuyet(HangSo.DA_DUYET); // dữ liệu mẫu do hệ thống tạo: coi là đã duyệt
             soSuKienMoi++;
             return suKienRepo.save(sk);
         });

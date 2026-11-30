@@ -18,7 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Chuẩn hóa dữ liệu cũ khi khởi động (không xóa dòng nào, chạy lại nhiều lần không sao):
  * 1. Mật khẩu còn dạng chữ thường -> BCrypt (đăng nhập vẫn bằng mật khẩu cũ).
- * 2. Sự kiện cũ có trang_thai_duyet = NULL (trước đây được coi là đã duyệt) -> "Đã duyệt".
+ * 2. Sự kiện có trang_thai_duyet = NULL / rỗng (chưa xác định được đã duyệt hợp lệ) -> "Chờ duyệt",
+ *    Admin duyệt lại mới được công bố cho sinh viên.
  * 3. Thông báo cũ của Cán bộ ở trạng thái "Đã gửi" hoặc NULL -> "Chờ duyệt".
  */
 @Component
@@ -51,7 +52,7 @@ public class DongBoDuLieuCu {
         }
         for (SuKien s : suKienRepo.findAll()) {
             if (s.getTrangThaiDuyet() == null || s.getTrangThaiDuyet().isBlank()) {
-                s.setTrangThaiDuyet(HangSo.DA_DUYET);
+                s.setTrangThaiDuyet(HangSo.CHO_DUYET);
                 suKienRepo.save(s);
                 sk++;
             }

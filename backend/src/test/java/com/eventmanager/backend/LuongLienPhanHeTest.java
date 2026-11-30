@@ -43,6 +43,7 @@ class LuongLienPhanHeTest {
     @Autowired TaiKhoanRepository taiKhoanRepo;
     @Autowired SuKienRepository suKienRepo;
     @Autowired DangKySuKienRepository dangKyRepo;
+    @Autowired com.eventmanager.backend.security.DongBoDuLieuCu dongBoDuLieuCu;
 
     static String admin, cb1, cb2, cb3, cb4, sv1, sv5;
     static long keHoachId;
@@ -402,6 +403,60 @@ class LuongLienPhanHeTest {
         assertEquals("Chờ duyệt", get("/api/yeu-cau-thay-doi/cua-toi", sv1).map().get("trangThai"));
         assertEquals(200, put("/api/admin/yeu-cau/" + ycId + "/chap-nhan", admin, "{}").status());
         assertEquals("Nguyen Van Moi", get("/api/sinh-vien/thong-tin", sv1).map().get("hoTen"), "Admin duyệt -> hồ sơ đổi");
+    }
+
+    // ---------------- 12d. Sự kiện cũ có trạng thái duyệt NULL -> Chờ duyệt, Admin duyệt mới công bố ----------------
+
+    @Test @Order(16)
+    void t12d_suKienNull_thanhChoDuyet() throws Exception {
+        com.eventmanager.backend.entity.SuKien sk = new com.eventmanager.backend.entity.SuKien();
+        sk.setMaSuKien("SK-NULL-01");
+        sk.setTenSuKien("Su kien du lieu cu");
+        sk.setDiaDiem("Hoi truong");
+        sk.setThoiGianBatDau(LocalDateTime.now().plusDays(9));
+        sk.setThoiGianKetThuc(LocalDateTime.now().plusDays(9).plusHours(2));
+        sk.setSoLuongToiDa(10);
+        sk.setTrangThai("Sắp diễn ra");
+        long id = suKienRepo.save(sk).getId(); // trang_thai_duyet = NULL
+        assertEquals(404, get("/api/su-kien/" + id, sv1).status(), "NULL không được công bố");
+
+        dongBoDuLieuCu.chuanHoa();
+        assertEquals("Chờ duyệt", suKienRepo.findById(id).orElseThrow().getTrangThaiDuyet(), "NULL -> Chờ duyệt");
+        assertEquals(404, get("/api/su-kien/" + id, sv1).status(), "Chờ duyệt vẫn bị ẩn");
+
+        assertEquals(200, put("/api/admin/su-kien/" + id + "/duyet", admin, "{}").status());
+        assertEquals(200, get("/api/su-kien/" + id, sv1).status(), "Admin duyệt -> sinh viên thấy");
+    }
+
+    // ---------------- 12e. Phân công cũ chỉ có cột ten_dang_nhap_can_bo vẫn dùng được ----------------
+
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test @Order(17)
+    void t12e_phanCongCotCu() throws Exception {
+        com.eventmanager.backend.entity.SuKien sk = new com.eventmanager.backend.entity.SuKien();
+        sk.setMaSuKien("SK-PC-CU");
+        sk.setTenSuKien("Su kien phan cong cu");
+        sk.setDiaDiem("Hoi truong");
+        sk.setThoiGianBatDau(LocalDateTime.now().plusDays(8));
+        sk.setThoiGianKetThuc(LocalDateTime.now().plusDays(8).plusHours(2));
+        sk.setSoLuongToiDa(10);
+        sk.setTrangThai("Sắp diễn ra");
+        sk.setTrangThaiDuyet("Đã duyệt");
+        long id = suKienRepo.save(sk).getId();
+        // Dòng cũ: cột mới rỗng, tên cán bộ chỉ nằm ở cột cũ
+        jdbc.update("INSERT INTO phan_cong (su_kien_id, ten_dang_nhap, ten_dang_nhap_can_bo, vai_tro_phu_trach, ngay_phan_cong)"
+                + " VALUES (?, '', 'canbo03', 'Hau can', NOW())", id);
+
+        assertTrue(rows(get("/api/can-bo/su-kien", cb3)).stream().anyMatch(r -> id(r.get("id")) == id), "Cán bộ thấy sự kiện từ dòng cũ");
+        assertEquals("canbo03", rows(get("/api/admin/su-kien/" + id + "/phan-cong", admin)).get(0).get("tenDangNhap"), "Admin thấy tên cán bộ");
+        assertEquals(400, post("/api/admin/su-kien/" + id + "/phan-cong", admin,
+                "{\"tenDangNhap\":\"canbo03\",\"vaiTroPhuTrach\":\"Lap\"}").status(), "Không phân công trùng với dòng cũ");
+
+        assertEquals(200, post("/api/admin/su-kien/" + id + "/phan-cong", admin,
+                "{\"tenDangNhap\":\"canbo01\",\"vaiTroPhuTrach\":\"Truyen thong\"}").status(), "Phân công mới thành công");
+        assertEquals("canbo01", jdbc.queryForObject("SELECT ten_dang_nhap_can_bo FROM phan_cong WHERE su_kien_id = ? AND ten_dang_nhap = 'canbo01'",
+                String.class, id), "Dòng mới ghi cả cột cũ");
     }
 
     // ---------------- 13. Hồi quy: các màn hình chính trả dữ liệu ----------------
