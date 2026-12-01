@@ -34,10 +34,13 @@ public class PhanQuyenService {
     private final TaiKhoanQuyenRepository taiKhoanQuyenRepo;
     private final TaiKhoanRepository taiKhoanRepo;
     private final TaiKhoanAdminService taiKhoanService;
+    private final com.eventmanager.backend.repository.PhanCongRepository phanCongRepo;
 
     public PhanQuyenService(QuyenRepository quyenRepo, VaiTroQuyenRepository vaiTroQuyenRepo,
                             TaiKhoanQuyenRepository taiKhoanQuyenRepo, TaiKhoanRepository taiKhoanRepo,
-                            TaiKhoanAdminService taiKhoanService) {
+                            TaiKhoanAdminService taiKhoanService,
+                            com.eventmanager.backend.repository.PhanCongRepository phanCongRepo) {
+        this.phanCongRepo = phanCongRepo;
         this.quyenRepo = quyenRepo;
         this.vaiTroQuyenRepo = vaiTroQuyenRepo;
         this.taiKhoanQuyenRepo = taiKhoanQuyenRepo;
@@ -110,6 +113,12 @@ public class PhanQuyenService {
         }
         if (HangSo.ADMIN.equals(tk.getVaiTro()) && taiKhoanRepo.countByVaiTro(HangSo.ADMIN) <= 1) {
             throw new LoiNghiepVu("Hệ thống phải còn ít nhất 1 Quản trị viên");
+        }
+        // Đổi vai trò thì quyền cấp riêng của vai trò cũ không còn phù hợp -> thu hồi;
+        // thôi làm Cán bộ thì thu hồi luôn phân công sự kiện (giống khi xóa tài khoản cán bộ).
+        taiKhoanQuyenRepo.deleteByTaiKhoanId(tk.getId());
+        if (HangSo.CAN_BO.equals(tk.getVaiTro())) {
+            phanCongRepo.deleteByTenDangNhap(tk.getTenDangNhap());
         }
         tk.setVaiTro(vaiTroMoi);
         taiKhoanRepo.save(tk);

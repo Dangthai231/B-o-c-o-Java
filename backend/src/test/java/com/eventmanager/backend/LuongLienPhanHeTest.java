@@ -275,7 +275,18 @@ class LuongLienPhanHeTest {
         // Đăng ký lại rồi cán bộ điểm danh -> sinh viên thấy kết quả
         assertEquals(200, post("/api/dang-ky/dang-ky", sv5, "{\"suKienId\":" + keHoachId + "}").status());
         assertEquals(403, put("/api/dang-ky/diem-danh/" + dkId, cb4, "{\"trangThai\":\"Đã tham gia\"}").status(), "Ngoài phạm vi");
+        assertEquals(400, put("/api/dang-ky/diem-danh/" + dkId, cb3, "{\"trangThai\":\"Đã tham gia\"}").status(),
+                "Sự kiện chưa bắt đầu thì chưa điểm danh");
+        // Cho sự kiện bắt đầu (đang diễn ra) để điểm danh, xong trả lại thời gian cũ cho các test sau
+        com.eventmanager.backend.entity.SuKien skDd = suKienRepo.findById(keHoachId).orElseThrow();
+        LocalDateTime bdCu = skDd.getThoiGianBatDau(), ktCu = skDd.getThoiGianKetThuc();
+        skDd.setThoiGianBatDau(LocalDateTime.now().minusHours(1));
+        skDd.setThoiGianKetThuc(LocalDateTime.now().plusHours(2));
+        suKienRepo.save(skDd);
         assertEquals(200, put("/api/dang-ky/diem-danh/" + dkId, cb3, "{\"trangThai\":\"Đã tham gia\"}").status());
+        skDd.setThoiGianBatDau(bdCu);
+        skDd.setThoiGianKetThuc(ktCu);
+        suKienRepo.save(skDd);
         assertTrue(rows(get("/api/dang-ky/cua-toi?tenDangNhap=hocsinh01", sv5)).stream()
                 .anyMatch(r -> id(r.get("id")) == dkId && "Đã tham gia".equals(r.get("trangThai"))), "Sinh viên nhận kết quả điểm danh");
         // (Chức năng đánh giá sự kiện đã được nhóm bỏ ở commit 95a92e4)
@@ -500,6 +511,27 @@ class LuongLienPhanHeTest {
         assertEquals(((Number) tkStat.get("tongTaiKhoan")).longValue(),
                 ((Number) tkStat.get("dangHoatDong")).longValue() + ((Number) tkStat.get("biKhoa")).longValue(),
                 "Hoạt động + Bị khóa = Tổng");
+    }
+
+    // ---------------- 12h. Đổi vai trò: thu hồi quyền cấp riêng và phân công cũ ----------------
+
+    @Test @Order(20)
+    void t12h_doiVaiTro_thuHoiQuyenVaPhanCong() throws Exception {
+        long tkId = id(post("/api/admin/tai-khoan", admin, "{\"tenDangNhap\":\"cb_doivt\",\"matKhau\":\"123456\","
+                + "\"vaiTro\":\"CAN_BO\",\"hoTen\":\"CB Doi Vai Tro\",\"email\":\"cbdoivt@epu.edu.vn\"}").map().get("id"));
+        long sk = id(post("/api/admin/su-kien", admin, suKienJson("Su kien doi vai tro", 12, 30)).map().get("id"));
+        assertEquals(200, post("/api/admin/su-kien/" + sk + "/phan-cong", admin,
+                "{\"tenDangNhap\":\"cb_doivt\",\"vaiTroPhuTrach\":\"Hau can\"}").status());
+        assertEquals(200, put("/api/admin/phan-quyen/tai-khoan/" + tkId + "/quyen", admin,
+                "{\"dsMaQuyen\":[\"QL_SU_KIEN\"]}").status());
+        assertEquals(200, get("/api/admin/su-kien", dangNhap("cb_doivt", "123456")).status(), "Có quyền riêng QL_SU_KIEN");
+
+        assertEquals(200, put("/api/admin/phan-quyen/tai-khoan/" + tkId + "/vai-tro", admin, "{\"vaiTro\":\"HOC_SINH\"}").status());
+        String moi = dangNhap("cb_doivt", "123456");
+        assertEquals(403, get("/api/admin/su-kien", moi).status(), "Quyền riêng cũ bị thu hồi");
+        assertFalse(rows(get("/api/admin/su-kien/" + sk + "/phan-cong", admin)).stream()
+                .anyMatch(r -> "cb_doivt".equals(r.get("tenDangNhap"))), "Phân công cũ bị thu hồi");
+        assertEquals(200, get("/api/sinh-vien/thong-tin", moi).status(), "Dùng được chức năng sinh viên");
     }
 
     // ---------------- 13. Hồi quy: các màn hình chính trả dữ liệu ----------------
