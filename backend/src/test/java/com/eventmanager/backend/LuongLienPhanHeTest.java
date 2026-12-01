@@ -558,6 +558,66 @@ class LuongLienPhanHeTest {
         assertEquals(200, put("/api/admin/phan-quyen/tai-khoan/" + cb1Id + "/quyen", admin, "{\"dsMaQuyen\":[]}").status());
     }
 
+    // ---------------- 12j. Cấp / thu hồi quyền đồng bộ: dùng được đúng phần được cấp, không vượt quyền ----------------
+
+    @Test @Order(22)
+    void t12j_capThuHoiQuyenDongBo() throws Exception {
+        long cb4Id = taiKhoanRepo.findByTenDangNhap("canbo04").orElseThrow().getId();
+        long cb2Id = taiKhoanRepo.findByTenDangNhap("canbo02").orElseThrow().getId();
+        long sv2Id = taiKhoanRepo.findByTenDangNhap("hocsinh02").orElseThrow().getId();
+        String q = "/api/admin/phan-quyen/tai-khoan/";
+
+        // Chỉ cấp được quyền có màn hình cho vai trò đó
+        assertEquals(400, put(q + sv2Id + "/quyen", admin, "{\"dsMaQuyen\":[\"QL_SU_KIEN\"]}").status(), "Sinh viên không nhận quyền quản trị");
+        assertEquals(400, put(q + cb4Id + "/quyen", admin, "{\"dsMaQuyen\":[\"DANG_KY_SU_KIEN\"]}").status(), "Cán bộ không nhận quyền đăng ký");
+
+        // DUYET_KE_HOACH: xem được, duyệt được, không sửa / tạo / phân công
+        assertEquals(200, put(q + cb4Id + "/quyen", admin, "{\"dsMaQuyen\":[\"DUYET_KE_HOACH\"]}").status());
+        String c4 = dangNhap("canbo04", "canbo123");
+        assertTrue(get("/api/tai-khoan/toi", c4).body().contains("DUYET_KE_HOACH"), "Giao diện nhận được quyền");
+        assertEquals(200, get("/api/admin/su-kien", c4).status(), "Xem danh sách kế hoạch cần duyệt");
+        long kh = id(post("/api/can-bo/ke-hoach?gui=true", cb1, suKienJson("Ke hoach cho cb4 duyet", 32, 10)).map().get("id"));
+        assertEquals(200, get("/api/admin/su-kien/" + kh, c4).status(), "Xem chi tiết kế hoạch");
+        assertEquals(403, put("/api/admin/su-kien/" + kh, c4, suKienJson("Sua trai quyen", 32, 10)).status(), "Không sửa");
+        assertEquals(403, post("/api/admin/su-kien", c4, suKienJson("Tao trai quyen", 33, 10)).status(), "Không tạo");
+        assertEquals(403, post("/api/admin/su-kien/" + kh + "/phan-cong", c4,
+                "{\"tenDangNhap\":\"canbo03\",\"vaiTroPhuTrach\":\"x\"}").status(), "Không phân công");
+        assertEquals(200, put("/api/admin/su-kien/" + kh + "/duyet", c4, "{}").status(), "Duyệt kế hoạch người khác");
+
+        // Thu hồi -> bị chặn ngay (token cũ vẫn dùng nhưng quyền đọc lại từ CSDL)
+        assertEquals(200, put(q + cb4Id + "/quyen", admin, "{\"dsMaQuyen\":[]}").status());
+        assertEquals(403, get("/api/admin/su-kien", c4).status(), "Thu hồi thì bị chặn");
+        assertFalse(get("/api/tai-khoan/toi", c4).body().contains("DUYET_KE_HOACH"));
+
+        // DUYET_THONG_BAO: xem / duyệt / đăng, không soạn hay sửa bằng API của Admin
+        assertEquals(200, put(q + cb4Id + "/quyen", admin, "{\"dsMaQuyen\":[\"DUYET_THONG_BAO\"]}").status());
+        long tb = id(post("/api/can-bo/thong-bao?gui=true", cb1,
+                "{\"tieuDe\":\"TB cho cb4 duyet\",\"noiDung\":\"x\",\"doiTuong\":\"Sinh viên\"}").map().get("id"));
+        assertEquals(200, get("/api/admin/thong-bao", c4).status());
+        assertEquals(403, post("/api/admin/thong-bao", c4, "{\"tieuDe\":\"x\",\"noiDung\":\"x\",\"doiTuong\":\"Sinh viên\"}").status(),
+                "Không soạn thông báo kiểu Admin (bỏ qua duyệt)");
+        assertEquals(403, put("/api/admin/thong-bao/" + tb, c4, "{\"tieuDe\":\"x\",\"noiDung\":\"x\",\"doiTuong\":\"Sinh viên\"}").status());
+        assertEquals(200, put("/api/admin/thong-bao/" + tb + "/duyet", c4, "{}").status());
+        assertEquals(200, put("/api/admin/thong-bao/" + tb + "/dang", c4, "{}").status());
+
+        // PHAN_QUYEN: xem tài khoản để chọn, chỉ cấp / thu hồi quyền mình đang có
+        assertEquals(200, put(q + cb4Id + "/quyen", admin, "{\"dsMaQuyen\":[\"PHAN_QUYEN\"]}").status());
+        assertEquals(200, get("/api/admin/tai-khoan", c4).status(), "Xem danh sách tài khoản");
+        assertEquals(403, post("/api/admin/tai-khoan", c4, "{\"tenDangNhap\":\"x_cb4\",\"matKhau\":\"123456\","
+                + "\"vaiTro\":\"CAN_BO\",\"hoTen\":\"X\",\"email\":\"xcb4@epu.edu.vn\"}").status(), "Không tạo tài khoản");
+        assertEquals(403, put(q + cb2Id + "/quyen", c4, "{\"dsMaQuyen\":[\"QL_TAI_KHOAN\"]}").status(), "Không cấp quyền mình không có");
+        assertEquals(200, put(q + cb2Id + "/quyen", c4, "{\"dsMaQuyen\":[\"PHAN_QUYEN\"]}").status());
+        assertEquals(200, put(q + cb2Id + "/quyen", admin, "{\"dsMaQuyen\":[]}").status());
+
+        // QL_SU_KIEN (không phải Admin): tạo sự kiện phải chờ duyệt, xem được danh sách cán bộ để phân công
+        assertEquals(200, put(q + cb4Id + "/quyen", admin, "{\"dsMaQuyen\":[\"QL_SU_KIEN\"]}").status());
+        Kq tao = post("/api/admin/su-kien", c4, suKienJson("Su kien cb4 tao", 34, 10));
+        assertEquals(200, tao.status(), tao.body());
+        assertEquals("Chờ duyệt", tao.map().get("trangThaiDuyet"), "Không tự công bố");
+        assertEquals(200, get("/api/admin/can-bo", c4).status());
+        assertEquals(200, put(q + cb4Id + "/quyen", admin, "{\"dsMaQuyen\":[]}").status());
+    }
+
     // ---------------- 13. Hồi quy: các màn hình chính trả dữ liệu ----------------
 
     @Test @Order(13)

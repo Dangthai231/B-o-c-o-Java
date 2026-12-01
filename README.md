@@ -88,7 +88,8 @@ Test dùng CSDL H2 trong bộ nhớ, không đụng tới MySQL.
 
 - Danh tính người dùng luôn lấy từ **JWT** (header `Authorization: Bearer <token>`), API không nhận `tenDangNhap` do client gửi lên.
 - Mỗi tài khoản có một vai trò: `ADMIN`, `CAN_BO`, `HOC_SINH`. Mỗi vai trò có bộ quyền mặc định.
-- Admin có thể **cấp thêm quyền riêng** cho từng tài khoản (màn Phân quyền). Quyền cấp thêm có hiệu lực ngay ở backend, ví dụ cấp `QL_TAI_KHOAN` cho cán bộ thì cán bộ đó gọi được API quản lý tài khoản.
+- Admin có thể **cấp thêm quyền riêng** cho tài khoản **Cán bộ** (màn Phân quyền): `QL_TAI_KHOAN`, `PHAN_QUYEN`, `QL_SU_KIEN`, `DUYET_KE_HOACH`, `DUYET_THONG_BAO`. Các quyền khác hiện "không cấp cho vai trò này" và không tích được. Quyền cấp riêng có hiệu lực ở API (backend đọc lại quyền ở mỗi request nên cấp / thu hồi có tác dụng ngay); giao diện mỗi vai trò giữ nguyên các màn hình của vai trò đó.
+- Chống vượt quyền: người không phải Admin không thao tác trên tài khoản Admin, không tự đổi quyền của mình, chỉ cấp / thu hồi quyền chính mình có, không tự duyệt kế hoạch / thông báo của mình; `DUYET_KE_HOACH` chỉ xem và duyệt / từ chối (không sửa, tạo, phân công); sự kiện do người không phải Admin tạo phải chờ duyệt.
 - Ngoài quyền theo URL, backend còn giới hạn phạm vi dữ liệu: cán bộ chỉ thao tác sự kiện được phân công, sinh viên chỉ dữ liệu của mình.
 
 ## Phân hệ Sinh viên

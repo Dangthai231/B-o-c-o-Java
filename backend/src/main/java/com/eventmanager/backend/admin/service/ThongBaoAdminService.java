@@ -197,6 +197,7 @@ public class ThongBaoAdminService {
     public void tuChoi(Long id, String lyDo) {
         if (DuLieu.rong(lyDo)) throw new LoiNghiepVu("Vui lòng nhập lý do từ chối");
         ThongBao tb = layVaKiemTra(id, HangSo.CHO_DUYET, "Chỉ từ chối được thông báo đang chờ duyệt");
+        com.eventmanager.backend.security.PhamVi.chanTuDuyet(tb.getNguoiTao(), "thông báo");
         tb.setTrangThai(HangSo.TU_CHOI);
         tb.setLyDoTuChoi(lyDo.trim());
         repo.save(tb);

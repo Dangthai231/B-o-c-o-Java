@@ -59,11 +59,13 @@ public class PhanQuyenService {
         Set<String> theoVaiTro = quyenTheoVaiTro(tk.getVaiTro());
         Set<String> rieng = quyenRieng(tk.getId());
         rieng.removeAll(theoVaiTro);
+        rieng.retainAll(HangSo.quyenCapRiengDuoc(tk.getVaiTro())); // dữ liệu cũ cấp sai vai trò thì không hiện là đang có
 
         Map<String, Object> kq = new LinkedHashMap<>();
         kq.put("taiKhoan", taiKhoanService.sangMap(tk));
         kq.put("quyenTheoVaiTro", new ArrayList<>(theoVaiTro));
         kq.put("quyenRieng", new ArrayList<>(rieng));
+        kq.put("quyenCapDuoc", HangSo.quyenCapRiengDuoc(tk.getVaiTro())); // giao diện chỉ cho tích các quyền này
         return kq;
     }
 
@@ -76,13 +78,35 @@ public class PhanQuyenService {
         quyenRepo.findAll().forEach(q -> hopLe.add(q.getMaQuyen()));
         Set<String> theoVaiTro = quyenTheoVaiTro(tk.getVaiTro());
 
+        List<String> capDuoc = HangSo.quyenCapRiengDuoc(tk.getVaiTro());
         Set<String> moi = new LinkedHashSet<>();
         for (String ma : dsMaQuyen == null ? List.<String>of() : dsMaQuyen) {
             if (!hopLe.contains(ma)) {
                 throw new LoiNghiepVu("Mã quyền không hợp lệ: " + ma);
             }
             if (!theoVaiTro.contains(ma)) {
+                if (!capDuoc.contains(ma)) {
+                    throw new LoiNghiepVu("Quyền " + ma + " không cấp riêng được cho vai trò "
+                            + HangSo.tenVaiTro(tk.getVaiTro()));
+                }
                 moi.add(ma);
+            }
+        }
+        // Người không phải Admin chỉ được cấp / thu hồi những quyền chính mình đang có
+        Set<String> cu = quyenRieng(tk.getId());
+        cu.retainAll(capDuoc);
+        Set<String> thayDoi = new HashSet<>(cu);
+        thayDoi.addAll(moi);
+        Set<String> giaoNhau = new HashSet<>(cu);
+        giaoNhau.retainAll(moi);
+        thayDoi.removeAll(giaoNhau);
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && !com.eventmanager.backend.security.PhamVi.laAdmin(auth)) {
+            for (String ma : thayDoi) {
+                if (auth.getAuthorities().stream().noneMatch(a -> a.getAuthority().equals(ma))) {
+                    throw new LoiNghiepVu(403, "Bạn không thể cấp hoặc thu hồi quyền " + ma + " mà bản thân không có");
+                }
             }
         }
 
@@ -137,7 +161,8 @@ public class PhanQuyenService {
         List<Map<String, Object>> ds = new ArrayList<>();
         for (TaiKhoan tk : taiKhoanRepo.findAll()) {
             boolean coTheoVaiTro = vaiTroCo.contains(tk.getVaiTro());
-            boolean coRieng = idCapRieng.contains(tk.getId());
+            boolean coRieng = idCapRieng.contains(tk.getId())
+                    && HangSo.quyenCapRiengDuoc(tk.getVaiTro()).contains(maQuyen);
             if (!coTheoVaiTro && !coRieng) continue;
             String timTrong = (DuLieu.khongNull(tk.getHoTen()) + " " + tk.getTenDangNhap() + " "
                     + DuLieu.khongNull(tk.getEmail())).toLowerCase();

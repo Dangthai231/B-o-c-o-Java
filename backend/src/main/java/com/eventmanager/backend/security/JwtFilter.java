@@ -63,7 +63,10 @@ public class JwtFilter extends OncePerRequestFilter {
         Set<String> ma = new LinkedHashSet<>();
         ma.add("ROLE_" + tk.getVaiTro());
         vaiTroQuyenRepo.findByVaiTro(tk.getVaiTro()).forEach(v -> ma.add(v.getMaQuyen()));
-        taiKhoanQuyenRepo.findByTaiKhoanId(tk.getId()).forEach(t -> ma.add(t.getMaQuyen()));
+        // Quyền cấp riêng chỉ có hiệu lực nếu áp dụng được cho vai trò hiện tại (dữ liệu cũ cấp sai thì bỏ qua)
+        List<String> capDuoc = HangSo.quyenCapRiengDuoc(tk.getVaiTro());
+        taiKhoanQuyenRepo.findByTaiKhoanId(tk.getId()).stream()
+                .filter(t -> capDuoc.contains(t.getMaQuyen())).forEach(t -> ma.add(t.getMaQuyen()));
         return ma.stream().<GrantedAuthority>map(SimpleGrantedAuthority::new).toList();
     }
 }

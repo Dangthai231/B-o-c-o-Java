@@ -128,6 +128,8 @@ public class PhanQuyenPanel extends TrangAdmin {
         Api.arr(kq, "quyenTheoVaiTro").forEach(e -> theoVaiTro.add(e.getAsString()));
         Set<String> rieng = new HashSet<>();
         Api.arr(kq, "quyenRieng").forEach(e -> rieng.add(e.getAsString()));
+        Set<String> capDuoc = new HashSet<>();
+        Api.arr(kq, "quyenCapDuoc").forEach(e -> capDuoc.add(e.getAsString()));
 
         JPanel p = new JPanel(new BorderLayout(0, 12));
         p.setOpaque(false);
@@ -188,7 +190,8 @@ public class PhanQuyenPanel extends TrangAdmin {
                 boolean macDinh = theoVaiTro.contains(ma);
                 JCheckBox cb = new JCheckBox("<html><b>" + Api.s(q, "tenQuyen") + "</b>"
                         + (macDinh ? " <font color='#1E9E5A'>· theo vai trò</font>" : rieng.contains(ma)
-                        ? " <font color='#1565D8'>· cấp riêng</font>" : "")
+                        ? " <font color='#1565D8'>· cấp riêng</font>"
+                        : !capDuoc.contains(ma) ? " <font color='#9AA5B4'>· không cấp cho vai trò này</font>" : "")
                         + "<br><font color='#7A889E'>" + Api.s(q, "moTa") + "</font></html>");
                 cb.setFont(Theme.SMALL);
                 cb.setForeground(Theme.TEXT);
@@ -197,7 +200,8 @@ public class PhanQuyenPanel extends TrangAdmin {
                 cb.setBorder(new EmptyBorder(8, 8, 8, 8));
                 cb.setBorderPainted(true);
                 cb.setSelected(macDinh || rieng.contains(ma));
-                cb.setEnabled(!macDinh); // quyền theo vai trò không bỏ tích được
+                // Quyền theo vai trò không bỏ tích được; chỉ tích được quyền cấp riêng được cho vai trò này
+                cb.setEnabled(!macDinh && capDuoc.contains(ma));
                 cb.setFocusPainted(false);
                 oTich.put(ma, cb);
                 hang.add(cb);
