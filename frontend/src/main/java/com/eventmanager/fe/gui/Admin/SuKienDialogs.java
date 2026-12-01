@@ -454,7 +454,7 @@ final class SuKienDialogs {
         loi.setText(" ");
         pnlNutChucNang.add(loi, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 0, 3, 7, 3, null, null, null));
         javax.swing.JPanel panela336 = new javax.swing.JPanel();
-        panela336.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(1, 2, new java.awt.Insets(0, 0, 0, 0), 12, 10, false, false));
+        panela336.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(1, 3, new java.awt.Insets(0, 0, 0, 0), 12, 10, false, false));
         panela336.setBackground(new java.awt.Color(0xFFFFFF));
         pnlNutChucNang.add(panela336, new com.intellij.uiDesigner.core.GridConstraints(1, 0, 1, 1, 0, 3, 7, 3, null, null, null));
         huy = new javax.swing.JButton();
@@ -464,7 +464,9 @@ final class SuKienDialogs {
         huy.setFocusPainted(false);
         huy.setPreferredSize(new java.awt.Dimension(130, 30));
         huy.setText("Hủy");
-        panela336.add(huy, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 4, 0, 0, 0, null, null, null));
+        // Khoảng trống bên trái đẩy 2 nút Hủy / Lưu sát nhau về bên phải
+        panela336.add(new com.intellij.uiDesigner.core.Spacer(), new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 0, 1, 6, 1, null, null, null));
+        panela336.add(huy, new com.intellij.uiDesigner.core.GridConstraints(0, 1, 1, 1, 4, 0, 0, 0, null, null, null));
         luu = new javax.swing.JButton();
         luu.setFont(new java.awt.Font("Segoe UI", 0, 13));
         luu.setBackground(new java.awt.Color(0x1565C0));
@@ -475,7 +477,7 @@ final class SuKienDialogs {
         luu.setBorderPainted(false);
         luu.setPreferredSize(new java.awt.Dimension(130, 30));
         luu.setText("Tạo sự kiện");
-        panela336.add(luu, new com.intellij.uiDesigner.core.GridConstraints(0, 1, 1, 1, 4, 0, 0, 0, null, null, null));
+        panela336.add(luu, new com.intellij.uiDesigner.core.GridConstraints(0, 2, 1, 1, 4, 0, 0, 0, null, null, null));
     }
 
     private void createUIComponents() {
