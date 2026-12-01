@@ -202,7 +202,7 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
         boolean laSua = tb != null;
         HopThoai.FormDialog d = new HopThoai.FormDialog(this, laSua ? "Cập nhật thông báo" : "Tạo thông báo",
                 laSua ? Api.s(tb, "maThongBao") + " - " + Api.s(tb, "trangThai")
-                        : "Thông báo mới sẽ nằm ở mục Chờ duyệt", 580);
+                        : "Thông báo mới sẽ nằm ở mục Đã duyệt, bấm Đăng để gửi tới người nhận", 580);
         ThongBaoDialog view = new ThongBaoDialog();
         JTextField txtTieuDe = view.txtTieuDe;
         JComboBox<String> cboDoiTuongNhan = view.cboDoiTuongNhan;
@@ -236,7 +236,7 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
                             : Api.post("/api/admin/thong-bao", body),
                     () -> {
                         HopThoai.thanhCong(this, laSua ? "Cập nhật thành công" : "Tạo thông báo thành công");
-                        if (!laSua) chonTrangThai(0);
+                        if (!laSua) chonTrangThai(1); // tab "Đã duyệt"
                         taiLai();
                     });
         });

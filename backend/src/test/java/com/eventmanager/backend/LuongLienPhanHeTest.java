@@ -114,9 +114,8 @@ class LuongLienPhanHeTest {
                 "{\"tieuDe\":\"TB cho sinh vien\",\"noiDung\":\"Noi dung\",\"doiTuong\":\"Sinh viên\"}");
         assertEquals(200, tao.status(), tao.body());
         long tb = id(tao.map().get("id"));
-        assertFalse(coTieuDe(get("/api/sinh-vien/thong-bao", sv1), "TB cho sinh vien"), "Chờ duyệt không được phân phối");
-
-        assertEquals(200, put("/api/admin/thong-bao/" + tb + "/duyet", admin, "{}").status());
+        assertEquals("Đã duyệt", tao.map().get("trangThai"), "Admin tạo -> vào thẳng Đã duyệt, không tự duyệt");
+        assertEquals(400, put("/api/admin/thong-bao/" + tb + "/duyet", admin, "{}").status(), "Không cần duyệt lại");
         assertFalse(coTieuDe(get("/api/sinh-vien/thong-bao", sv1), "TB cho sinh vien"), "Đã duyệt nhưng chưa đăng thì chưa phân phối");
 
         assertEquals(200, put("/api/admin/thong-bao/" + tb + "/dang", admin, "{}").status());
