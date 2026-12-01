@@ -26,8 +26,21 @@ public class TrangChuRepository {
     private JdbcTemplate jdbcTemplate;
 
     private int dem(String sql, Object... thamSo) {
-        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, thamSo);
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, gio(thamSo));
         return count != null ? count : 0;
+    }
+
+    /**
+     * Hibernate lưu thời gian qua java.sql.Timestamp nên driver MySQL đổi sang múi giờ của kết nối (serverTimezone=UTC).
+     * Câu SQL tự viết phải truyền thời gian cùng kiểu Timestamp (và lấy "bây giờ" từ Java thay cho CURRENT_TIMESTAMP
+     * của MySQL – vốn theo giờ máy) thì mới so sánh đúng, không lệch 7 tiếng.
+     */
+    private static Object[] gio(Object... thamSo) {
+        Object[] kq = thamSo.clone();
+        for (int i = 0; i < kq.length; i++) {
+            if (kq[i] instanceof LocalDateTime t) kq[i] = java.sql.Timestamp.valueOf(t);
+        }
+        return kq;
     }
 
     /** Điều kiện giới hạn sự kiện theo phạm vi (id là số nguyên lấy từ CSDL nên ghép chuỗi an toàn). */
@@ -45,8 +58,9 @@ public class TrangChuRepository {
         String tl = "SELECT COUNT(*) FROM tai_lieu_su_kien t WHERE 1 = 1" + phamVi("t.su_kien_id", ids);
 
         Map<String, Object> map = new LinkedHashMap<>();
-        map.put("soSuKien", dem(sk + " AND s.trang_thai <> 'Đã hủy' AND CURRENT_TIMESTAMP BETWEEN s.thoi_gian_bat_dau AND s.thoi_gian_ket_thuc"));
-        map.put("soSuKienHoanThanh", dem(sk + " AND s.trang_thai <> 'Đã hủy' AND s.thoi_gian_ket_thuc < CURRENT_TIMESTAMP"));
+        LocalDateTime bayGio = LocalDateTime.now();
+        map.put("soSuKien", dem(sk + " AND s.trang_thai <> 'Đã hủy' AND ? BETWEEN s.thoi_gian_bat_dau AND s.thoi_gian_ket_thuc", bayGio));
+        map.put("soSuKienHoanThanh", dem(sk + " AND s.trang_thai <> 'Đã hủy' AND s.thoi_gian_ket_thuc < ?", bayGio));
         map.put("soNguoiThamGia", dem(dk + " AND d.trang_thai <> 'Đã hủy'"));
         map.put("soDaThamGia", dem(dk + " AND d.trang_thai = 'Đã tham gia'"));
         map.put("soCongViec", dem(cv));
@@ -72,8 +86,8 @@ public class TrangChuRepository {
 
         int tongSuKien = dem("SELECT COUNT(*) FROM su_kien s WHERE " + daDuyet, tu, den);
         int dangDienRa = dem("SELECT COUNT(*) FROM su_kien s WHERE " + conHieuLuc
-                + " AND CURRENT_TIMESTAMP BETWEEN s.thoi_gian_bat_dau AND s.thoi_gian_ket_thuc", tu, den);
-        int hoanThanh = dem("SELECT COUNT(*) FROM su_kien s WHERE " + conHieuLuc + " AND s.thoi_gian_ket_thuc < CURRENT_TIMESTAMP", tu, den);
+                + " AND ? BETWEEN s.thoi_gian_bat_dau AND s.thoi_gian_ket_thuc", tu, den, LocalDateTime.now());
+        int hoanThanh = dem("SELECT COUNT(*) FROM su_kien s WHERE " + conHieuLuc + " AND s.thoi_gian_ket_thuc < ?", tu, den, LocalDateTime.now());
         int daHuy = dem("SELECT COUNT(*) FROM su_kien s WHERE " + daDuyet + " AND s.trang_thai = 'Đã hủy'", tu, den);
 
         // Lượt đăng ký còn hiệu lực (không tính sự kiện đã hủy) và số lượt "Đã tham gia"
@@ -92,7 +106,7 @@ public class TrangChuRepository {
             if (thang >= 1 && thang <= 12) {
                 monthly[thang - 1] += rs.getInt("sl");
             }
-        }, tu, den);
+        }, gio(tu, den));
 
         map.put("tongSuKien", tongSuKien);
         map.put("dangDienRa", dangDienRa);
