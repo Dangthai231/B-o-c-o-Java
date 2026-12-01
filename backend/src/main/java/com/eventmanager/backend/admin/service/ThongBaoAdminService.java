@@ -161,7 +161,9 @@ public class ThongBaoAdminService {
         ThongBao tb = new ThongBao();
         ganVaKiemTra(tb, body);
         tb.setMaThongBao(sinhMa());
-        tb.setTrangThai(guiNgay ? HangSo.TB_DA_DANG : HangSo.CHO_DUYET);
+        // Thông báo do Admin soạn không cần tự duyệt: vào thẳng "Đã duyệt", Admin bấm Đăng là sinh viên nhận.
+        // (Thông báo của Cán bộ vẫn qua canBoTao -> "Chờ duyệt" để Admin kiểm duyệt.)
+        tb.setTrangThai(guiNgay ? HangSo.TB_DA_DANG : HangSo.DA_DUYET);
         if (guiNgay) tb.setNgayDang(LocalDateTime.now());
         tb.setNgayGui(LocalDate.now());
         tb.setNguoiTao(DuLieu.rong(nguoiTao) ? "admin" : nguoiTao);
