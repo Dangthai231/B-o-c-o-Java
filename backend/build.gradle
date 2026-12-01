@@ -35,6 +35,11 @@ dependencies {
 
 }
 
+tasks.named('bootRun') {
+    jvmArgs = ['-Xms128m', '-Xmx512m']
+}
+
 tasks.named('test') {
     useJUnitPlatform()
+    maxHeapSize = '512m'
 }

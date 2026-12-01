@@ -258,7 +258,7 @@ public class Login {
                 dashboardFrame.setContentPane(new DashboardAdmin(username).getMainPanel());
                 break;
             case "CAN_BO":
-                dashboardFrame.setTitle("Cán Bộ - Quản lý sự kiện");
+                dashboardFrame.setTitle("Cán bộ - Quản lý sự kiện");
                 dashboardFrame.setContentPane(new DashboardCanbo(username).getMainPanel());
                 break;
             case "HOC_SINH":

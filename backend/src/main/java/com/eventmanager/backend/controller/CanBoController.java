@@ -11,6 +11,7 @@ import com.eventmanager.backend.repository.CongViecRepository;
 import com.eventmanager.backend.repository.DangKySuKienRepository;
 import com.eventmanager.backend.repository.PhanCongRepository;
 import com.eventmanager.backend.repository.SuKienRepository;
+import com.eventmanager.backend.repository.TaiKhoanRepository;
 import com.eventmanager.backend.security.PhamVi;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -31,17 +32,20 @@ public class CanBoController {
     private final PhanCongRepository phanCongRepo;
     private final DangKySuKienRepository dangKyRepo;
     private final CongViecRepository congViecRepo;
+    private final TaiKhoanRepository taiKhoanRepo;
     private final ThongBaoAdminService thongBaoService;
     private final SuKienAdminService suKienService;
 
     public CanBoController(PhamVi phamVi, SuKienRepository suKienRepo, PhanCongRepository phanCongRepo,
                            DangKySuKienRepository dangKyRepo, CongViecRepository congViecRepo,
+                           TaiKhoanRepository taiKhoanRepo,
                            ThongBaoAdminService thongBaoService, SuKienAdminService suKienService) {
         this.phamVi = phamVi;
         this.suKienRepo = suKienRepo;
         this.phanCongRepo = phanCongRepo;
         this.dangKyRepo = dangKyRepo;
         this.congViecRepo = congViecRepo;
+        this.taiKhoanRepo = taiKhoanRepo;
         this.thongBaoService = thongBaoService;
         this.suKienService = suKienService;
     }
@@ -84,13 +88,22 @@ public class CanBoController {
         LocalDateTime now = LocalDateTime.now();
 
         long luotDangKy = 0;
-        for (Long id : ids) luotDangKy += dangKyRepo.countBySuKienIdAndTrangThaiNot(id, HangSo.DK_DA_HUY);
+        long chuaDiemDanh = 0;
+        for (Long id : ids) {
+            luotDangKy += dangKyRepo.countBySuKienIdAndTrangThaiNot(id, HangSo.DK_DA_HUY);
+            chuaDiemDanh += dangKyRepo.countBySuKienIdAndTrangThai(id, HangSo.DK_DA_DANG_KY);
+        }
         long keHoachCho = suKienRepo.findAll().stream()
                 .filter(sk -> ten.equals(sk.getNguoiTao()) && HangSo.CHO_DUYET.equals(TrangThaiSuKien.duyet(sk))).count();
-        long thongBaoCho = thongBaoService.cuaCanBo(ten).stream()
+        List<Map<String, Object>> dsThongBao = thongBaoService.cuaCanBo(ten);
+        long thongBaoCho = dsThongBao.stream()
                 .filter(tb -> HangSo.CHO_DUYET.equals(tb.get("trangThai"))).count();
-        long viecQuaHan = congViecRepo.findAll().stream()
-                .filter(cv -> CongViecController.trongPhamVi(cv, ten, ids) && cv.isQuaHan()).count();
+        long thongBaoNhapCho = dsThongBao.stream()
+                .filter(tb -> HangSo.CHO_DUYET.equals(tb.get("trangThai")) || HangSo.TB_NHAP.equals(tb.get("trangThai"))).count();
+        var dsCongViec = congViecRepo.findAll().stream()
+                .filter(cv -> CongViecController.trongPhamVi(cv, ten, ids)).toList();
+        long viecQuaHan = dsCongViec.stream().filter(cv -> cv.isQuaHan()).count();
+        long congViecCanXuLy = dsCongViec.stream().filter(cv -> !"Hoàn thành".equals(cv.getTrangThai())).count();
 
         List<SuKien> sapDienRa = ds.stream()
                 .filter(sk -> sk.getThoiGianBatDau() != null && sk.getThoiGianBatDau().isAfter(now))
@@ -107,17 +120,22 @@ public class CanBoController {
                     m.put("thoiGianBatDau", DuLieu.dinhDang(sk.getThoiGianBatDau()));
                     m.put("soDangKy", dangKyRepo.countBySuKienIdAndTrangThaiNot(sk.getId(), HangSo.DK_DA_HUY));
                     m.put("soLuongToiDa", sk.getSoLuongToiDa() == null ? 0 : sk.getSoLuongToiDa());
+                    m.put("trangThai", TrangThaiSuKien.hienTai(sk));
                     sapToi.add(m);
                 });
 
         Map<String, Object> kq = new LinkedHashMap<>();
+        kq.put("tongTaiKhoan", taiKhoanRepo.count());
         kq.put("luotDangKy", luotDangKy);      // thẻ 1: lượt đăng ký trong các sự kiện được giao
         kq.put("tongSuKien", ids.size());     // thẻ 2: sự kiện được giao
         kq.put("suKienSapDienRa", sapDienRa.size());
         kq.put("thongBaoDaDang", thongBaoService.nhanDuoc(HangSo.CAN_BO).size()); // thẻ 4: thông báo nhận được
         kq.put("keHoachChoDuyet", keHoachCho);
         kq.put("thongBaoChoDuyet", thongBaoCho);
-        kq.put("congViecQuaHan", viecQuaHan);  // ô 3: công việc quá hạn
+        kq.put("thongBaoNhapCho", thongBaoNhapCho);
+        kq.put("congViecQuaHan", viecQuaHan);  // ô 3 cũ: công việc quá hạn
+        kq.put("congViecCanXuLy", congViecCanXuLy);
+        kq.put("sinhVienChuaDiemDanh", chuaDiemDanh);
         kq.put("tongViecCanXuLy", keHoachCho + thongBaoCho + viecQuaHan);
         kq.put("suKienSapToi", sapToi);
         return kq;
