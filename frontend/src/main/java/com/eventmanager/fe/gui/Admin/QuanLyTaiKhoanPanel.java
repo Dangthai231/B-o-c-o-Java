@@ -609,7 +609,7 @@ public class QuanLyTaiKhoanPanel extends TrangAdmin {
 
     private void createUIComponents() {
         txtTimKiem = UI.oTimKiem("Tên, email, mã SV/NV");
-        bangTaiKhoan = new BangDep("id", "", "Họ và tên", "Email", "Mã SV/Mã NV", "Vai trò", "Trạng thái", "Ngày tạo", "Thao tác");
+        bangTaiKhoan = new BangDep("id", "", "Họ và tên", "Email", "Mã SV", "Vai trò", "Trạng thái", "Ngày tạo", "Thao tác");
         phanTrang = new UI.PhanTrang(this::taiTrang);
         bangYeuCau = new BangDep("id", "Người gửi", "Mã số", "Nội dung thay đổi", "Ngày gửi", "Trạng thái", "Thao tác");
     }

@@ -125,7 +125,17 @@ public class QuanlyKeHoach {
         HopThoai.FormDialog d = new HopThoai.FormDialog(mainPanel, laSua ? "Sửa kế hoạch " + Api.s(kh, "maSuKien") : "Lập kế hoạch sự kiện",
                 moTaForm, 620);
         LocalDateTime goiY = LocalDateTime.now().plusDays(7).withHour(8).withMinute(0);
-        UI.TextFieldDep txtTen = UI.oNhap("Tên sự kiện");
+        // Tên sự kiện: chọn trong danh sách sự kiện đang được phân công (nếu có), hoặc gõ tên mới
+        JComboBox<String> cbTen = new JComboBox<>();
+        cbTen.setEditable(true);
+        cbTen.setFont(Theme.BODY);
+        cbTen.setBackground(Color.WHITE);
+        cbTen.setPreferredSize(new Dimension(400, 36));
+        cbTen.setToolTipText("Chọn sự kiện được phân công hoặc gõ tên sự kiện mới");
+        java.util.function.Supplier<String> tenNhap = () -> {
+            Object o = cbTen.getEditor().getItem();
+            return o == null ? "" : o.toString().trim();
+        };
         UI.TextFieldDep txtDiaDiem = UI.oNhap("Địa điểm");
         UI.TextFieldDep txtBatDau = UI.oNhap("dd/MM/yyyy HH:mm");
         UI.TextFieldDep txtKetThuc = UI.oNhap("dd/MM/yyyy HH:mm");
@@ -136,7 +146,7 @@ public class QuanlyKeHoach {
         txtMoTa.setWrapStyleWord(true);
         txtMoTa.setFont(Theme.BODY);
         if (laSua) {
-            txtTen.setText(Api.s(kh, "tenSuKien"));
+            cbTen.setSelectedItem(Api.s(kh, "tenSuKien"));
             txtDiaDiem.setText(Api.s(kh, "diaDiem"));
             txtBatDau.setText(Api.s(kh, "thoiGianBatDau"));
             txtKetThuc.setText(Api.s(kh, "thoiGianKetThuc"));
@@ -148,7 +158,26 @@ public class QuanlyKeHoach {
             txtKetThuc.setText(goiY.plusHours(3).format(F));
             txtDonVi.setText("BCH LCĐ CNS");
         }
-        d.truong("Tên sự kiện *", txtTen, true);
+        d.truong("Tên sự kiện *", cbTen, true);
+        java.util.Map<String, JsonObject> suKienTheoTen = new java.util.LinkedHashMap<>();
+        boolean[] dangTai = {false};
+        Api.chayNen(mainPanel, () -> Api.arr(Api.get("/api/can-bo/su-kien")), ds -> {
+            dangTai[0] = true; // đang nạp danh sách: không coi là người dùng chọn
+            String dangGo = tenNhap.get();
+            for (JsonElement el : ds) {
+                JsonObject sk = el.getAsJsonObject();
+                String ten = Api.s(sk, "tenSuKien");
+                if (!ten.isEmpty() && suKienTheoTen.putIfAbsent(ten, sk) == null) cbTen.addItem(ten);
+            }
+            cbTen.setSelectedItem(dangGo); // thêm danh sách không làm đổi chữ đang có trong ô
+            dangTai[0] = false;
+        });
+        // Người dùng chọn một sự kiện trong danh sách: điền sẵn địa điểm nếu ô địa điểm còn trống
+        cbTen.addActionListener(e -> {
+            if (dangTai[0]) return;
+            JsonObject sk = suKienTheoTen.get(tenNhap.get());
+            if (sk != null && txtDiaDiem.getText().trim().isEmpty()) txtDiaDiem.setText(Api.s(sk, "diaDiem"));
+        });
         d.truong("Địa điểm *", txtDiaDiem, true);
         d.truong("Bắt đầu * (dd/MM/yyyy HH:mm)", txtBatDau, false);
         d.truong("Kết thúc * (dd/MM/yyyy HH:mm)", txtKetThuc, false);
@@ -158,7 +187,7 @@ public class QuanlyKeHoach {
         spMoTa.setPreferredSize(new Dimension(400, 90));
         d.truong("Nội dung kế hoạch", spMoTa, true);
 
-        java.util.function.Supplier<JsonObject> body = () -> Api.body("tenSuKien", txtTen.getText().trim(),
+        java.util.function.Supplier<JsonObject> body = () -> Api.body("tenSuKien", tenNhap.get(),
                 "diaDiem", txtDiaDiem.getText().trim(), "thoiGianBatDau", txtBatDau.getText().trim(),
                 "thoiGianKetThuc", txtKetThuc.getText().trim(), "soLuongToiDa", txtSoLuong.getText().trim(),
                 "donViToChuc", txtDonVi.getText().trim(), "moTa", txtMoTa.getText().trim());

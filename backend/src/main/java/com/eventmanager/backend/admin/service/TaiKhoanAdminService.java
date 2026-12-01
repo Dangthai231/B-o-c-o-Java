@@ -109,6 +109,7 @@ public class TaiKhoanAdminService {
         }
         chanLeoThang(null, vaiTro);
         kiemTraThongTinCaNhan(body, null);
+        kiemTraMaSv(vaiTro, body);
 
         // Bước 7: kiểm tra tên đăng nhập / email đã tồn tại
         if (taiKhoanRepo.existsByTenDangNhap(tenDangNhap)) {
@@ -136,6 +137,7 @@ public class TaiKhoanAdminService {
         TaiKhoan tk = layTheoId(id);
         chanLeoThang(tk, null);
         kiemTraThongTinCaNhan(body, tk.getId());
+        kiemTraMaSv(tk.getVaiTro(), body);
         ganThongTinCaNhan(tk, body);
         taiKhoanRepo.save(tk);
         dongBoHoSoSinhVien(tk);
@@ -258,6 +260,7 @@ public class TaiKhoanAdminService {
         if (hoTen.isEmpty()) {
             throw new LoiNghiepVu("Họ và tên không được để trống");
         }
+
         if (!email.matches(HangSo.REGEX_EMAIL)) {
             throw new LoiNghiepVu("Email không đúng định dạng (VD: ten@epu.edu.vn)");
         }
@@ -269,6 +272,13 @@ public class TaiKhoanAdminService {
                 throw new LoiNghiepVu("Email \"" + email + "\" đã được dùng cho tài khoản khác");
             }
         });
+    }
+
+    /** Tài khoản Sinh viên bắt buộc có Mã SV. */
+    private static void kiemTraMaSv(String vaiTro, Map<String, Object> body) {
+        if (HangSo.HOC_SINH.equals(vaiTro) && DuLieu.chuoi(body, "maSo").isEmpty()) {
+            throw new LoiNghiepVu("Mã SV không được để trống");
+        }
     }
 
     private void ganThongTinCaNhan(TaiKhoan tk, Map<String, Object> body) {

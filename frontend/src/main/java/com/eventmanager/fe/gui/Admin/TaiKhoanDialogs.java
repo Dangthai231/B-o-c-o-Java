@@ -142,7 +142,7 @@ final class TaiKhoanDialogs {
         d.khoi(dau);
 
         d.truong("Tên đăng nhập", HopThoai.oChiXem(Api.s(tk, "tenDangNhap")), false);
-        d.truong("Mã SV / Mã NV", HopThoai.oChiXem(Api.s(tk, "maSo")), false);
+        d.truong("Mã SV", HopThoai.oChiXem(Api.s(tk, "maSo")), false);
         d.truong("Email", HopThoai.oChiXem(Api.s(tk, "email")), false);
         d.truong("Số điện thoại", HopThoai.oChiXem(Api.s(tk, "soDienThoai")), false);
         d.truong("Ngày tạo", HopThoai.oChiXem(Api.s(tk, "ngayTao")), false);
@@ -389,10 +389,10 @@ final class TaiKhoanDialogs {
         javax.swing.JLabel panela292 = new javax.swing.JLabel();
         panela292.setFont(new java.awt.Font("Segoe UI", 1, 12));
         panela292.setForeground(new java.awt.Color(0x243B53));
-        panela292.setText("Mã SV / Mã NV");
+        panela292.setText("Mã SV *");
         panela293.add(panela292, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 0, 3, 7, 3, null, null, null));
         txtMaSo.setFont(new java.awt.Font("Segoe UI", 0, 13));
-        txtMaSo.setToolTipText("Mã sinh viên hoặc mã nhân viên");
+        txtMaSo.setToolTipText("Bắt buộc với tài khoản sinh viên");
         txtMaSo.setPreferredSize(new java.awt.Dimension(180, 32));
         txtMaSo.setMinimumSize(new java.awt.Dimension(50, 32));
         panela293.add(txtMaSo, new com.intellij.uiDesigner.core.GridConstraints(1, 0, 1, 1, 0, 1, 7, 0, null, null, null));
@@ -448,7 +448,7 @@ final class TaiKhoanDialogs {
 
     private void createUIComponents() {
         txtSoDienThoai = UI.oNhap("Ví dụ: 0912345678");
-        txtMaSo = UI.oNhap("Mã sinh viên hoặc mã nhân viên");
+        txtMaSo = UI.oNhap("Bắt buộc với tài khoản sinh viên");
         txtEmail = UI.oNhap("Ví dụ: ten@epu.edu.vn");
         txtHoTen = UI.oNhap("Ví dụ: Nguyễn Văn An");
         txtTenDangNhap = UI.oNhap("Ví dụ: nguyenvana");

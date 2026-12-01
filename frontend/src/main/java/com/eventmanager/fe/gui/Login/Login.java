@@ -151,6 +151,7 @@ public class Login {
         btnDangNhap.setFocusPainted(false);
         btnDangNhap.setBorder(new EmptyBorder(10, 0, 10, 0));
         btnDangNhap.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        btnDangNhap.setAlignmentX(Component.CENTER_ALIGNMENT); // cùng căn lề với ô nhập -> nút rộng hết chiều ngang
         btnDangNhap.setPreferredSize(new Dimension(320, 44));
         btnDangNhap.setCursor(new Cursor(Cursor.HAND_CURSOR));
 

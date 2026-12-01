@@ -492,7 +492,7 @@ class LuongLienPhanHeTest {
 
         // Quyền ủy thác vẫn dùng được cho tài khoản thường
         assertEquals(200, post("/api/admin/tai-khoan", c, "{\"tenDangNhap\":\"sv_uythac\",\"matKhau\":\"123456\","
-                + "\"vaiTro\":\"HOC_SINH\",\"hoTen\":\"SV Uy Thac\",\"email\":\"svuythac@epu.edu.vn\"}").status());
+                + "\"vaiTro\":\"HOC_SINH\",\"hoTen\":\"SV Uy Thac\",\"email\":\"svuythac@epu.edu.vn\",\"maSo\":\"SV9001\"}").status());
 
         // Thu hồi quyền để không ảnh hưởng test khác
         assertEquals(200, put("/api/admin/phan-quyen/tai-khoan/" + cb2Id + "/quyen", admin, "{\"dsMaQuyen\":[]}").status());
@@ -517,8 +517,10 @@ class LuongLienPhanHeTest {
 
     @Test @Order(20)
     void t12h_doiVaiTro_thuHoiQuyenVaPhanCong() throws Exception {
+        assertEquals(400, post("/api/admin/tai-khoan", admin, "{\"tenDangNhap\":\"sv_thieuma\",\"matKhau\":\"123456\","
+                + "\"vaiTro\":\"HOC_SINH\",\"hoTen\":\"Thieu Ma\",\"email\":\"thieuma@epu.edu.vn\"}").status(), "Sinh viên bắt buộc có Mã SV");
         long tkId = id(post("/api/admin/tai-khoan", admin, "{\"tenDangNhap\":\"cb_doivt\",\"matKhau\":\"123456\","
-                + "\"vaiTro\":\"CAN_BO\",\"hoTen\":\"CB Doi Vai Tro\",\"email\":\"cbdoivt@epu.edu.vn\"}").map().get("id"));
+                + "\"vaiTro\":\"CAN_BO\",\"hoTen\":\"CB Doi Vai Tro\",\"email\":\"cbdoivt@epu.edu.vn\",\"maSo\":\"NV9001\"}").map().get("id"));
         long sk = id(post("/api/admin/su-kien", admin, suKienJson("Su kien doi vai tro", 12, 30)).map().get("id"));
         assertEquals(200, post("/api/admin/su-kien/" + sk + "/phan-cong", admin,
                 "{\"tenDangNhap\":\"cb_doivt\",\"vaiTroPhuTrach\":\"Hau can\"}").status());

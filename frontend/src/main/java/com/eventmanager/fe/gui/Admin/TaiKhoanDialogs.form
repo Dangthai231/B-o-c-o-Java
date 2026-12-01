@@ -291,7 +291,7 @@
                     <properties>
                       <font name="Segoe UI" size="12" style="1" />
                       <foreground color="-14402733" />
-                      <text value="Mã SV / Mã NV" />
+                      <text value="Mã SV *" />
                     </properties>
                   </component>
                   <component id="a291" binding="txtMaSo" class="javax.swing.JTextField" custom-create="true">
@@ -300,7 +300,7 @@
                     </constraints>
                     <properties>
                       <font name="Segoe UI" size="13" style="0" />
-                      <toolTipText value="Mã sinh viên hoặc mã nhân viên" />
+                      <toolTipText value="Bắt buộc với tài khoản sinh viên" />
                       <preferredSize>
                         <size width="180" height="32" />
                       </preferredSize>
