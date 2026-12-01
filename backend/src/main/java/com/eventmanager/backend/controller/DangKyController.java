@@ -103,6 +103,9 @@ public class DangKyController {
         if (HangSo.DK_DA_HUY.equals(dk.getTrangThai())) {
             return loi("Sinh viên đã hủy đăng ký, không thể điểm danh");
         }
+        if (skDd != null && skDd.getThoiGianBatDau() != null && LocalDateTime.now().isBefore(skDd.getThoiGianBatDau())) {
+            return loi("Sự kiện chưa bắt đầu, chưa thể điểm danh");
+        }
         dk.setTrangThai(trangThai);
         return ResponseEntity.ok(repo.save(dk));
     }
