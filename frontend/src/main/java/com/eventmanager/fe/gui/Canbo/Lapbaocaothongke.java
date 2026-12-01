@@ -1,186 +1,144 @@
 package com.eventmanager.fe.gui.Canbo;
 
+import com.eventmanager.fe.api.ApiClient;
+import com.eventmanager.fe.gui.Admin.common.*;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import javax.swing.*;
-import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
 import java.awt.*;
+import java.awt.geom.RoundRectangle2D;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
+/**
+ * Lập báo cáo & thống kê (đồng bộ 100% giao diện hiện đại Theme / UI / Card / StatCard).
+ */
 public class Lapbaocaothongke {
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private JPanel mainPanel;
     private JLabel lblCapNhat;
     private JCheckBox chkLocNgay;
-    private JTextField txtTuNgay;
-    private JTextField txtDenNgay;
+    private UI.TextFieldDep txtTuNgay;
+    private UI.TextFieldDep txtDenNgay;
 
-    private JLabel lblTongSuKien;
-    private JLabel lblDangDienRa;
-    private JLabel lblHoanThanh;
-    private JLabel lblDaHuy;
-    private JLabel lblTongThamGia;
-    private JLabel lblDaThamDu;
-    private JLabel lblTyLeThamDu;
+    private UI.StatCard cardTongSuKien, cardDangDienRa, cardDaThamDu, cardTyLe;
+    private JLabel lblHoanThanhVal, lblDaHuyVal, lblTongThamGiaVal;
 
     private BarChartPanel chartPanel;
-    private int[] monthlyData = {1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 0, 0};
+    private final int[] monthlyData = new int[12];
 
     public Lapbaocaothongke() {
         initUI();
-        loadBaoCaoData();
     }
 
     private void initUI() {
-        mainPanel = new JPanel();
-        mainPanel.setLayout(new BoxLayout(mainPanel, BoxLayout.Y_AXIS));
-        mainPanel.setBackground(Color.WHITE);
-        mainPanel.setBorder(new EmptyBorder(15, 20, 20, 20));
+        mainPanel = new JPanel(new BorderLayout(0, 16));
+        mainPanel.setBackground(Theme.BG);
+        mainPanel.setBorder(new EmptyBorder(20, 24, 22, 24));
 
-        // 1. KPI Cards Bar (7 metrics)
-        JPanel kpiRow = new JPanel(new GridLayout(1, 7, 10, 0));
-        kpiRow.setBackground(Color.WHITE);
-        kpiRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 75));
-        kpiRow.setPreferredSize(new Dimension(850, 75));
+        // 1. Header tiêu đề + nút Làm mới
+        JPanel header = new JPanel(new BorderLayout(16, 0));
+        header.setOpaque(false);
+        header.add(UI.tieuDeTrang("Lập báo cáo & Thống kê",
+                "Tổng hợp tình hình tổ chức sự kiện được phân công và tỷ lệ sinh viên tham dự"), BorderLayout.WEST);
 
-        lblTongSuKien = new JLabel("12", SwingConstants.CENTER);
-        kpiRow.add(createKpiCard("Tổng sự kiện", lblTongSuKien, new Color(43, 91, 132)));
+        UI.FlatButton btnLamMoi = UI.nut("Làm mới", Icons.REFRESH, UI.Kieu.VIEN);
+        btnLamMoi.addActionListener(e -> loadBaoCaoData());
+        JPanel nutPhai = new JPanel(new GridBagLayout());
+        nutPhai.setOpaque(false);
+        nutPhai.add(btnLamMoi);
+        header.add(nutPhai, BorderLayout.EAST);
+        mainPanel.add(header, BorderLayout.NORTH);
 
-        lblDangDienRa = new JLabel("3", SwingConstants.CENTER);
-        kpiRow.add(createKpiCard("Đang diễn ra", lblDangDienRa, new Color(30, 136, 229)));
+        // 2. Vùng chính
+        JPanel than = new JPanel(new BorderLayout(0, 14));
+        than.setOpaque(false);
 
-        lblHoanThanh = new JLabel("7", SwingConstants.CENTER);
-        kpiRow.add(createKpiCard("Hoàn thành", lblHoanThanh, new Color(46, 125, 50)));
+        // Khối thẻ KPI: 4 thẻ chính + hàng phụ 3 chỉ số chi tiết
+        JPanel khoiKpi = new JPanel(new BorderLayout(0, 12));
+        khoiKpi.setOpaque(false);
 
-        lblDaHuy = new JLabel("2", SwingConstants.CENTER);
-        kpiRow.add(createKpiCard("Đã hủy", lblDaHuy, new Color(211, 47, 47)));
+        JPanel hangChinh = new JPanel(new GridLayout(1, 4, 16, 0));
+        hangChinh.setOpaque(false);
+        hangChinh.setPreferredSize(new Dimension(0, 88));
+        cardTongSuKien = new UI.StatCard("Tổng sự kiện", Icons.CALENDAR, Theme.PRIMARY, Theme.PRIMARY_SOFT);
+        cardDangDienRa = new UI.StatCard("Đang diễn ra", Icons.CLOCK, Theme.PURPLE, Theme.PURPLE_SOFT);
+        cardDaThamDu = new UI.StatCard("Đã tham dự", Icons.CHECK_CIRCLE, Theme.SUCCESS, Theme.SUCCESS_SOFT);
+        cardTyLe = new UI.StatCard("Tỷ lệ tham dự", Icons.CHART, Theme.WARNING, Theme.WARNING_SOFT);
+        hangChinh.add(cardTongSuKien);
+        hangChinh.add(cardDangDienRa);
+        hangChinh.add(cardDaThamDu);
+        hangChinh.add(cardTyLe);
+        khoiKpi.add(hangChinh, BorderLayout.NORTH);
 
-        lblTongThamGia = new JLabel("30", SwingConstants.CENTER);
-        kpiRow.add(createKpiCard("T.số tham gia", lblTongThamGia, new Color(123, 31, 162)));
+        // Hàng phụ + Bộ lọc ngày trong 1 card trắng gọn gàng
+        UI.RoundPanel thanhLoc = UI.card(new BorderLayout(12, 0), 14);
 
-        lblDaThamDu = new JLabel("16", SwingConstants.CENTER);
-        kpiRow.add(createKpiCard("Đã tham dự", lblDaThamDu, new Color(0, 137, 123)));
+        JPanel traiLoc = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        traiLoc.setOpaque(false);
+        chkLocNgay = new JCheckBox("Lọc theo ngày");
+        chkLocNgay.setFont(Theme.BODY_BOLD);
+        chkLocNgay.setForeground(Theme.TEXT);
+        chkLocNgay.setOpaque(false);
+        chkLocNgay.setFocusPainted(false);
+        traiLoc.add(chkLocNgay);
 
-        lblTyLeThamDu = new JLabel("53%", SwingConstants.CENTER);
-        kpiRow.add(createKpiCard("Tỷ lệ tham dự", lblTyLeThamDu, new Color(230, 81, 0)));
+        traiLoc.add(UI.nhan("Từ:", Theme.SMALL_BOLD, Theme.TEXT_2));
+        txtTuNgay = UI.oNhap("dd/MM/yyyy");
+        txtTuNgay.setText("01/01/" + LocalDate.now().getYear());
+        txtTuNgay.setPreferredSize(new Dimension(112, 34));
+        traiLoc.add(txtTuNgay);
 
-        mainPanel.add(kpiRow);
-        mainPanel.add(Box.createVerticalStrut(15));
+        traiLoc.add(UI.nhan("Đến:", Theme.SMALL_BOLD, Theme.TEXT_2));
+        txtDenNgay = UI.oNhap("dd/MM/yyyy");
+        txtDenNgay.setText("31/12/" + LocalDate.now().getYear());
+        txtDenNgay.setPreferredSize(new Dimension(112, 34));
+        traiLoc.add(txtDenNgay);
 
-        // 2. Filter Row
-        JPanel filterRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-        filterRow.setBackground(Color.WHITE);
-        filterRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 35));
-
-        chkLocNgay = new JCheckBox("Lọc ngày:");
-        chkLocNgay.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        chkLocNgay.setBackground(Color.WHITE);
-        filterRow.add(chkLocNgay);
-
-        JLabel lblTuNgay = new JLabel("Từ ngày:");
-        lblTuNgay.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        filterRow.add(lblTuNgay);
-
-        txtTuNgay = new JTextField("01/01/2026", 8);
-        txtTuNgay.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        txtTuNgay.setBorder(new CompoundBorder(new LineBorder(new Color(180, 180, 180)), new EmptyBorder(3, 6, 3, 6)));
-        filterRow.add(txtTuNgay);
-
-        JLabel lblDenNgay = new JLabel("Đến:");
-        lblDenNgay.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        filterRow.add(lblDenNgay);
-
-        txtDenNgay = new JTextField("31/12/2026", 8);
-        txtDenNgay.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        txtDenNgay.setBorder(new CompoundBorder(new LineBorder(new Color(180, 180, 180)), new EmptyBorder(3, 6, 3, 6)));
-        filterRow.add(txtDenNgay);
-
-        JButton btnXemBaoCao = new JButton("Xem báo cáo");
-        btnXemBaoCao.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnXemBaoCao.setBackground(new Color(60, 120, 168));
-        btnXemBaoCao.setForeground(Color.WHITE);
-        // Giao diện Windows bỏ qua setBackground của JButton -> tự tô nền, nếu không chữ trắng trên nền trắng
-        btnXemBaoCao.setContentAreaFilled(false);
-        btnXemBaoCao.setOpaque(true);
-        btnXemBaoCao.setFocusPainted(false);
-        btnXemBaoCao.setBorder(new EmptyBorder(6, 16, 6, 16));
-        btnXemBaoCao.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        filterRow.add(btnXemBaoCao);
-
-        lblCapNhat = new JLabel("Cập nhật lúc " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")));
-        lblCapNhat.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblCapNhat.setForeground(new Color(100, 100, 100));
-        filterRow.add(lblCapNhat);
-
+        UI.FlatButton btnXemBaoCao = UI.nut("Xem báo cáo", Icons.CHART, UI.Kieu.CHINH);
         btnXemBaoCao.addActionListener(e -> loadBaoCaoData());
-        // Tick / bỏ tick "Lọc ngày" thì xem lại báo cáo ngay
         chkLocNgay.addActionListener(e -> loadBaoCaoData());
+        traiLoc.add(btnXemBaoCao);
 
-        mainPanel.add(filterRow);
-        mainPanel.add(Box.createVerticalStrut(15));
+        thanhLoc.add(traiLoc, BorderLayout.WEST);
 
-        // 3. Dark Banner Bar: "Báo cáo Thống kê"
-        JPanel darkBanner = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 8));
-        darkBanner.setBackground(new Color(30, 34, 56));
-        darkBanner.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-        darkBanner.setPreferredSize(new Dimension(850, 40));
+        // 3 chỉ số bổ sung bên phải thanh lọc
+        JPanel phaiChiSo = new JPanel(new FlowLayout(FlowLayout.RIGHT, 16, 6));
+        phaiChiSo.setOpaque(false);
+        lblHoanThanhVal = UI.nhan("0", Theme.BODY_BOLD, Theme.SUCCESS);
+        lblDaHuyVal = UI.nhan("0", Theme.BODY_BOLD, Theme.DANGER);
+        lblTongThamGiaVal = UI.nhan("0", Theme.BODY_BOLD, Theme.PRIMARY);
+        phaiChiSo.add(UI.hang(6, UI.nhan("Hoàn thành:", Theme.SMALL, Theme.MUTED), lblHoanThanhVal));
+        phaiChiSo.add(UI.hang(6, UI.nhan("Đã hủy:", Theme.SMALL, Theme.MUTED), lblDaHuyVal));
+        phaiChiSo.add(UI.hang(6, UI.nhan("Tổng lượt tham gia:", Theme.SMALL, Theme.MUTED), lblTongThamGiaVal));
+        thanhLoc.add(phaiChiSo, BorderLayout.EAST);
 
-        JLabel lblBanner = new JLabel("Báo cáo  Thống kê");
-        lblBanner.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        lblBanner.setForeground(Color.WHITE);
-        darkBanner.add(lblBanner);
+        khoiKpi.add(thanhLoc, BorderLayout.SOUTH);
+        than.add(khoiKpi, BorderLayout.NORTH);
 
-        mainPanel.add(darkBanner);
-        mainPanel.add(Box.createVerticalStrut(15));
+        // 3. Thẻ Biểu đồ cột hiện đại
+        UI.RoundPanel cardChart = UI.card(new BorderLayout(0, 10), 18);
+        JPanel dauChart = new JPanel(new BorderLayout());
+        dauChart.setOpaque(false);
+        dauChart.add(UI.nhan("Số sự kiện theo tháng", Theme.H2, Theme.TEXT), BorderLayout.WEST);
+        lblCapNhat = UI.nhan("Đang tải dữ liệu...", Theme.SMALL, Theme.MUTED);
+        dauChart.add(lblCapNhat, BorderLayout.EAST);
+        cardChart.add(dauChart, BorderLayout.NORTH);
 
-        // 4. Chart Title
-        JPanel chartTitlePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        chartTitlePanel.setBackground(Color.WHITE);
-        chartTitlePanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 25));
-
-        JLabel lblChartTitle = new JLabel("Số sự kiện theo tháng");
-        lblChartTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        lblChartTitle.setForeground(new Color(30, 30, 30));
-        chartTitlePanel.add(lblChartTitle);
-
-        mainPanel.add(chartTitlePanel);
-        mainPanel.add(Box.createVerticalStrut(10));
-
-        // 5. Chart Panel (Custom paint matching WinForms chart)
         chartPanel = new BarChartPanel(monthlyData);
-        chartPanel.setBackground(Color.WHITE);
-        chartPanel.setPreferredSize(new Dimension(800, 320));
-        mainPanel.add(chartPanel);
+        chartPanel.setOpaque(false);
+        cardChart.add(chartPanel, BorderLayout.CENTER);
+        than.add(cardChart, BorderLayout.CENTER);
+
+        mainPanel.add(than, BorderLayout.CENTER);
     }
 
-    private JPanel createKpiCard(String label, JLabel lblVal, Color valueColor) {
-        JPanel card = new JPanel(new BorderLayout(0, 4));
-        card.setBackground(Color.WHITE);
-        card.setBorder(new CompoundBorder(
-                new LineBorder(new Color(230, 235, 240), 1),
-                new EmptyBorder(8, 8, 8, 8)
-        ));
-
-        JLabel lblName = new JLabel(label, SwingConstants.CENTER);
-        lblName.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        lblName.setForeground(new Color(100, 100, 100));
-        card.add(lblName, BorderLayout.NORTH);
-
-        lblVal.setFont(new Font("Segoe UI", Font.BOLD, 22));
-        lblVal.setForeground(valueColor);
-        card.add(lblVal, BorderLayout.CENTER);
-
-        return card;
-    }
-
-    /** Tick "Lọc ngày" thì gửi ?tuNgay=yyyy-MM-dd&denNgay=yyyy-MM-dd, không tick thì xem cả năm nay. */
+    /** Tick "Lọc theo ngày" thì gửi ?tuNgay=yyyy-MM-dd&denNgay=yyyy-MM-dd, không tick thì xem cả năm nay. */
     private void loadBaoCaoData() {
         String url = "/api/thongke/bao-cao";
         if (chkLocNgay != null && chkLocNgay.isSelected()) {
@@ -188,79 +146,67 @@ public class Lapbaocaothongke {
                 LocalDate tu = LocalDate.parse(txtTuNgay.getText().trim(), NGAY);
                 LocalDate den = LocalDate.parse(txtDenNgay.getText().trim(), NGAY);
                 if (tu.isAfter(den)) {
-                    JOptionPane.showMessageDialog(mainPanel, "\"Từ ngày\" phải trước \"Đến ngày\"", "Lọc ngày", JOptionPane.WARNING_MESSAGE);
+                    HopThoai.loi(mainPanel, "\"Từ ngày\" phải trước \"Đến ngày\"");
                     return;
                 }
-                // Biểu đồ có 12 cột tháng -> khoảng lọc tối đa 12 tháng (backend kiểm tra lại)
                 if (!den.isBefore(tu.plusMonths(12).withDayOfMonth(1))) {
-                    JOptionPane.showMessageDialog(mainPanel, "Khoảng lọc tối đa 12 tháng", "Lọc ngày", JOptionPane.WARNING_MESSAGE);
+                    HopThoai.loi(mainPanel, "Khoảng lọc tối đa 12 tháng");
                     return;
                 }
                 url += "?tuNgay=" + tu + "&denNgay=" + den;
             } catch (DateTimeParseException ex) {
-                JOptionPane.showMessageDialog(mainPanel, "Ngày phải nhập dạng dd/MM/yyyy, ví dụ 01/10/2026", "Lọc ngày", JOptionPane.WARNING_MESSAGE);
+                HopThoai.loi(mainPanel, "Ngày phải nhập dạng dd/MM/yyyy, ví dụ 01/10/2026");
                 return;
             }
         }
         if (lblCapNhat != null) {
-            lblCapNhat.setForeground(new Color(100, 100, 100));
+            lblCapNhat.setForeground(Theme.MUTED);
             lblCapNhat.setText("Cập nhật lúc " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
                     + (url.contains("?") ? "  (từ " + txtTuNgay.getText().trim() + " đến " + txtDenNgay.getText().trim() + ")" : "  (năm nay)"));
         }
         final String duongDan = url;
-        SwingWorker<Void, Void> worker = new SwingWorker<>() {
+        new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() {
                 try {
-                    // ApiClient dùng chung BASE_URL, token và timeout; lỗi mang câu "message" của backend
-                    com.google.gson.JsonElement kq = com.eventmanager.fe.api.ApiClient.get(duongDan);
+                    com.google.gson.JsonElement kq = ApiClient.get(duongDan);
                     if (kq != null && kq.isJsonObject()) {
                         JsonObject json = kq.getAsJsonObject();
                         SwingUtilities.invokeLater(() -> {
-                            if (json.has("tongSuKien") && lblTongSuKien != null)
-                                lblTongSuKien.setText(String.valueOf(json.get("tongSuKien").getAsInt()));
-                            if (json.has("dangDienRa") && lblDangDienRa != null)
-                                lblDangDienRa.setText(String.valueOf(json.get("dangDienRa").getAsInt()));
-                            if (json.has("hoanThanh") && lblHoanThanh != null)
-                                lblHoanThanh.setText(String.valueOf(json.get("hoanThanh").getAsInt()));
-                            if (json.has("daHuy") && lblDaHuy != null)
-                                lblDaHuy.setText(String.valueOf(json.get("daHuy").getAsInt()));
-                            if (json.has("tongThamGia") && lblTongThamGia != null)
-                                lblTongThamGia.setText(String.valueOf(json.get("tongThamGia").getAsInt()));
-                            if (json.has("daThamDu") && lblDaThamDu != null)
-                                lblDaThamDu.setText(String.valueOf(json.get("daThamDu").getAsInt()));
-                            if (json.has("tyLeThamDu") && lblTyLeThamDu != null)
-                                lblTyLeThamDu.setText(json.get("tyLeThamDu").getAsString());
+                            if (json.has("tongSuKien")) cardTongSuKien.setSo(json.get("tongSuKien").getAsLong());
+                            if (json.has("dangDienRa")) cardDangDienRa.setSo(json.get("dangDienRa").getAsLong());
+                            if (json.has("daThamDu")) cardDaThamDu.setSo(json.get("daThamDu").getAsLong());
+                            if (json.has("tyLeThamDu")) cardTyLe.setChu(json.get("tyLeThamDu").getAsString());
+
+                            if (json.has("hoanThanh")) lblHoanThanhVal.setText(String.valueOf(json.get("hoanThanh").getAsInt()));
+                            if (json.has("daHuy")) lblDaHuyVal.setText(String.valueOf(json.get("daHuy").getAsInt()));
+                            if (json.has("tongThamGia")) lblTongThamGiaVal.setText(String.valueOf(json.get("tongThamGia").getAsInt()));
 
                             if (json.has("monthlyEvents") && chartPanel != null) {
                                 JsonArray arr = json.getAsJsonArray("monthlyEvents");
                                 int[] m = new int[arr.size()];
-                                for (int i = 0; i < arr.size(); i++) {
-                                    m[i] = arr.get(i).getAsInt();
-                                }
+                                for (int i = 0; i < arr.size(); i++) m[i] = arr.get(i).getAsInt();
                                 chartPanel.setData(m);
                             }
                         });
                     } else {
                         baoLoi("Không tải được báo cáo");
                     }
-                } catch (com.eventmanager.fe.api.ApiClient.ApiException ex) {
+                } catch (ApiClient.ApiException ex) {
                     baoLoi(ex.getMessage());
                 } catch (RuntimeException ex) {
                     baoLoi("Dữ liệu báo cáo không hợp lệ");
                 }
                 return null;
             }
-        };
-        worker.execute();
+        }.execute();
     }
 
-    /** Báo lỗi thay vì giữ số liệu cũ / số 0 như thể đã tải thành công. */
     private void baoLoi(String thongBao) {
         SwingUtilities.invokeLater(() -> {
             if (lblCapNhat != null) {
                 lblCapNhat.setText(thongBao);
-                lblCapNhat.setForeground(new Color(198, 40, 40));
+                lblCapNhat.setForeground(Theme.DANGER);
             }
         });
     }
@@ -271,6 +217,9 @@ public class Lapbaocaothongke {
 
     public JPanel getMainPanel() {
         return mainPanel;
+    }
+
+    private void $$$setupUI$$$() {
     }
 
     private static class BarChartPanel extends JPanel {
@@ -288,63 +237,40 @@ public class Lapbaocaothongke {
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            Graphics2D g2 = Theme.muot(g);
 
             int width = getWidth();
             int height = getHeight();
-
-            int leftMargin = 70;
-            int rightMargin = 40;
-            int topMargin = 30;
-            int bottomMargin = 45;
-
+            int leftMargin = 54, rightMargin = 24, topMargin = 24, bottomMargin = 38;
             int plotWidth = width - leftMargin - rightMargin;
             int plotHeight = height - topMargin - bottomMargin;
-
             if (plotWidth <= 0 || plotHeight <= 0) {
                 g2.dispose();
                 return;
             }
 
-            // Draw Y-axis reference lines and labels: 7 bước, bước 0,5 khi số nhỏ, tự giãn khi số liệu thật lớn hơn
-            int steps = 7;
+            int steps = 6;
             int maxData = 0;
             if (data != null) for (int v : data) maxData = Math.max(maxData, v);
             double buoc = maxData <= 3 ? 0.5 : Math.ceil(maxData / (double) steps);
-            double maxY = buoc * steps;
-            g2.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            double maxY = Math.max(1, buoc * steps);
 
+            g2.setFont(Theme.SMALL);
             for (int i = 0; i <= steps; i++) {
                 double val = i * buoc;
                 int y = topMargin + plotHeight - (int) ((val / maxY) * plotHeight);
-
-                // Grid line
-                g2.setColor(new Color(225, 225, 225));
+                g2.setColor(Theme.BORDER);
                 g2.drawLine(leftMargin, y, leftMargin + plotWidth, y);
 
-                // Y label
-                g2.setColor(new Color(50, 50, 50));
+                g2.setColor(Theme.MUTED);
                 String labelStr = (val == (long) val) ? String.format("%d", (long) val) : String.format("%.1f", val).replace(".", ",");
                 FontMetrics fm = g2.getFontMetrics();
                 g2.drawString(labelStr, leftMargin - fm.stringWidth(labelStr) - 10, y + 4);
-
-                // Small tick
-                g2.setColor(new Color(100, 100, 100));
-                g2.drawLine(leftMargin - 4, y, leftMargin, y);
             }
 
-            // Draw Y-axis line
-            g2.setColor(new Color(160, 160, 160));
-            g2.drawLine(leftMargin, topMargin, leftMargin, topMargin + plotHeight);
-
-            // Draw Bars
-            int numBars = data != null ? data.length : 12;
+            int numBars = data != null && data.length > 0 ? data.length : 12;
             int slotWidth = plotWidth / numBars;
-            int barWidth = Math.min(36, (int) (slotWidth * 0.65));
-
-            Color barColor = new Color(60, 120, 168);
+            int barWidth = Math.min(34, Math.max(12, (int) (slotWidth * 0.52)));
 
             for (int i = 0; i < numBars; i++) {
                 int val = (data != null && i < data.length) ? data[i] : 0;
@@ -352,29 +278,24 @@ public class Lapbaocaothongke {
                 int barH = (int) ((val / maxY) * plotHeight);
                 int y = topMargin + plotHeight - barH;
 
-                // Bar
-                if (val > 0) {
-                    g2.setColor(barColor);
-                    g2.fillRect(x, y, barWidth, barH);
+                if (barH > 0) {
+                    g2.setColor(Theme.PRIMARY);
+                    g2.fill(new RoundRectangle2D.Double(x, y, barWidth, barH, 8, 8));
+                    g2.fillRect(x, y + Math.min(8, barH), barWidth, Math.max(0, barH - Math.min(8, barH)));
                 }
 
-                // Bar value text
-                g2.setColor(new Color(40, 40, 40));
-                g2.setFont(new Font("Segoe UI", Font.BOLD, 12));
+                g2.setColor(val > 0 ? Theme.TEXT : Theme.MUTED);
+                g2.setFont(Theme.SMALL_BOLD);
                 String valStr = String.valueOf(val);
                 FontMetrics fmVal = g2.getFontMetrics();
                 g2.drawString(valStr, x + (barWidth - fmVal.stringWidth(valStr)) / 2, y - 6);
 
-                // Month tick & label
                 int tickX = leftMargin + i * slotWidth + slotWidth / 2;
-                g2.setColor(new Color(120, 120, 120));
-                g2.drawLine(tickX, topMargin + plotHeight, tickX, topMargin + plotHeight + 4);
-
-                g2.setColor(new Color(40, 40, 40));
-                g2.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+                g2.setColor(Theme.TEXT_2);
+                g2.setFont(Theme.SMALL);
                 String monthStr = "T" + (i + 1);
                 FontMetrics fmMonth = g2.getFontMetrics();
-                g2.drawString(monthStr, tickX - fmMonth.stringWidth(monthStr) / 2, topMargin + plotHeight + 20);
+                g2.drawString(monthStr, tickX - fmMonth.stringWidth(monthStr) / 2, topMargin + plotHeight + 22);
             }
 
             g2.dispose();
