@@ -184,6 +184,17 @@ public class SuKienSeeder implements CommandLineRunner {
     // Đã có sự kiện cùng mã thì dùng lại, không ghi đè
     private SuKien taoSuKien(String ma, String ten, String diaDiem, int soNgayTuHomNay, int soLuong,
                              String trangThai, String moTa) {
+        SuKien daCo = suKienRepo.findByMaSuKien(ma).orElse(null);
+        if (daCo != null) {
+            // DongBoDuLieuCu chuyển sự kiện có trang_thai_duyet NULL -> "Chờ duyệt", làm sự kiện mẫu cũ bị ẩn với sinh viên.
+            // Sự kiện mẫu do hệ thống tạo (không có người lập) thì duyệt lại; kế hoạch thật của cán bộ giữ nguyên.
+            if (HangSo.CHO_DUYET.equals(daCo.getTrangThaiDuyet())
+                    && (daCo.getNguoiTao() == null || daCo.getNguoiTao().isBlank())) {
+                daCo.setTrangThaiDuyet(HangSo.DA_DUYET);
+                return suKienRepo.save(daCo);
+            }
+            return daCo;
+        }
         return suKienRepo.findByMaSuKien(ma).orElseGet(() -> {
             LocalDateTime batDau = now.plusDays(soNgayTuHomNay);
             SuKien sk = new SuKien();
