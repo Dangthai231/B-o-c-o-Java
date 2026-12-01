@@ -536,6 +536,28 @@ class LuongLienPhanHeTest {
         assertEquals(200, get("/api/sinh-vien/thong-tin", moi).status(), "Dùng được chức năng sinh viên");
     }
 
+    // ---------------- 12i. Được cấp quyền duyệt nhưng không tự duyệt bài của mình ----------------
+
+    @Test @Order(21)
+    void t12i_khongTuDuyet() throws Exception {
+        long cb1Id = taiKhoanRepo.findByTenDangNhap("canbo01").orElseThrow().getId();
+        assertEquals(200, put("/api/admin/phan-quyen/tai-khoan/" + cb1Id + "/quyen", admin,
+                "{\"dsMaQuyen\":[\"DUYET_KE_HOACH\",\"DUYET_THONG_BAO\"]}").status());
+        String c = dangNhap("canbo01", "canbo123");
+        long kh = id(post("/api/can-bo/ke-hoach?gui=true", c, suKienJson("Tu duyet ke hoach", 30, 10)).map().get("id"));
+        assertEquals(403, put("/api/admin/su-kien/" + kh + "/duyet", c, "{}").status(), "Không tự duyệt kế hoạch");
+        long tb = id(post("/api/can-bo/thong-bao?gui=true", c,
+                "{\"tieuDe\":\"Tu duyet TB\",\"noiDung\":\"x\",\"doiTuong\":\"Sinh viên\"}").map().get("id"));
+        assertEquals(403, put("/api/admin/thong-bao/" + tb + "/duyet", c, "{}").status(), "Không tự duyệt thông báo");
+
+        // Duyệt bài của người khác vẫn được (quyền ủy thác có tác dụng)
+        long khKhac = id(post("/api/can-bo/ke-hoach?gui=true", cb3, suKienJson("Ke hoach cb3", 31, 10)).map().get("id"));
+        assertEquals(200, put("/api/admin/su-kien/" + khKhac + "/duyet", c, "{}").status());
+        // Admin vẫn duyệt được kế hoạch của canbo01
+        assertEquals(200, put("/api/admin/su-kien/" + kh + "/duyet", admin, "{}").status());
+        assertEquals(200, put("/api/admin/phan-quyen/tai-khoan/" + cb1Id + "/quyen", admin, "{\"dsMaQuyen\":[]}").status());
+    }
+
     // ---------------- 13. Hồi quy: các màn hình chính trả dữ liệu ----------------
 
     @Test @Order(13)

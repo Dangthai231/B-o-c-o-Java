@@ -40,6 +40,18 @@ public class PhamVi {
         return co(auth, HangSo.ADMIN);
     }
 
+    /**
+     * Người không phải Admin được cấp quyền duyệt (DUYET_KE_HOACH / DUYET_THONG_BAO)
+     * không được tự duyệt kế hoạch / thông báo do chính mình tạo.
+     */
+    public static void chanTuDuyet(String nguoiTao, String loai) {
+        Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || laAdmin(auth) || nguoiTao == null) return;
+        if (nguoiTao.equals(auth.getName())) {
+            throw new LoiNghiepVu(403, "Không được tự duyệt " + loai + " do chính mình tạo");
+        }
+    }
+
     /** Id các sự kiện đã duyệt mà cán bộ đang được phân công. */
     public Set<Long> suKienDuocGiao(String tenDangNhap) {
         Set<Long> ids = new LinkedHashSet<>();

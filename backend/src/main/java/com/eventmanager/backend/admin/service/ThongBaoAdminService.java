@@ -188,6 +188,7 @@ public class ThongBaoAdminService {
     @Transactional
     public void duyet(Long id) {
         ThongBao tb = layVaKiemTra(id, HangSo.CHO_DUYET, "Chỉ duyệt được thông báo đang chờ duyệt");
+        com.eventmanager.backend.security.PhamVi.chanTuDuyet(tb.getNguoiTao(), "thông báo");
         tb.setTrangThai(HangSo.DA_DUYET);
         repo.save(tb);
     }

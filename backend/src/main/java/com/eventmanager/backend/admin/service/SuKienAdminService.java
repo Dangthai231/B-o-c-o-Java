@@ -116,6 +116,7 @@ public class SuKienAdminService {
     @Transactional
     public void duyetKeHoach(Long id) {
         SuKien sk = layChoDuyet(id);
+        com.eventmanager.backend.security.PhamVi.chanTuDuyet(sk.getNguoiTao(), "kế hoạch");
         sk.setTrangThaiDuyet(HangSo.DA_DUYET);
         sk.setLyDoTuChoi(null);
         suKienRepo.save(sk);
