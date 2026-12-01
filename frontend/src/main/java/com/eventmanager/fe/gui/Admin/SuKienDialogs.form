@@ -180,7 +180,7 @@
               </grid>
             </children>
           </grid>
-          <grid id="a327" layout-manager="GridLayoutManager" row-count="3" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="10">
+          <grid id="a327" layout-manager="GridLayoutManager" row-count="4" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="10">
             <margin top="0" left="0" bottom="0" right="0" />
             <constraints>
               <grid row="0" column="1" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
@@ -193,7 +193,7 @@
               <grid id="a320" layout-manager="GridLayoutManager" row-count="2" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="10">
                 <margin top="0" left="0" bottom="0" right="0" />
                 <constraints>
-                  <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
+                  <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="7" anchor="0" fill="3" />
                 </constraints>
                 <properties>
                   <background color="-1" />
@@ -230,7 +230,7 @@
               <grid id="a323" layout-manager="GridLayoutManager" row-count="2" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="10">
                 <margin top="0" left="0" bottom="0" right="0" />
                 <constraints>
-                  <grid row="1" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
+                  <grid row="1" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="7" anchor="0" fill="3" />
                 </constraints>
                 <properties>
                   <background color="-1" />
@@ -267,7 +267,7 @@
               <grid id="a326" binding="nhomTrangThai" layout-manager="GridLayoutManager" row-count="2" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="10">
                 <margin top="0" left="0" bottom="0" right="0" />
                 <constraints>
-                  <grid row="2" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
+                  <grid row="2" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="7" anchor="0" fill="3" />
                 </constraints>
                 <properties>
                   <background color="-1" />
@@ -306,6 +306,11 @@
                   </component>
                 </children>
               </grid>
+              <vspacer id="a327v">
+                <constraints>
+                  <grid row="3" column="0" row-span="1" col-span="1" vsize-policy="6" hsize-policy="1" anchor="0" fill="2" indent="0" use-parent-layout="false" />
+                </constraints>
+              </vspacer>
             </children>
           </grid>
         </children>

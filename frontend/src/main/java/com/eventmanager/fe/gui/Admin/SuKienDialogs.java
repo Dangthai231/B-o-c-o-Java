@@ -379,13 +379,13 @@ final class SuKienDialogs {
         txtDiaDiem.setMinimumSize(new java.awt.Dimension(50, 32));
         panela316.add(txtDiaDiem, new com.intellij.uiDesigner.core.GridConstraints(1, 0, 1, 1, 0, 1, 7, 0, null, null, null));
         javax.swing.JPanel panela327 = new javax.swing.JPanel();
-        panela327.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(3, 1, new java.awt.Insets(0, 0, 0, 0), 12, 10, false, false));
+        panela327.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(4, 1, new java.awt.Insets(0, 0, 0, 0), 12, 10, false, false));
         panela327.setBackground(new java.awt.Color(0xFFFFFF));
         pnlThongTin.add(panela327, new com.intellij.uiDesigner.core.GridConstraints(0, 1, 1, 1, 0, 3, 7, 3, null, null, null));
         javax.swing.JPanel panela320 = new javax.swing.JPanel();
         panela320.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(2, 1, new java.awt.Insets(0, 0, 0, 0), 12, 10, false, false));
         panela320.setBackground(new java.awt.Color(0xFFFFFF));
-        panela327.add(panela320, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 0, 3, 7, 3, null, null, null));
+        panela327.add(panela320, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 0, 3, 7, 0, null, null, null));
         javax.swing.JLabel panela319 = new javax.swing.JLabel();
         panela319.setFont(new java.awt.Font("Segoe UI", 1, 12));
         panela319.setForeground(new java.awt.Color(0x243B53));
@@ -399,7 +399,7 @@ final class SuKienDialogs {
         javax.swing.JPanel panela323 = new javax.swing.JPanel();
         panela323.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(2, 1, new java.awt.Insets(0, 0, 0, 0), 12, 10, false, false));
         panela323.setBackground(new java.awt.Color(0xFFFFFF));
-        panela327.add(panela323, new com.intellij.uiDesigner.core.GridConstraints(1, 0, 1, 1, 0, 3, 7, 3, null, null, null));
+        panela327.add(panela323, new com.intellij.uiDesigner.core.GridConstraints(1, 0, 1, 1, 0, 3, 7, 0, null, null, null));
         javax.swing.JLabel panela322 = new javax.swing.JLabel();
         panela322.setFont(new java.awt.Font("Segoe UI", 1, 12));
         panela322.setForeground(new java.awt.Color(0x243B53));
@@ -413,7 +413,7 @@ final class SuKienDialogs {
         nhomTrangThai = new javax.swing.JPanel();
         nhomTrangThai.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(2, 1, new java.awt.Insets(0, 0, 0, 0), 12, 10, false, false));
         nhomTrangThai.setBackground(new java.awt.Color(0xFFFFFF));
-        panela327.add(nhomTrangThai, new com.intellij.uiDesigner.core.GridConstraints(2, 0, 1, 1, 0, 3, 7, 3, null, null, null));
+        panela327.add(nhomTrangThai, new com.intellij.uiDesigner.core.GridConstraints(2, 0, 1, 1, 0, 3, 7, 0, null, null, null));
         javax.swing.JLabel panela325 = new javax.swing.JLabel();
         panela325.setFont(new java.awt.Font("Segoe UI", 1, 12));
         panela325.setForeground(new java.awt.Color(0x243B53));
@@ -425,6 +425,8 @@ final class SuKienDialogs {
         cboTrangThai.setPreferredSize(new java.awt.Dimension(175, 32));
         cboTrangThai.setMinimumSize(new java.awt.Dimension(110, 32));
         nhomTrangThai.add(cboTrangThai, new com.intellij.uiDesigner.core.GridConstraints(1, 0, 1, 1, 0, 1, 7, 0, null, null, null));
+        // Khoảng trống cuối cột phải: các ô giữ đúng chiều cao, không bị kéo giãn lệch với cột trái
+        panela327.add(new com.intellij.uiDesigner.core.Spacer(), new com.intellij.uiDesigner.core.GridConstraints(3, 0, 1, 1, 0, 2, 1, 6, null, null, null));
         pnlNhapLieu = new javax.swing.JPanel();
         pnlNhapLieu.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(2, 1, new java.awt.Insets(0, 0, 0, 0), 12, 10, false, false));
         pnlNhapLieu.setBackground(new java.awt.Color(0xFFFFFF));
