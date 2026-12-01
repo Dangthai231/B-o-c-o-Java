@@ -343,9 +343,9 @@
                           <foreground color="-14402733" />
                           <focusPainted value="false" />
                           <preferredSize>
-                            <size width="130" height="30" />
+                            <size width="38" height="38" />
                           </preferredSize>
-                          <text value="Thông báo" />
+                          <text value="" />
                         </properties>
                       </component>
                       <component id="a263" binding="lblSoViecCanXuLy" class="javax.swing.JLabel">

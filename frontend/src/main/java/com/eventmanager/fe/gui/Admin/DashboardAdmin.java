@@ -38,6 +38,7 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
     private CardLayout cardLayout;
     private boolean dangTaiChuong;
     private boolean canTaiLaiChuong;
+    private long soKeHoachCho, soThongBaoCho, soYeuCauCho;   // số việc chờ duyệt, hiện trong menu chuông
     private final Map<String, TrangAdmin> cacTrang = new LinkedHashMap<>();
     private final Map<String, JButton> cacMuc = new LinkedHashMap<>();
 
@@ -95,9 +96,7 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         btnThuGonMenu.addActionListener(e -> { sidebar.setVisible(!sidebar.isVisible()); mainPanel.revalidate(); });
         btnThuGonMenu.setIcon(Icons.of(Icons.MENU, 20, Theme.TEXT));
         txtTimNhanh.addActionListener(e -> timTaiKhoan(txtTimNhanh.getText().trim()));
-        btnThongBao.setIcon(Icons.of(Icons.BELL, 18, Theme.TEXT));
-        btnThongBao.setToolTipText("Xem kế hoạch, thông báo và yêu cầu đang chờ xử lý trong Tổng quan");
-        btnThongBao.addActionListener(e -> moTrang(TONG_QUAN));
+        trangTriChuong();
         btnTaiKhoan.setText(tenDangNhap);
         btnTaiKhoan.setIcon(UI.avatar(UI.vietTat(tenDangNhap), 30, Theme.SIDEBAR));
         JPopupMenu popup = new JPopupMenu();
@@ -159,6 +158,69 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         pnlChanMenu.add(btnDangXuat, BorderLayout.SOUTH);
     }
 
+    /** Nút chuông giống bên Sinh viên: icon chuông + chấm đỏ đếm số việc chờ. Bấm để xem danh sách việc chờ. */
+    private void trangTriChuong() {
+        Icon chuong = Icons.of(Icons.BELL, 22, Theme.TEXT);
+        btnThongBao.setText("");
+        btnThongBao.setIcon(new Icon() {
+            @Override
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                chuong.paintIcon(c, g, x + 4, y + 7);
+                String so = lblSoViecCanXuLy.getText();
+                if (so.isEmpty()) return;
+                Graphics2D g2 = Theme.muot(g);
+                g2.setColor(Theme.DANGER);
+                g2.fillOval(x + 17, y + 1, 17, 17);
+                g2.setColor(Color.WHITE);
+                g2.setFont(Theme.font(Font.BOLD, 9));
+                FontMetrics fm = g2.getFontMetrics();
+                g2.drawString(so, x + 17 + (17 - fm.stringWidth(so)) / 2, y + 1 + (17 + fm.getAscent() - fm.getDescent()) / 2);
+                g2.dispose();
+            }
+
+            @Override
+            public int getIconWidth() {
+                return 36;
+            }
+
+            @Override
+            public int getIconHeight() {
+                return 36;
+            }
+        });
+        btnThongBao.setContentAreaFilled(false);
+        btnThongBao.setBorderPainted(false);
+        btnThongBao.setOpaque(false);
+        btnThongBao.setBorder(new EmptyBorder(0, 0, 0, 0));
+        btnThongBao.setPreferredSize(new Dimension(38, 38));
+        btnThongBao.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnThongBao.setToolTipText("Việc đang chờ xử lý");
+        lblSoViecCanXuLy.setVisible(false);   // số được vẽ ngay trên chuông
+        btnThongBao.addActionListener(e -> hienMenuChuong());
+    }
+
+    /** Bấm chuông: menu nhỏ liệt kê các loại việc đang chờ kèm số lượng, bấm dòng nào mở trang đó. */
+    private void hienMenuChuong() {
+        JPopupMenu menu = new JPopupMenu();
+        JLabel tieuDe = UI.nhan("Việc đang chờ xử lý", Theme.BODY_BOLD, Theme.TEXT);
+        tieuDe.setBorder(new EmptyBorder(8, 12, 6, 12));
+        menu.add(tieuDe);
+        menu.addSeparator();
+        themMucChuong(menu, "Kế hoạch sự kiện chờ duyệt", soKeHoachCho, Icons.CALENDAR, SU_KIEN);
+        themMucChuong(menu, "Thông báo chờ duyệt", soThongBaoCho, Icons.BELL, THONG_BAO);
+        themMucChuong(menu, "Yêu cầu tài khoản chờ duyệt", soYeuCauCho, Icons.USER, TAI_KHOAN);
+        menu.show(btnThongBao, btnThongBao.getWidth() - menu.getPreferredSize().width, btnThongBao.getHeight());
+        capNhatChuong();
+    }
+
+    private void themMucChuong(JPopupMenu menu, String ten, long so, String icon, String trang) {
+        JMenuItem muc = new JMenuItem(ten + "   (" + so + ")", Icons.of(icon, 16, so > 0 ? Theme.DANGER : Theme.MUTED));
+        muc.setFont(so > 0 ? Theme.BODY_BOLD : Theme.BODY);
+        muc.setBorder(new EmptyBorder(6, 8, 6, 16));
+        muc.addActionListener(e -> moTrang(trang));
+        menu.add(muc);
+    }
+
     private void dangXuat() {
         if (HopThoai.xacNhan(mainPanel, "Đăng xuất", "Bạn có chắc muốn đăng xuất khỏi hệ thống?",
                 "Đăng xuất", UI.Kieu.NGUY_HIEM)) {
@@ -201,17 +263,20 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
             return;
         }
         dangTaiChuong = true;
-        new SwingWorker<Long, Void>() {
+        new SwingWorker<JsonObject, Void>() {
             @Override
-            protected Long doInBackground() throws Exception {
-                JsonObject o = Api.obj(Api.get("/api/admin/tong-quan"));
-                return Api.n(o, "tongViecCanXuLy");
+            protected JsonObject doInBackground() throws Exception {
+                return Api.obj(Api.get("/api/admin/tong-quan"));
             }
 
             @Override
             protected void done() {
                 try {
-                    long so = get();
+                    JsonObject o = get();
+                    soKeHoachCho = Api.n(o, "keHoachChoDuyet");
+                    soThongBaoCho = Api.n(o, "thongBaoChoDuyet");
+                    soYeuCauCho = Api.n(o, "yeuCauChoDuyet");
+                    long so = Api.n(o, "tongViecCanXuLy");
                     lblSoViecCanXuLy.setText(so <= 0 ? "" : (so > 9 ? "9+" : String.valueOf(so)));
                     lblSoViecCanXuLy.setToolTipText(so + " việc đang chờ xử lý");
                 } catch (ExecutionException ex) {
@@ -222,6 +287,7 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
                     lblSoViecCanXuLy.setText("!");
                     lblSoViecCanXuLy.setToolTipText("Yêu cầu tải số việc đang chờ xử lý bị gián đoạn");
                 }
+                btnThongBao.repaint();
                 dangTaiChuong = false;
                 if (canTaiLaiChuong) {
                     canTaiLaiChuong = false;
@@ -455,8 +521,8 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         btnThongBao.setBackground(new java.awt.Color(0xFFFFFF));
         btnThongBao.setForeground(new java.awt.Color(0x243B53));
         btnThongBao.setFocusPainted(false);
-        btnThongBao.setPreferredSize(new java.awt.Dimension(130, 30));
-        btnThongBao.setText("Thông báo");
+        btnThongBao.setPreferredSize(new java.awt.Dimension(38, 38));
+        btnThongBao.setText("");
         panela265.add(btnThongBao, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 4, 0, 0, 0, null, null, null));
         lblSoViecCanXuLy = new javax.swing.JLabel();
         lblSoViecCanXuLy.setFont(new java.awt.Font("Segoe UI", 0, 12));
