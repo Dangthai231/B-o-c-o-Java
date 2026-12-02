@@ -34,7 +34,7 @@ public class SuKienSeeder implements CommandLineRunner {
     private final ThongBaoRepository thongBaoRepo;
 
     private LocalDateTime now;
-    private int soSuKienMoi, soDangKyMoi, soThongBaoMoi;
+    private int soSuKienMoi, soDangKyMoi, soThongBaoMoi, soSuKienDoiNgay;
 
     public SuKienSeeder(SuKienRepository suKienRepo, SinhVienRepository sinhVienRepo,
                         DangKySuKienRepository dangKyRepo,
@@ -53,7 +53,7 @@ public class SuKienSeeder implements CommandLineRunner {
     public void run(String... args) {
         if (!seedDemo) return;
         now = LocalDateTime.now().withHour(8).withMinute(0).withSecond(0).withNano(0);
-        soSuKienMoi = soDangKyMoi = soThongBaoMoi = 0;
+        soSuKienMoi = soDangKyMoi = soThongBaoMoi = soSuKienDoiNgay = 0;
 
         taoHoSoSinhVien();
 
@@ -128,7 +128,7 @@ public class SuKienSeeder implements CommandLineRunner {
                 "Seminar chuyển sang Hội trường nhà M (chờ Admin duyệt trước khi gửi tới sinh viên).");
 
         System.out.println("[SuKienSeeder] Đã thêm " + soSuKienMoi + " sự kiện, " + soDangKyMoi
-                + " lượt đăng ký, " + soThongBaoMoi + " thông báo mẫu.");
+                + " lượt đăng ký, " + soThongBaoMoi + " thông báo mẫu; dời ngày " + soSuKienDoiNgay + " sự kiện sắp tới.");
     }
 
     // Bỏ qua nếu đã có thông báo cùng mã (không ghi đè thông báo nhóm đã sửa)
@@ -182,18 +182,35 @@ public class SuKienSeeder implements CommandLineRunner {
     }
 
     // Đã có sự kiện cùng mã thì dùng lại, không ghi đè
+    /** Sự kiện đã có lượt "Đã tham gia" / "Vắng mặt" thì không dời ngày. */
+    private boolean daCoDiemDanh(Long suKienId) {
+        return dangKyRepo.findBySuKienId(suKienId).stream().anyMatch(d ->
+                HangSo.DK_DA_THAM_GIA.equals(d.getTrangThai()) || HangSo.DK_VANG_MAT.equals(d.getTrangThai()));
+    }
+
     private SuKien taoSuKien(String ma, String ten, String diaDiem, int soNgayTuHomNay, int soLuong,
                              String trangThai, String moTa) {
         SuKien daCo = suKienRepo.findByMaSuKien(ma).orElse(null);
         if (daCo != null) {
             // DongBoDuLieuCu chuyển sự kiện có trang_thai_duyet NULL -> "Chờ duyệt", làm sự kiện mẫu cũ bị ẩn với sinh viên.
             // Sự kiện mẫu do hệ thống tạo (không có người lập) thì duyệt lại; kế hoạch thật của cán bộ giữ nguyên.
-            if (HangSo.CHO_DUYET.equals(daCo.getTrangThaiDuyet())
-                    && (daCo.getNguoiTao() == null || daCo.getNguoiTao().isBlank())) {
+            boolean doiLai = false;
+            boolean suKienMau = daCo.getNguoiTao() == null || daCo.getNguoiTao().isBlank();
+            if (HangSo.CHO_DUYET.equals(daCo.getTrangThaiDuyet()) && suKienMau) {
                 daCo.setTrangThaiDuyet(HangSo.DA_DUYET);
-                return suKienRepo.save(daCo);
+                doiLai = true;
             }
-            return daCo;
+            // Sự kiện mẫu "sắp diễn ra" được tạo từ lâu nên đã qua ngày -> dời lại sau hôm nay (giữ khoảng cách ngày ban đầu)
+            // để lúc demo sinh viên vẫn đăng ký / hủy được. Sự kiện đã có điểm danh thì giữ nguyên.
+            if (soNgayTuHomNay > 0 && suKienMau && daCo.getThoiGianBatDau() != null
+                    && daCo.getThoiGianBatDau().isBefore(LocalDateTime.now()) && !daCoDiemDanh(daCo.getId())) {
+                LocalDateTime batDau = now.plusDays(soNgayTuHomNay);
+                daCo.setThoiGianBatDau(batDau);
+                daCo.setThoiGianKetThuc(batDau.plusHours(4));
+                soSuKienDoiNgay++;
+                doiLai = true;
+            }
+            return doiLai ? suKienRepo.save(daCo) : daCo;
         }
         return suKienRepo.findByMaSuKien(ma).orElseGet(() -> {
             LocalDateTime batDau = now.plusDays(soNgayTuHomNay);
