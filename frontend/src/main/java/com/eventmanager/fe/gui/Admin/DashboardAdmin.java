@@ -54,7 +54,8 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
 
     private void initComponents() {
         $$$setupUI$$$();
-        trangTriChanMenu();
+        lblBieuTuongTruong.setIcon(Icons.of(Icons.CAP, 28, new Color(0xB8D4F5)));
+        btnDangXuat.setIcon(Icons.of(Icons.LOGOUT, 18, new Color(0xE4EDF9)));
         cardLayout = (CardLayout) noiDung.getLayout();
         trangPhanQuyen = new PhanQuyenPanel(this);
         cacTrang.put(TONG_QUAN, new TongQuanPanel(this));
@@ -95,53 +96,6 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         btnTaiKhoan.addActionListener(e -> popup.show(btnTaiKhoan, 0, btnTaiKhoan.getHeight()));
         btnDangXuat.addActionListener(e -> dangXuat());
         moTrang(TONG_QUAN);
-    }
-
-    private void trangTriChanMenu() {
-        Color nen = sidebar.getBackground();
-        pnlChanMenu.setBackground(nen);
-        pnlChanMenu.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(0x224568)),
-                new EmptyBorder(18, 16, 18, 16)));
-
-        JPanel thongTin = new JPanel(new BorderLayout(10, 0));
-        thongTin.setOpaque(false);
-        thongTin.add(new JLabel(Icons.of(Icons.CAP, 28, new Color(0xB8D4F5))), BorderLayout.WEST);
-        JPanel chu = new JPanel();
-        chu.setOpaque(false);
-        chu.setLayout(new BoxLayout(chu, BoxLayout.Y_AXIS));
-        chu.add(UI.nhan("Đại học Điện lực", Theme.font(Font.BOLD, 13), Color.WHITE));
-        chu.add(Box.createVerticalStrut(5));
-        chu.add(UI.nhan("Kết nối tri thức", Theme.font(Font.PLAIN, 11), new Color(0xAAC0DA)));
-        chu.add(Box.createVerticalStrut(2));
-        chu.add(UI.nhan("Kiến tạo tương lai", Theme.font(Font.PLAIN, 11), new Color(0xAAC0DA)));
-        thongTin.add(chu, BorderLayout.CENTER);
-        pnlChanMenu.add(thongTin, BorderLayout.CENTER);
-
-        btnDangXuat = new JButton("Đăng xuất", Icons.of(Icons.LOGOUT, 18, new Color(0xE4EDF9))) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = Theme.muot(g);
-                g2.setColor(getModel().isPressed() ? new Color(0x244F7D)
-                        : getModel().isRollover() ? new Color(0x20456E) : new Color(0x16385D));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
-                g2.setColor(new Color(0x365777));
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        btnDangXuat.setFont(Theme.BODY_BOLD);
-        btnDangXuat.setForeground(new Color(0xE4EDF9));
-        btnDangXuat.setIconTextGap(10);
-        btnDangXuat.setContentAreaFilled(false);
-        btnDangXuat.setOpaque(false);
-        btnDangXuat.setBorder(new EmptyBorder(11, 16, 11, 16));
-        btnDangXuat.setFocusPainted(false);
-        btnDangXuat.setRolloverEnabled(true);
-        btnDangXuat.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnDangXuat.setPreferredSize(new Dimension(218, 42));
-        pnlChanMenu.add(btnDangXuat, BorderLayout.SOUTH);
     }
 
     /** Nút chuông giống bên Sinh viên: icon chuông. Bấm để xem danh sách việc chờ. */
@@ -280,6 +234,7 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
     private javax.swing.JPanel pnlThanhTren;
     private javax.swing.JPanel pnlLogo;
     private javax.swing.JPanel pnlChanMenu;
+    private javax.swing.JLabel lblBieuTuongTruong;
 
     private void $$$setupUI$$$() {
         mainPanel = new javax.swing.JPanel();
@@ -386,9 +341,38 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         btnBaoCao.setText("Báo cáo");
         panela253.add(btnBaoCao, new com.intellij.uiDesigner.core.GridConstraints(5, 0, 1, 1, 0, 1, 7, 0, null, null, null));
         pnlChanMenu = new javax.swing.JPanel();
-        pnlChanMenu.setLayout(new java.awt.BorderLayout(0, 16));
+        pnlChanMenu.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(4, 2, new java.awt.Insets(18, 16, 18, 16), 10, 4, false, false));
         pnlChanMenu.setBackground(new java.awt.Color(0x0B2B50));
         sidebar.add(pnlChanMenu, java.awt.BorderLayout.SOUTH);
+        lblBieuTuongTruong = new javax.swing.JLabel();
+        lblBieuTuongTruong.setText("");
+        pnlChanMenu.add(lblBieuTuongTruong, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 3, 1, 0, 0, 0, 0, null, null, null));
+        javax.swing.JLabel panela254 = new javax.swing.JLabel();
+        panela254.setFont(new java.awt.Font("Segoe UI", 1, 13));
+        panela254.setForeground(new java.awt.Color(0xFFFFFF));
+        panela254.setText("Đại học Điện lực");
+        pnlChanMenu.add(panela254, new com.intellij.uiDesigner.core.GridConstraints(0, 1, 1, 1, 8, 1, 7, 0, null, null, null));
+        javax.swing.JLabel panela255 = new javax.swing.JLabel();
+        panela255.setFont(new java.awt.Font("Segoe UI", 0, 11));
+        panela255.setForeground(new java.awt.Color(0xAAC0DA));
+        panela255.setText("Kết nối tri thức");
+        pnlChanMenu.add(panela255, new com.intellij.uiDesigner.core.GridConstraints(1, 1, 1, 1, 8, 1, 7, 0, null, null, null));
+        javax.swing.JLabel panela273 = new javax.swing.JLabel();
+        panela273.setFont(new java.awt.Font("Segoe UI", 0, 11));
+        panela273.setForeground(new java.awt.Color(0xAAC0DA));
+        panela273.setText("Kiến tạo tương lai");
+        pnlChanMenu.add(panela273, new com.intellij.uiDesigner.core.GridConstraints(2, 1, 1, 1, 8, 1, 7, 0, null, null, null));
+        btnDangXuat = new javax.swing.JButton();
+        btnDangXuat.setFont(new java.awt.Font("Segoe UI", 1, 13));
+        btnDangXuat.setBackground(new java.awt.Color(0x16385D));
+        btnDangXuat.setForeground(new java.awt.Color(0xE4EDF9));
+        btnDangXuat.setFocusPainted(false);
+        btnDangXuat.setPreferredSize(new java.awt.Dimension(218, 42));
+        btnDangXuat.setText("Đăng xuất");
+        btnDangXuat.setContentAreaFilled(false);
+        btnDangXuat.setOpaque(true);
+        btnDangXuat.setBorderPainted(false);
+        pnlChanMenu.add(btnDangXuat, new com.intellij.uiDesigner.core.GridConstraints(3, 0, 1, 2, 0, 1, 7, 0, null, null, null));
         pnlBenPhai = new javax.swing.JPanel();
         pnlBenPhai.setLayout(new java.awt.BorderLayout(12, 16));
         pnlBenPhai.setBackground(new java.awt.Color(0xF5F7FA));
