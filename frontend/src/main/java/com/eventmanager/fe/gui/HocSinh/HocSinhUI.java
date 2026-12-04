@@ -8,7 +8,6 @@ import com.toedter.calendar.JDateChooser;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.geom.RoundRectangle2D;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -42,15 +41,6 @@ public final class HocSinhUI {
     public static String thoiGian(String iso) {
         LocalDateTime t = docThoiGian(iso);
         return t == null ? (iso == null ? "" : iso) : t.format(FMT_THOI_GIAN);
-    }
-
-    // "2004-03-12" -> "12/03/2004"
-    public static String ngay(String iso) {
-        try {
-            return iso == null || iso.isEmpty() ? "" : LocalDate.parse(iso).format(FMT_NGAY);
-        } catch (RuntimeException e) {
-            return iso;
-        }
     }
 
     public static boolean daBatDau(String iso) {
@@ -100,49 +90,23 @@ public final class HocSinhUI {
         return switch (s == null ? "" : s) {
             case "Đã đăng ký", "Sắp diễn ra" -> new Color[]{Theme.PRIMARY, Theme.PRIMARY_SOFT};
             case "Đã tham gia", "Đang diễn ra" -> new Color[]{Theme.SUCCESS, Theme.SUCCESS_SOFT};
-            case "Vắng mặt", "Đã hủy" -> new Color[]{Theme.DANGER, Theme.DANGER_SOFT};
-            case "Mới" -> new Color[]{Theme.DANGER, Theme.DANGER_SOFT};
+            case "Vắng mặt", "Đã hủy", "Mới" -> new Color[]{Theme.DANGER, Theme.DANGER_SOFT};
             case "Đã kết thúc", "Chưa đăng ký", "" -> new Color[]{Theme.TEXT_2, Theme.GRAY_SOFT};
             default -> UI.mauTrangThai(s);
         };
     }
 
-    /** Viên thuốc (pill) có chấm tròn và chữ trạng thái. */
-    public static class Nhan extends JComponent {
-        private String chu = "";
-
+    /** Nhãn trạng thái: chấm tròn + chữ, tô màu theo trạng thái (bảng màu ở hàm mau). */
+    public static class Nhan extends JLabel {
         public Nhan(String chu) {
-            setFont(Theme.SMALL_BOLD);
-            setChu(chu);
-        }
-
-        public void setChu(String chu) {
-            this.chu = chu == null ? "" : chu;
-            revalidate();
-            repaint();
-        }
-
-        @Override
-        public Dimension getPreferredSize() {
-            FontMetrics fm = getFontMetrics(getFont());
-            return new Dimension(chu.isEmpty() ? 0 : fm.stringWidth(chu) + 32, 24);
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            if (chu.isEmpty()) return;
-            Graphics2D g2 = Theme.muot(g);
+            chu = chu == null ? "" : chu;
             Color[] m = mau(chu);
-            Dimension d = getPreferredSize();
-            int y = (getHeight() - d.height) / 2;
-            g2.setColor(m[1]);
-            g2.fill(new RoundRectangle2D.Double(0, y, d.width, d.height, d.height, d.height));
-            g2.setColor(m[0]);
-            g2.fillOval(10, y + d.height / 2 - 3, 6, 6);
-            g2.setFont(getFont());
-            FontMetrics fm = g2.getFontMetrics();
-            g2.drawString(chu, 22, y + (d.height - fm.getHeight()) / 2 + fm.getAscent());
-            g2.dispose();
+            setText(chu.isEmpty() ? "" : "● " + chu);
+            setFont(Theme.SMALL_BOLD);
+            setForeground(m[0]);
+            setBackground(m[1]);
+            setOpaque(!chu.isEmpty());
+            setBorder(new EmptyBorder(4, 10, 4, 10));
         }
     }
 

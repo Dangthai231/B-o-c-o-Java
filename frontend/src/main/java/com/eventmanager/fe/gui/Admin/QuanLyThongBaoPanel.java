@@ -34,15 +34,7 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
         $$$setupUI$$$();
         vungNoiDung.add(mainPanel, BorderLayout.CENTER);
         btnTaoThongBao.addActionListener(e -> formThongBao(null));
-        nutLocTrangThai = new JToggleButton[]{btnLocChoDuyet, btnLocDaDuyet, btnLocDaDang, btnLocTuChoi, btnLocDaGo, btnLocTatCa};
-        ButtonGroup nhomTrangThai = new ButtonGroup();
-        for (int i = 0; i < nutLocTrangThai.length; i++) {
-            final int viTri = i;
-            nhomTrangThai.add(nutLocTrangThai[i]);
-            nutLocTrangThai[i].addActionListener(e -> chonTrangThai(viTri));
-        }
-        nutLocTrangThai[0].setSelected(true);
-        toMauNutLoc(nutLocTrangThai, trangThaiDangChon);
+        ganNutLoc(this::taiDanhSach, btnLocChoDuyet, btnLocDaDuyet, btnLocDaDang, btnLocTuChoi, btnLocDaGo, btnLocTatCa);
         caiDatBang();
         henGio = new javax.swing.Timer(300, e -> taiDanhSach());
         henGio.setRepeats(false);
@@ -87,13 +79,6 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
         };
     }
 
-    private void chonTrangThai(int viTri) {
-        trangThaiDangChon = viTri;
-        nutLocTrangThai[viTri].setSelected(true);
-        toMauNutLoc(nutLocTrangThai, trangThaiDangChon);
-        taiDanhSach();
-    }
-
     @Override
     public void taiLai() {
         Api.chayNen(this, () -> Api.get("/api/admin/thong-bao/dem"), kq -> {
@@ -114,7 +99,7 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
         String tt = trangThaiDangChon == TAB.length - 1 ? "" : TAB[trangThaiDangChon];
         String url = "/api/admin/thong-bao?trangThai=" + Api.e(tt) + "&tuKhoa=" + Api.e(txtTimKiem.getText().trim());
         Api.chayNen(this, () -> Api.get(url), kq -> {
-            if (lanTai != lanTaiDanhSach) return;
+            if (lanTai != lanTaiDanhSach) return; // đã có lần tải mới hơn -> bỏ kết quả cũ
             dangHien.clear();
             bangThongBao.xoaHet();
             for (JsonElement el : Api.arr(kq)) {
@@ -131,21 +116,16 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
     private void doiTrangThai(JsonObject tb, String hanhDong) {
         long id = Api.n(tb, "id");
         String ten = Api.s(tb, "tieuDe");
-        String cauHoi, nut;
-        switch (hanhDong) {
-            case "duyet" -> {
-                nut = "Duyệt";
-                cauHoi = "Duyệt thông báo <b>" + ten + "</b>?";
-            }
-            case "dang" -> {
-                nut = "Đăng";
-                cauHoi = "Đăng thông báo <b>" + ten + "</b> tới <b>" + Api.s(tb, "doiTuong") + "</b>?";
-            }
-            default -> {
-                nut = "Gỡ";
-                cauHoi = "Gỡ thông báo <b>" + ten + "</b>? Người nhận sẽ không còn thấy thông báo này.";
-            }
-        }
+        String nut = switch (hanhDong) {
+            case "duyet" -> "Duyệt";
+            case "dang" -> "Đăng";
+            default -> "Gỡ";
+        };
+        String cauHoi = switch (hanhDong) {
+            case "duyet" -> "Duyệt thông báo <b>" + ten + "</b>?";
+            case "dang" -> "Đăng thông báo <b>" + ten + "</b> tới <b>" + Api.s(tb, "doiTuong") + "</b>?";
+            default -> "Gỡ thông báo <b>" + ten + "</b>? Người nhận sẽ không còn thấy thông báo này.";
+        };
         if (!HopThoai.xacNhan(this, nut + " thông báo", cauHoi, nut, "go".equals(hanhDong) ? UI.Kieu.NGUY_HIEM : UI.Kieu.CHINH)) return;
         Api.chayThaoTac(this, () -> Api.put("/api/admin/thong-bao/" + id + "/" + hanhDong, null), r -> {
             HopThoai.thanhCong(this, nut + " thông báo thành công");
@@ -173,15 +153,13 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
 
         d.nut(SuKienDialogs.nutDong(d, "Đóng", UI.Kieu.VIEN));
         if ("Chờ duyệt".equals(tt)) {
-            JButton tuChoi = SuKienDialogs.nutTuChoi(d, this, "Từ chối thông báo", "VD: nội dung chưa rõ ràng",
-                    "/api/admin/thong-bao/" + id + "/tu-choi", "Đã từ chối thông báo", this::taiLai);
-            d.nut(tuChoi);
+            d.nut(SuKienDialogs.nutTuChoi(d, this, "Từ chối thông báo", "VD: nội dung chưa rõ ràng",
+                    "/api/admin/thong-bao/" + id + "/tu-choi", "Đã từ chối thông báo", this::taiLai));
         }
         switch (tt) {
             case "Chờ duyệt" -> d.nut(nutDoiTrangThai(d, tb, "duyet", "Duyệt", Icons.CHECK, UI.Kieu.THANH_CONG));
             case "Đã duyệt" -> d.nut(nutDoiTrangThai(d, tb, "dang", "Đăng thông báo", Icons.SEND, UI.Kieu.THANH_CONG));
             case "Đã đăng" -> d.nut(nutDoiTrangThai(d, tb, "go", "Gỡ thông báo", Icons.TRASH, UI.Kieu.NGUY_HIEM));
-            default -> { }
         }
         d.hien();
     }
@@ -237,8 +215,6 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
 
     // GUI Designer: bố cục nằm trong file .form cùng tên.
     private javax.swing.JPanel mainPanel;
-    private int trangThaiDangChon;
-    private JToggleButton[] nutLocTrangThai;
     private JPanel pnlLocTrangThai;
     private JToggleButton btnLocChoDuyet;
     private JToggleButton btnLocDaDuyet;

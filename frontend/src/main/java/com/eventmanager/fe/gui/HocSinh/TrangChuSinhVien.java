@@ -49,10 +49,7 @@ public class TrangChuSinhVien extends TrangSinhVien {
         giua.setOpaque(false);
         JPanel hangThe = new JPanel(new GridLayout(1, 4, 16, 0));
         hangThe.setOpaque(false);
-        hangThe.add(theSapThamGia);
-        hangThe.add(theDaThamGia);
-        hangThe.add(theVangMat);
-        hangThe.add(theDangMo);
+        for (UI.StatCard the : new UI.StatCard[]{theSapThamGia, theDaThamGia, theVangMat, theDangMo}) hangThe.add(the);
         giua.add(hangThe, BorderLayout.NORTH);
 
         for (JPanel ds : new JPanel[]{dsSapToi, dsHoatDong}) {
@@ -155,28 +152,20 @@ public class TrangChuSinhVien extends TrangSinhVien {
         dong.setMaximumSize(new Dimension(Integer.MAX_VALUE, 64));
         dong.setAlignmentX(LEFT_ALIGNMENT);
 
-        // Ô ngày kiểu tờ lịch
-        UI.RoundPanel oNgay = new UI.RoundPanel(new GridLayout(2, 1), 10, Theme.PRIMARY_SOFT, null);
+        // Ô ngày kiểu tờ lịch: số ngày to, tháng nhỏ bên dưới
+        JLabel oNgay = new JLabel(batDau == null ? "--" : "<html><center><font size=5><b>" + batDau.getDayOfMonth()
+                + "</b></font><br>Th " + batDau.getMonthValue() + "</center></html>", SwingConstants.CENTER);
+        oNgay.setOpaque(true);
+        oNgay.setBackground(Theme.PRIMARY_SOFT);
+        oNgay.setForeground(Theme.PRIMARY);
         oNgay.setPreferredSize(new Dimension(52, 48));
-        JLabel ngay = UI.nhan(batDau == null ? "--" : String.valueOf(batDau.getDayOfMonth()), Theme.font(Font.BOLD, 17), Theme.PRIMARY);
-        JLabel thang = UI.nhan(batDau == null ? "" : "Th " + batDau.getMonthValue(), Theme.SMALL, Theme.PRIMARY);
-        ngay.setHorizontalAlignment(SwingConstants.CENTER);
-        thang.setHorizontalAlignment(SwingConstants.CENTER);
-        ngay.setVerticalAlignment(SwingConstants.BOTTOM);
-        thang.setVerticalAlignment(SwingConstants.TOP);
-        oNgay.add(ngay);
-        oNgay.add(thang);
         dong.add(oNgay, BorderLayout.WEST);
 
-        JPanel chu = new JPanel();
-        chu.setOpaque(false);
-        chu.setLayout(new BoxLayout(chu, BoxLayout.Y_AXIS));
-        chu.add(Box.createVerticalGlue());
-        chu.add(UI.nhan(Api.s(sk, "tenSuKien"), Theme.BODY_BOLD, Theme.TEXT));
-        chu.add(Box.createVerticalStrut(3));
         String gio = batDau == null ? "" : String.format("%02d:%02d", batDau.getHour(), batDau.getMinute());
+        JPanel chu = new JPanel(new GridLayout(0, 1, 0, 3)); // tên sự kiện ở trên, giờ + địa điểm ở dưới
+        chu.setOpaque(false);
+        chu.add(UI.nhan(Api.s(sk, "tenSuKien"), Theme.BODY_BOLD, Theme.TEXT));
         chu.add(UI.nhan(gio + "  •  " + Api.s(sk, "diaDiem"), Theme.SMALL, Theme.MUTED));
-        chu.add(Box.createVerticalGlue());
         dong.add(chu, BorderLayout.CENTER);
         if (!trangThaiToi.isEmpty()) {
             JPanel boc = new JPanel(new GridBagLayout());
@@ -190,17 +179,7 @@ public class TrangChuSinhVien extends TrangSinhVien {
         dong.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                ChiTietSuKien.hien(TrangChuSinhVien.this, Api.n(sk, "id"), dieuHuong.tenDangNhap(), TrangChuSinhVien.this::taiLai);
-            }
-
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                dong.setNen(Theme.ROW_HOVER);
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                dong.setNen(Color.WHITE);
+                ChiTietSuKien.hien(TrangChuSinhVien.this, Api.n(sk, "id"), TrangChuSinhVien.this::taiLai);
             }
         });
         return dong;
@@ -209,7 +188,7 @@ public class TrangChuSinhVien extends TrangSinhVien {
     private record HoatDong(LocalDateTime luc, String lucIso, String hanhDong, String tenSuKien, String trangThai) {
     }
 
-    /** Một dòng hoạt động: chấm icon tròn | "Hành động" + tên sự kiện | thời gian. */
+    /** Một dòng hoạt động: icon | "Hành động" + tên sự kiện | thời gian. */
     private JComponent dongHoatDong(HoatDong h) {
         JPanel dong = new JPanel(new BorderLayout(12, 0));
         dong.setOpaque(false);
@@ -223,34 +202,16 @@ public class TrangChuSinhVien extends TrangSinhVien {
             case "Vắng mặt", "Đã hủy" -> Icons.X;
             default -> Icons.CALENDAR;
         };
-        JLabel tron = new JLabel(Icons.of(icon, 18, mau[0])) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = Theme.muot(g);
-                g2.setColor(mau[1]);
-                g2.fillOval(0, 0, getWidth() - 1, getHeight() - 1);
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        tron.setPreferredSize(new Dimension(38, 38));
-        tron.setHorizontalAlignment(SwingConstants.CENTER);
-        JPanel bocTron = new JPanel(new GridBagLayout());
-        bocTron.setOpaque(false);
-        bocTron.add(tron);
-        dong.add(bocTron, BorderLayout.WEST);
+        JLabel oIcon = new JLabel(Icons.of(icon, 18, mau[0]), SwingConstants.CENTER);
+        oIcon.setOpaque(true);
+        oIcon.setBackground(mau[1]);
+        oIcon.setPreferredSize(new Dimension(38, 38));
+        dong.add(oIcon, BorderLayout.WEST);
 
-        JPanel chu = new JPanel();
+        JPanel chu = new JPanel(new GridLayout(0, 1, 0, 2)); // hành động (tô màu) ở trên, tên sự kiện ở dưới
         chu.setOpaque(false);
-        chu.setLayout(new BoxLayout(chu, BoxLayout.Y_AXIS));
-        JPanel dongDau = UI.hang(6, UI.nhan(h.hanhDong, Theme.SMALL_BOLD, mau[0]));
-        ((FlowLayout) dongDau.getLayout()).setHgap(0);
-        dongDau.setAlignmentX(LEFT_ALIGNMENT);
-        JLabel ten = UI.nhan(h.tenSuKien, Theme.BODY, Theme.TEXT);
-        ten.setAlignmentX(LEFT_ALIGNMENT);
-        chu.add(dongDau);
-        chu.add(Box.createVerticalStrut(2));
-        chu.add(ten);
+        chu.add(UI.nhan(h.hanhDong, Theme.SMALL_BOLD, mau[0]));
+        chu.add(UI.nhan(h.tenSuKien, Theme.BODY, Theme.TEXT));
         dong.add(chu, BorderLayout.CENTER);
 
         JLabel luc = UI.nhan(HocSinhUI.truoc(h.lucIso), Theme.SMALL, Theme.MUTED);

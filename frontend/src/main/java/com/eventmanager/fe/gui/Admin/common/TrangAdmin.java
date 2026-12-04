@@ -47,6 +47,33 @@ public abstract class TrangAdmin extends JPanel {
         if (soTacVu == 0) lblTrangThai.setText(ketQua);
     }
 
+    // ----- Hàng nút lọc trạng thái (dùng ở trang Sự kiện và Thông báo) -----
+    protected JToggleButton[] nutLocTrangThai;
+    protected int trangThaiDangChon;
+    private Runnable khiDoiLoc;
+
+    /** Gắn hàng nút lọc: chọn sẵn nút đầu tiên; bấm nút nào thì chonTrangThai(nút đó). */
+    protected void ganNutLoc(Runnable khiDoi, JToggleButton... nut) {
+        nutLocTrangThai = nut;
+        khiDoiLoc = khiDoi;
+        ButtonGroup nhom = new ButtonGroup(); // chỉ 1 nút được chọn
+        for (int i = 0; i < nut.length; i++) {
+            final int viTri = i;
+            nhom.add(nut[i]);
+            nut[i].addActionListener(e -> chonTrangThai(viTri));
+        }
+        nut[0].setSelected(true);
+        toMauNutLoc(nut, 0);
+    }
+
+    /** Chọn nút lọc thứ viTri, tô màu lại rồi tải lại danh sách. */
+    protected void chonTrangThai(int viTri) {
+        trangThaiDangChon = viTri;
+        nutLocTrangThai[viTri].setSelected(true);
+        toMauNutLoc(nutLocTrangThai, viTri);
+        khiDoiLoc.run();
+    }
+
     /** Nút lọc đang chọn có nền xanh, chữ trắng; các nút còn lại nền nhạt. */
     protected void toMauNutLoc(JToggleButton[] nut, int dangChon) {
         for (int i = 0; i < nut.length; i++) {
@@ -60,7 +87,6 @@ public abstract class TrangAdmin extends JPanel {
     public interface DieuHuong {
         void moTrang(String ma);
         void phanQuyenCho(long taiKhoanId);
-        String tenDangNhap();
     }
 
     // GUI Designer: bố cục nằm trong file .form cùng tên.

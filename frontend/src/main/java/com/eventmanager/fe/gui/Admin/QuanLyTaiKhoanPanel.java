@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * MÀN HÌNH "QUẢN LÝ TÀI KHOẢN" (frmTaotaikhoan + frmTraCuu + frmQuanLyTrangThaiTK + frmDuyetThayDoi)
  *
- *   [Tổng tài khoản] [Đang hoạt động] [Bị khóa] [Chờ duyệt]       <- 4 thẻ số liệu
+ *   [Tổng tài khoản] [Đang hoạt động] [Bị khóa]                   <- 3 thẻ số liệu
  *   ┌ Danh sách tài khoản | Duyệt thay đổi thông tin ─── [+ Tạo tài khoản] ┐
  *   │ [Tìm theo họ tên, email...] [Vai trò ▾] [Trạng thái ▾]               │
  *   │ Bảng tài khoản ...                                                   │
@@ -100,14 +100,11 @@ public class QuanLyTaiKhoanPanel extends TrangAdmin {
 
     private void xuLyThaoTac(String ma, int dong) {
         JsonObject tk = dsHienTai.get(dong);
-        long id = Api.n(tk, "id");
         switch (ma) {
             case "xem" -> TaiKhoanDialogs.chiTiet(this, tk, dieuHuong);
             case "sua" -> TaiKhoanDialogs.formTaiKhoan(this, tk, this::taiLai);
             case "khoa", "mo" -> doiTrangThai(tk, ma.equals("khoa") ? "BI_KHOA" : "HOAT_DONG");
             case "them" -> hienMenuThem(tk, dong);
-            default -> {
-            }
         }
     }
 
@@ -152,7 +149,7 @@ public class QuanLyTaiKhoanPanel extends TrangAdmin {
         String loc = (String) cboTrangThaiYeuCau.getSelectedItem();
         String tt = "Tất cả".equals(loc) ? "" : loc;
         Api.chayNen(this, () -> Api.get("/api/admin/yeu-cau?trangThai=" + Api.e(tt)), kq -> {
-            if (lanTai != lanTaiYeuCau) return;
+            if (lanTai != lanTaiYeuCau) return; // đã có lần tải mới hơn -> bỏ kết quả cũ
             bangYeuCau.xoaHet();
             for (JsonElement el : Api.arr(kq)) {
                 JsonObject o = el.getAsJsonObject();
@@ -185,7 +182,7 @@ public class QuanLyTaiKhoanPanel extends TrangAdmin {
         String url = "/api/admin/tai-khoan?tuKhoa=" + Api.e(tuKhoa) + "&vaiTro=" + vaiTro + "&trangThai=" + trangThai
                 + "&trang=" + Math.max(trang, 0) + "&kichThuoc=" + KICH_THUOC_TRANG;
         Api.chayNen(this, () -> Api.get(url), kq -> {
-            if (lanTai != lanTaiDanhSach) return;
+            if (lanTai != lanTaiDanhSach) return; // đã có lần tải mới hơn -> bỏ kết quả cũ
             JsonObject o = Api.obj(kq);
             int tongTrang = (int) Api.n(o, "tongTrang");
             // Trang hiện tại vượt quá (VD: vừa khóa dòng cuối khi đang lọc) -> lùi về trang cuối

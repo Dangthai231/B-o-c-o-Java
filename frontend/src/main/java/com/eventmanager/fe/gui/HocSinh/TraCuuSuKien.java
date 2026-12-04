@@ -39,31 +39,16 @@ public class TraCuuSuKien extends TrangSinhVien {
         UI.RoundPanel the = UI.card(new BorderLayout(0, 14), 0);
         the.setBorder(new EmptyBorder(16, 16, 14, 16));
 
-        // --- Thanh lọc ---
-        JPanel loc = new JPanel(new GridBagLayout());
-        loc.setOpaque(false);
-        GridBagConstraints g = new GridBagConstraints();
-        g.fill = GridBagConstraints.HORIZONTAL;
-        g.weightx = 1;
+        // --- Thanh lọc: ô tìm giãn hết chỗ trống, các bộ lọc khác xếp hàng bên phải ---
         oTim.setPreferredSize(new Dimension(240, 38));
-        loc.add(oTim, g);
-        g.weightx = 0;
-        g.insets = new Insets(0, 12, 0, 0);
-        loc.add(UI.nhan("Từ", Theme.SMALL_BOLD, Theme.TEXT_2), g);
-        g.insets = new Insets(0, 6, 0, 0);
-        loc.add(dcTuNgay, g);
-        g.insets = new Insets(0, 10, 0, 0);
-        loc.add(UI.nhan("đến", Theme.SMALL_BOLD, Theme.TEXT_2), g);
-        g.insets = new Insets(0, 6, 0, 0);
-        loc.add(dcDenNgay, g);
-        g.insets = new Insets(0, 12, 0, 0);
         cbTrangThai.setPreferredSize(new Dimension(170, 38));
-        loc.add(cbTrangThai, g);
         UI.FlatButton btnTim = UI.nut("Tìm", Icons.SEARCH, UI.Kieu.CHINH);
-        loc.add(btnTim, g);
-        g.insets = new Insets(0, 8, 0, 0);
         UI.FlatButton btnLamMoi = UI.nutIcon(Icons.REFRESH, "Xóa bộ lọc");
-        loc.add(btnLamMoi, g);
+        JPanel loc = new JPanel(new BorderLayout(12, 0));
+        loc.setOpaque(false);
+        loc.add(oTim, BorderLayout.CENTER);
+        loc.add(UI.hang(8, UI.nhan("Từ", Theme.SMALL_BOLD, Theme.TEXT_2), dcTuNgay,
+                UI.nhan("đến", Theme.SMALL_BOLD, Theme.TEXT_2), dcDenNgay, cbTrangThai, btnTim, btnLamMoi), BorderLayout.EAST);
         the.add(loc, BorderLayout.NORTH);
 
         // --- Bảng ---
@@ -83,9 +68,9 @@ public class TraCuuSuKien extends TrangSinhVien {
                     JsonObject sk = dangHien.get(dong);
                     long id = Api.n(sk, "id");
                     if (ma.equals("chitiet")) {
-                        ChiTietSuKien.hien(this, id, dieuHuong.tenDangNhap(), this::taiLai);
+                        ChiTietSuKien.hien(this, id, this::taiLai);
                     } else {
-                        ChiTietSuKien.dangKy(this, id, Api.s(sk, "tenSuKien"), dieuHuong.tenDangNhap(), this::taiLai);
+                        ChiTietSuKien.dangKy(this, id, Api.s(sk, "tenSuKien"), this::taiLai);
                     }
                 });
         bang.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -93,7 +78,7 @@ public class TraCuuSuKien extends TrangSinhVien {
             public void mouseClicked(java.awt.event.MouseEvent e) {
                 int r = bang.rowAtPoint(e.getPoint());
                 if (e.getClickCount() == 2 && r >= 0) {
-                    ChiTietSuKien.hien(TraCuuSuKien.this, bang.idDong(r), dieuHuong.tenDangNhap(), TraCuuSuKien.this::taiLai);
+                    ChiTietSuKien.hien(TraCuuSuKien.this, bang.idDong(r), TraCuuSuKien.this::taiLai);
                 }
             }
         });

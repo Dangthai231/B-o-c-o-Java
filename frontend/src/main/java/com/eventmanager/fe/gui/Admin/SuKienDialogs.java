@@ -24,15 +24,15 @@ final class SuKienDialogs {
     }
 
     // ======================= TẠO / CẬP NHẬT SỰ KIỆN =======================
-    static void formSuKien(Component cha, Long id, String nguoiTao, Runnable xongThi) {
+    static void formSuKien(Component cha, Long id, Runnable xongThi) {
         if (id == null) {
-            hienForm(cha, null, nguoiTao, xongThi);
+            hienForm(cha, null, xongThi);
         } else {
-            Api.chayNen(cha, () -> Api.get("/api/admin/su-kien/" + id), kq -> hienForm(cha, Api.obj(kq), nguoiTao, xongThi));
+            Api.chayNen(cha, () -> Api.get("/api/admin/su-kien/" + id), kq -> hienForm(cha, Api.obj(kq), xongThi));
         }
     }
 
-    private static void hienForm(Component cha, JsonObject sk, String nguoiTao, Runnable xongThi) {
+    private static void hienForm(Component cha, JsonObject sk, Runnable xongThi) {
         boolean laSua = sk != null;
         HopThoai.FormDialog d = new HopThoai.FormDialog(cha, laSua ? "Cập nhật sự kiện" : "Tạo sự kiện mới",
                 laSua ? "Mã sự kiện: " + Api.s(sk, "maSuKien") : "Sự kiện do Quản trị viên tạo được duyệt ngay", 600);

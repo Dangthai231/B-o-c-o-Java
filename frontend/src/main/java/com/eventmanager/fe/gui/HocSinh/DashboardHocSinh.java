@@ -3,16 +3,17 @@ package com.eventmanager.fe.gui.HocSinh;
 import com.eventmanager.fe.api.Api;
 import com.eventmanager.fe.gui.Admin.common.*;
 import com.eventmanager.fe.gui.Login.Login;
+import com.google.gson.JsonElement;
 
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
+ * KHUNG CHÍNH của Sinh viên (bố cục kéo thả trong DashboardHocSinh.form, giống DashboardAdmin):
+ * menu bên trái, thanh trên (ô tìm nhanh, chuông, tài khoản), vùng nội dung CardLayout.
  * Mỗi màn hình là một file riêng trong gói HocSinh, cùng kế thừa TrangSinhVien.
  */
 public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
@@ -24,14 +25,9 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
     public static final String THONG_BAO = "thongbao";
 
     private final String currentUsername;
-    private JPanel mainPanel;
-    private JPanel sidebar;
-    private final CardLayout cardLayout = new CardLayout();
-    private final JPanel noiDung = new JPanel(cardLayout);
-    private final Map<String, MucMenu> cacMuc = new LinkedHashMap<>();
+    private CardLayout cardLayout;
+    private final Map<String, JButton> cacMuc = new LinkedHashMap<>();
     private final Map<String, TrangSinhVien> cacTrang = new LinkedHashMap<>();
-    private final JLabel lblTaiKhoan = new JLabel();
-    private final JLabel lblSoChuong = new JLabel("", SwingConstants.CENTER);
 
     // Các trang con
     private TraCuuSuKien traCuuSuKien;
@@ -46,210 +42,78 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
     }
 
     private void initComponents() {
-        mainPanel = new JPanel(new BorderLayout());
-        mainPanel.setPreferredSize(new Dimension(1220, 740));
+        $$$setupUI$$$();
+        lblBieuTuongTruong.setIcon(Icons.of(Icons.CAP, 28, new Color(0xB8D4F5)));
+        btnDangXuat.setIcon(Icons.of(Icons.LOGOUT, 18, new Color(0xE4EDF9)));
+        cardLayout = (CardLayout) noiDung.getLayout();
 
-        // 1. Khởi tạo các trang con (mỗi trang tự gọi API khi được mở)
+        // 1. Các trang con (mỗi trang tự gọi API khi được mở)
         traCuuSuKien = new TraCuuSuKien(this);
         cacTrang.put(TRANG_CHU, new TrangChuSinhVien(this));
         cacTrang.put(TRA_CUU, traCuuSuKien);
         cacTrang.put(CUA_TOI, new SuKienCuaToi(this));
         cacTrang.put(THONG_BAO, new ThongBaoSinhVien(this));
-        cacTrang.put(CA_NHAN, new ThongTinCaNhan(this, this::capNhatTenHienThi));
-
-        noiDung.setBackground(Theme.BG);
+        cacTrang.put(CA_NHAN, new ThongTinCaNhan(this));
         cacTrang.forEach((ma, trang) -> noiDung.add(trang, ma));
 
-        // 2. Ghép khung: Sidebar bên trái + (Thanh trên + Nội dung) bên phải
-        mainPanel.add(taoSidebar(), BorderLayout.WEST);
-        JPanel phai = new JPanel(new BorderLayout());
-        phai.add(taoThanhTren(), BorderLayout.NORTH);
-        phai.add(noiDung, BorderLayout.CENTER);
-        mainPanel.add(phai, BorderLayout.CENTER);
+        // 2. Menu bên trái
+        ganMuc(TRANG_CHU, btnTrangChu, Icons.HOME);
+        ganMuc(TRA_CUU, btnTraCuu, Icons.SEARCH);
+        ganMuc(CUA_TOI, btnCuaToi, Icons.CALENDAR);
+        ganMuc(THONG_BAO, btnXemThongBao, Icons.BELL);
+        ganMuc(CA_NHAN, btnCaNhan, Icons.USER);
+        btnDangXuat.addActionListener(e -> dangXuat());
+
+        // 3. Thanh trên: thu gọn menu, tìm nhanh, chuông, tài khoản
+        btnThuGonMenu.setIcon(Icons.of(Icons.MENU, 20, Theme.TEXT));
+        btnThuGonMenu.addActionListener(e -> { sidebar.setVisible(!sidebar.isVisible()); mainPanel.revalidate(); });
+        txtTimNhanh.addActionListener(e -> {   // Enter -> mở Tra cứu với từ khóa đó
+            timSuKien(txtTimNhanh.getText().trim());
+            txtTimNhanh.setText("");
+        });
+        btnThongBao.setIcon(Icons.of(Icons.BELL, 22, Theme.TEXT));
+        btnThongBao.setForeground(Theme.DANGER);
+        btnThongBao.setFont(Theme.BODY_BOLD);
+        btnThongBao.setPreferredSize(new Dimension(64, 38));
+        btnThongBao.setToolTipText("Thông báo");
+        btnThongBao.addActionListener(e -> moTrang(THONG_BAO));
+
+        btnTaiKhoan.setText(currentUsername);
+        btnTaiKhoan.setIcon(UI.avatar("SV", 30, Theme.SIDEBAR));
+        JPopupMenu popup = new JPopupMenu();
+        JMenuItem caNhan = new JMenuItem("Thông tin cá nhân");
+        caNhan.addActionListener(e -> moTrang(CA_NHAN)); popup.add(caNhan);
+        JMenuItem doiMatKhau = new JMenuItem("Đổi mật khẩu");
+        doiMatKhau.addActionListener(e -> HopThoai.doiMatKhau(mainPanel)); popup.add(doiMatKhau);
+        JMenuItem dangXuat = new JMenuItem("Đăng xuất");
+        dangXuat.addActionListener(e -> dangXuat()); popup.add(dangXuat);
+        btnTaiKhoan.addActionListener(e -> popup.show(btnTaiKhoan, 0, btnTaiKhoan.getHeight()));
 
         moTrang(TRANG_CHU);
-        capNhatTenHienThi();
         capNhatChuong();
-
-        // Tự nới rộng cửa sổ nếu màn hình đủ lớn
-        mainPanel.addHierarchyListener(e -> {
-            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && mainPanel.isShowing()) {
-                Window w = SwingUtilities.getWindowAncestor(mainPanel);
-                Rectangle manHinh = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
-                if (w != null && w.getWidth() < 1280 && manHinh.width >= 1300 && manHinh.height >= 800) {
-                    w.setSize(1280, 780);
-                    w.setLocationRelativeTo(null);
-                }
-            }
-        });
     }
 
-    // ======================= THANH BÊN TRÁI =======================
-    private JPanel taoSidebar() {
-        sidebar = new JPanel(new BorderLayout());
-        sidebar.setBackground(Theme.SIDEBAR);
-        sidebar.setPreferredSize(new Dimension(228, 0));
-
-        JPanel logo = new JPanel(new BorderLayout(10, 0));
-        logo.setOpaque(false);
-        logo.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.SIDEBAR_LINE),
-                new EmptyBorder(18, 14, 18, 8)));
-        logo.add(new JLabel(Icons.of(Icons.CAP, 28, Color.WHITE)), BorderLayout.WEST);
-        JPanel chuLogo = new JPanel();
-        chuLogo.setOpaque(false);
-        chuLogo.setLayout(new BoxLayout(chuLogo, BoxLayout.Y_AXIS));
-        chuLogo.add(UI.nhan("HỆ THỐNG QUẢN LÝ SỰ KIỆN", Theme.font(Font.BOLD, 11), Color.WHITE));
-        chuLogo.add(Box.createVerticalStrut(3));
-        chuLogo.add(UI.nhan("Cổng thông tin Sinh viên", Theme.font(Font.PLAIN, 10), Theme.SIDEBAR_TEXT));
-        logo.add(chuLogo, BorderLayout.CENTER);
-        sidebar.add(logo, BorderLayout.NORTH);
-
-        JPanel menu = new JPanel();
-        menu.setOpaque(false);
-        menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
-        menu.setBorder(new EmptyBorder(14, 12, 12, 12));
-        themMuc(menu, TRANG_CHU, "Trang chủ", Icons.HOME);
-        themMuc(menu, TRA_CUU, "Tra cứu sự kiện", Icons.SEARCH);
-        themMuc(menu, CUA_TOI, "Sự kiện của tôi", Icons.CALENDAR);
-        themMuc(menu, THONG_BAO, "Thông báo", Icons.BELL);
-        themMuc(menu, CA_NHAN, "Thông tin cá nhân", Icons.USER);
-        sidebar.add(menu, BorderLayout.CENTER);
-
-        JPanel chan = new JPanel(new BorderLayout(0, 10));
-        chan.setOpaque(false);
-        chan.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.SIDEBAR_LINE),
-                new EmptyBorder(10, 12, 14, 12)));
-        chan.add(new MucMenu("Đăng xuất", Icons.LOGOUT, this::dangXuat), BorderLayout.NORTH);
-        JPanel chuChan = new JPanel(new BorderLayout(8, 0));
-        chuChan.setOpaque(false);
-        chuChan.add(new JLabel(Icons.of(Icons.CAP, 20, Theme.SIDEBAR_TEXT)), BorderLayout.WEST);
-        JPanel dongChu = new JPanel();
-        dongChu.setOpaque(false);
-        dongChu.setLayout(new BoxLayout(dongChu, BoxLayout.Y_AXIS));
-        dongChu.add(UI.nhan("Đại học Điện lực", Theme.font(Font.PLAIN, 11), Color.WHITE));
-        dongChu.add(UI.nhan("Liên Chi đoàn Công nghệ thông tin", Theme.font(Font.PLAIN, 9), Theme.SIDEBAR_TEXT));
-        chuChan.add(dongChu, BorderLayout.CENTER);
-        chan.add(chuChan, BorderLayout.SOUTH);
-        sidebar.add(chan, BorderLayout.SOUTH);
-        return sidebar;
+    /** Ô tìm nhanh có chữ gợi ý và icon kính lúp (custom-create trong file .form). */
+    private void createUIComponents() {
+        txtTimNhanh = UI.oTimKiem("Tìm sự kiện rồi nhấn Enter...");
     }
 
-    private void themMuc(JPanel menu, String ma, String ten, String icon) {
-        MucMenu m = new MucMenu(ten, icon, () -> moTrang(ma));
-        cacMuc.put(ma, m);
-        menu.add(m);
-        menu.add(Box.createVerticalStrut(4));
+    /** Gắn icon cho nút menu và cho nó mở đúng trang. */
+    private void ganMuc(String ma, JButton nut, String icon) {
+        cacMuc.put(ma, nut);
+        nut.setIcon(Icons.of(icon, 18, Color.WHITE));
+        nut.addActionListener(e -> moTrang(ma));
     }
 
-    // ======================= THANH TRÊN CÙNG =======================
-    private JPanel taoThanhTren() {
-        JPanel tren = new JPanel(new BorderLayout());
-        tren.setBackground(Color.WHITE);
-        tren.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
-                new EmptyBorder(10, 18, 10, 22)));
-
-        JLabel hamburger = new JLabel(Icons.of(Icons.MENU, 22, Theme.TEXT));
-        hamburger.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        hamburger.setToolTipText("Ẩn / hiện menu bên trái");
-        hamburger.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                sidebar.setVisible(!sidebar.isVisible());
-                mainPanel.revalidate();
-            }
-        });
-        tren.add(hamburger, BorderLayout.WEST);
-
-        // Gõ tên sự kiện rồi Enter -> mở Tra cứu với từ khóa đó
-        UI.TextFieldDep timNhanh = UI.oTimKiem("Tìm sự kiện rồi nhấn Enter...");
-        timNhanh.setPreferredSize(new Dimension(280, 36));
-        timNhanh.addActionListener(e -> {
-            timSuKien(timNhanh.getText().trim());
-            timNhanh.setText("");
-        });
-
-        lblTaiKhoan.setFont(Theme.BODY_BOLD);
-        lblTaiKhoan.setForeground(Theme.TEXT);
-        lblTaiKhoan.setIconTextGap(10);
-        JPanel khoiTk = UI.hang(8, lblTaiKhoan, new JLabel(Icons.of(Icons.CHEVRON_DOWN, 16, Theme.TEXT_2)));
-        khoiTk.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-
-        JPopupMenu popup = new JPopupMenu();
-        JMenuItem miCaNhan = new JMenuItem("Thông tin cá nhân", Icons.of(Icons.USER, 16, Theme.TEXT_2));
-        miCaNhan.addActionListener(e -> moTrang(CA_NHAN));
-        JMenuItem miDoiMatKhau = new JMenuItem("Đổi mật khẩu", Icons.of(Icons.LOCK, 16, Theme.TEXT_2));
-        miDoiMatKhau.addActionListener(e -> HopThoai.doiMatKhau(mainPanel));
-        JMenuItem miDangXuat = new JMenuItem("Đăng xuất", Icons.of(Icons.LOGOUT, 16, Theme.DANGER));
-        miDangXuat.addActionListener(e -> dangXuat());
-        for (JMenuItem mi : new JMenuItem[]{miCaNhan, miDoiMatKhau, miDangXuat}) {
-            mi.setFont(Theme.BODY);
-            mi.setBorder(new EmptyBorder(8, 12, 8, 24));
-            mi.setBackground(Color.WHITE);
-            popup.add(mi);
-        }
-        khoiTk.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                popup.show(khoiTk, 0, khoiTk.getHeight() + 6);
-            }
-        });
-
-        tren.add(UI.hangPhai(16, timNhanh, taoChuong(), khoiTk), BorderLayout.EAST);
-        return tren;
-    }
-
-    /** Chuông thông báo + chấm đỏ đếm số chưa đọc (giống DashboardCanbo). Bấm để mở trang Thông báo. */
-    private JComponent taoChuong() {
-        JPanel chuong = new JPanel(null) {
-            @Override
-            public Dimension getPreferredSize() {
-                return new Dimension(36, 36);
-            }
-        };
-        chuong.setOpaque(false);
-        JLabel icon = new JLabel(Icons.of(Icons.BELL, 22, Theme.TEXT));
-        icon.setBounds(6, 7, 24, 24);
-        lblSoChuong.setFont(Theme.font(Font.BOLD, 9));
-        lblSoChuong.setForeground(Color.WHITE);
-        lblSoChuong.setOpaque(false);
-        lblSoChuong.setBounds(19, 2, 16, 16);
-        lblSoChuong.setUI(new javax.swing.plaf.basic.BasicLabelUI() {
-            @Override
-            public void paint(Graphics g, JComponent c) {
-                if (!lblSoChuong.getText().isEmpty()) {
-                    Graphics2D g2 = Theme.muot(g);
-                    g2.setColor(Theme.DANGER);
-                    g2.fillOval(0, 0, c.getWidth(), c.getHeight());
-                    g2.dispose();
-                }
-                super.paint(g, c);
-            }
-        });
-        chuong.add(lblSoChuong);
-        chuong.add(icon);
-        chuong.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        chuong.setToolTipText("Thông báo");
-        chuong.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                moTrang(THONG_BAO);
-            }
-        });
-        return chuong;
-    }
-
-    /** Đếm thông báo dành cho sinh viên mà tài khoản này chưa mở. */
+    /** Đếm thông báo dành cho sinh viên mà tài khoản này chưa mở, hiện số cạnh chuông. */
     @Override
     public void capNhatChuong() {
         new SwingWorker<Integer, Void>() {
             @Override
             protected Integer doInBackground() throws Exception {
-                java.util.Set<Long> daXem = ThongBaoSinhVien.daXem(currentUsername);
+                Set<Long> daXem = ThongBaoSinhVien.daXem(currentUsername);
                 int chuaDoc = 0;
-                for (com.google.gson.JsonElement el : Api.arr(Api.get("/api/sinh-vien/thong-bao"))) {
+                for (JsonElement el : Api.arr(Api.get("/api/sinh-vien/thong-bao"))) {
                     if (!daXem.contains(Api.n(el.getAsJsonObject(), "id"))) chuaDoc++;
                 }
                 return chuaDoc;
@@ -259,19 +123,12 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
             protected void done() {
                 try {
                     int n = get();
-                    lblSoChuong.setText(n == 0 ? "" : n > 9 ? "9+" : String.valueOf(n));
-                    lblSoChuong.repaint();
+                    btnThongBao.setText(n == 0 ? "" : n > 9 ? "9+" : String.valueOf(n));
                 } catch (Exception ignored) {
                     // Backend chưa chạy: để chuông trống, các trang sẽ tự báo lỗi
                 }
             }
         }.execute();
-    }
-
-    /** Hiện tên đăng nhập cạnh avatar (giống DashboardCanbo hiện "canbo01"). */
-    private void capNhatTenHienThi() {
-        lblTaiKhoan.setText(currentUsername);
-        lblTaiKhoan.setIcon(UI.avatar("SV", 34, Theme.SIDEBAR));
     }
 
     private void dangXuat() {
@@ -286,12 +143,13 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
     // ======================= ĐIỀU HƯỚNG =======================
     @Override
     public void moTrang(String ma) {
-        cacMuc.forEach((k, m) -> m.setChon(k.equals(ma)));
+        if (!cacTrang.containsKey(ma)) return;
+        cacMuc.forEach((k, m) -> {
+            m.setBackground(new Color(k.equals(ma) ? 0x1565C0 : 0x0B2B50));
+            m.setForeground(Color.WHITE);
+        });
         cardLayout.show(noiDung, ma);
-        TrangSinhVien trang = cacTrang.get(ma);
-        if (trang != null) trang.taiLai();
-        mainPanel.revalidate();
-        mainPanel.repaint();
+        cacTrang.get(ma).taiLai();
     }
 
     @Override
@@ -309,56 +167,202 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
         return mainPanel;
     }
 
-    /** Một mục trên menu bên trái: bo góc, đổi màu khi rê chuột / đang chọn (giống DashboardCanbo). */
-    private static class MucMenu extends UI.RoundPanel {
-        private final JLabel lbl;
-        private final String icon;
-        private boolean chon;
-        private boolean hover;
+    // GUI Designer: bố cục nằm trong file .form cùng tên.
+    private javax.swing.JPanel mainPanel;
+    private javax.swing.JPanel sidebar;
+    private javax.swing.JButton btnTrangChu;
+    private javax.swing.JButton btnTraCuu;
+    private javax.swing.JButton btnCuaToi;
+    private javax.swing.JButton btnXemThongBao;
+    private javax.swing.JButton btnCaNhan;
+    private javax.swing.JButton btnDangXuat;
+    private javax.swing.JButton btnThuGonMenu;
+    private javax.swing.JTextField txtTimNhanh;
+    private javax.swing.JButton btnThongBao;
+    private javax.swing.JButton btnTaiKhoan;
+    private javax.swing.JPanel noiDung;
 
-        MucMenu(String ten, String icon, Runnable onClick) {
-            super(new BorderLayout(), 10, Theme.SIDEBAR, null);
-            this.icon = icon;
-            lbl = new JLabel(ten, Icons.of(icon, 18, Theme.SIDEBAR_TEXT), SwingConstants.LEFT);
-            lbl.setFont(Theme.font(Font.PLAIN, 13));
-            lbl.setForeground(Theme.SIDEBAR_TEXT);
-            lbl.setIconTextGap(12);
-            lbl.setBorder(new EmptyBorder(10, 12, 10, 10));
-            add(lbl);
-            setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-            setAlignmentX(Component.LEFT_ALIGNMENT);
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    onClick.run();
-                }
+    private javax.swing.JPanel pnlBenPhai;
+    private javax.swing.JPanel pnlThanhTren;
+    private javax.swing.JPanel pnlLogo;
+    private javax.swing.JPanel pnlChanMenu;
+    private javax.swing.JLabel lblBieuTuongTruong;
 
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    hover = true;
-                    veLai();
-                }
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    hover = false;
-                    veLai();
-                }
-            });
-        }
-
-        void setChon(boolean c) {
-            chon = c;
-            veLai();
-        }
-
-        private void veLai() {
-            setNen(chon ? Theme.SIDEBAR_ACTIVE : hover ? Theme.SIDEBAR_HOVER : Theme.SIDEBAR);
-            Color mau = chon ? Color.WHITE : Theme.SIDEBAR_TEXT;
-            lbl.setForeground(mau);
-            lbl.setFont(Theme.font(chon ? Font.BOLD : Font.PLAIN, 13));
-            lbl.setIcon(Icons.of(icon, 18, mau));
-        }
+    private void $$$setupUI$$$() {
+        createUIComponents();
+        mainPanel = new javax.swing.JPanel();
+        mainPanel.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(1, 2, new java.awt.Insets(0, 0, 0, 0), 0, 16, false, false));
+        mainPanel.setBackground(new java.awt.Color(0xF5F7FA));
+        mainPanel.setPreferredSize(new java.awt.Dimension(1366, 768));
+        sidebar = new javax.swing.JPanel();
+        sidebar.setLayout(new java.awt.BorderLayout(12, 16));
+        sidebar.setBackground(new java.awt.Color(0x0B2B50));
+        sidebar.setPreferredSize(new java.awt.Dimension(250, 650));
+        mainPanel.add(sidebar, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 0, 3, 0, 7, null, null, null));
+        pnlLogo = new javax.swing.JPanel();
+        pnlLogo.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(2, 1, new java.awt.Insets(12, 12, 12, 12), 12, 10, false, false));
+        pnlLogo.setBackground(new java.awt.Color(0x0B2B50));
+        sidebar.add(pnlLogo, java.awt.BorderLayout.NORTH);
+        javax.swing.JLabel panela250 = new javax.swing.JLabel();
+        panela250.setFont(new java.awt.Font("Segoe UI", 1, 12));
+        panela250.setForeground(new java.awt.Color(0xFFFFFF));
+        panela250.setText("HỆ THỐNG QUẢN LÝ SỰ KIỆN");
+        pnlLogo.add(panela250, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 0, 3, 7, 3, null, null, null));
+        javax.swing.JLabel panela251 = new javax.swing.JLabel();
+        panela251.setFont(new java.awt.Font("Segoe UI", 0, 10));
+        panela251.setForeground(new java.awt.Color(0xD7E5F4));
+        panela251.setText("Cổng thông tin Sinh viên");
+        pnlLogo.add(panela251, new com.intellij.uiDesigner.core.GridConstraints(1, 0, 1, 1, 0, 3, 7, 3, null, null, null));
+        javax.swing.JPanel panela258 = new javax.swing.JPanel();
+        panela258.setLayout(new java.awt.BorderLayout(12, 16));
+        panela258.setBackground(new java.awt.Color(0x0B2B50));
+        sidebar.add(panela258, java.awt.BorderLayout.CENTER);
+        javax.swing.JPanel panela253 = new javax.swing.JPanel();
+        panela253.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(5, 1, new java.awt.Insets(10, 10, 10, 10), 12, 10, false, false));
+        panela253.setBackground(new java.awt.Color(0x0B2B50));
+        panela258.add(panela253, java.awt.BorderLayout.NORTH);
+        btnTrangChu = new javax.swing.JButton();
+        btnTrangChu.setFont(new java.awt.Font("Segoe UI", 0, 13));
+        btnTrangChu.setBackground(new java.awt.Color(0x0B2B50));
+        btnTrangChu.setForeground(new java.awt.Color(0xD7E5F4));
+        btnTrangChu.setFocusPainted(false);
+        btnTrangChu.setContentAreaFilled(false);
+        btnTrangChu.setOpaque(true);
+        btnTrangChu.setBorderPainted(false);
+        btnTrangChu.setPreferredSize(new java.awt.Dimension(220, 40));
+        btnTrangChu.setHorizontalAlignment(2);
+        btnTrangChu.setText("Trang chủ");
+        panela253.add(btnTrangChu, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 0, 1, 7, 0, null, null, null));
+        btnTraCuu = new javax.swing.JButton();
+        btnTraCuu.setFont(new java.awt.Font("Segoe UI", 0, 13));
+        btnTraCuu.setBackground(new java.awt.Color(0x0B2B50));
+        btnTraCuu.setForeground(new java.awt.Color(0xD7E5F4));
+        btnTraCuu.setFocusPainted(false);
+        btnTraCuu.setContentAreaFilled(false);
+        btnTraCuu.setOpaque(true);
+        btnTraCuu.setBorderPainted(false);
+        btnTraCuu.setPreferredSize(new java.awt.Dimension(220, 40));
+        btnTraCuu.setHorizontalAlignment(2);
+        btnTraCuu.setText("Tra cứu sự kiện");
+        panela253.add(btnTraCuu, new com.intellij.uiDesigner.core.GridConstraints(1, 0, 1, 1, 0, 1, 7, 0, null, null, null));
+        btnCuaToi = new javax.swing.JButton();
+        btnCuaToi.setFont(new java.awt.Font("Segoe UI", 0, 13));
+        btnCuaToi.setBackground(new java.awt.Color(0x0B2B50));
+        btnCuaToi.setForeground(new java.awt.Color(0xD7E5F4));
+        btnCuaToi.setFocusPainted(false);
+        btnCuaToi.setContentAreaFilled(false);
+        btnCuaToi.setOpaque(true);
+        btnCuaToi.setBorderPainted(false);
+        btnCuaToi.setPreferredSize(new java.awt.Dimension(220, 40));
+        btnCuaToi.setHorizontalAlignment(2);
+        btnCuaToi.setText("Sự kiện của tôi");
+        panela253.add(btnCuaToi, new com.intellij.uiDesigner.core.GridConstraints(2, 0, 1, 1, 0, 1, 7, 0, null, null, null));
+        btnXemThongBao = new javax.swing.JButton();
+        btnXemThongBao.setFont(new java.awt.Font("Segoe UI", 0, 13));
+        btnXemThongBao.setBackground(new java.awt.Color(0x0B2B50));
+        btnXemThongBao.setForeground(new java.awt.Color(0xD7E5F4));
+        btnXemThongBao.setFocusPainted(false);
+        btnXemThongBao.setContentAreaFilled(false);
+        btnXemThongBao.setOpaque(true);
+        btnXemThongBao.setBorderPainted(false);
+        btnXemThongBao.setPreferredSize(new java.awt.Dimension(220, 40));
+        btnXemThongBao.setHorizontalAlignment(2);
+        btnXemThongBao.setText("Thông báo");
+        panela253.add(btnXemThongBao, new com.intellij.uiDesigner.core.GridConstraints(3, 0, 1, 1, 0, 1, 7, 0, null, null, null));
+        btnCaNhan = new javax.swing.JButton();
+        btnCaNhan.setFont(new java.awt.Font("Segoe UI", 0, 13));
+        btnCaNhan.setBackground(new java.awt.Color(0x0B2B50));
+        btnCaNhan.setForeground(new java.awt.Color(0xD7E5F4));
+        btnCaNhan.setFocusPainted(false);
+        btnCaNhan.setContentAreaFilled(false);
+        btnCaNhan.setOpaque(true);
+        btnCaNhan.setBorderPainted(false);
+        btnCaNhan.setPreferredSize(new java.awt.Dimension(220, 40));
+        btnCaNhan.setHorizontalAlignment(2);
+        btnCaNhan.setText("Thông tin cá nhân");
+        panela253.add(btnCaNhan, new com.intellij.uiDesigner.core.GridConstraints(4, 0, 1, 1, 0, 1, 7, 0, null, null, null));
+        pnlChanMenu = new javax.swing.JPanel();
+        pnlChanMenu.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(4, 2, new java.awt.Insets(18, 16, 18, 16), 10, 4, false, false));
+        pnlChanMenu.setBackground(new java.awt.Color(0x0B2B50));
+        sidebar.add(pnlChanMenu, java.awt.BorderLayout.SOUTH);
+        lblBieuTuongTruong = new javax.swing.JLabel();
+        lblBieuTuongTruong.setText("");
+        pnlChanMenu.add(lblBieuTuongTruong, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 3, 1, 0, 0, 0, 0, null, null, null));
+        javax.swing.JLabel panela254 = new javax.swing.JLabel();
+        panela254.setFont(new java.awt.Font("Segoe UI", 1, 13));
+        panela254.setForeground(new java.awt.Color(0xFFFFFF));
+        panela254.setText("Đại học Điện lực");
+        pnlChanMenu.add(panela254, new com.intellij.uiDesigner.core.GridConstraints(0, 1, 1, 1, 8, 1, 7, 0, null, null, null));
+        javax.swing.JLabel panela255 = new javax.swing.JLabel();
+        panela255.setFont(new java.awt.Font("Segoe UI", 0, 11));
+        panela255.setForeground(new java.awt.Color(0xAAC0DA));
+        panela255.setText("Kết nối tri thức");
+        pnlChanMenu.add(panela255, new com.intellij.uiDesigner.core.GridConstraints(1, 1, 1, 1, 8, 1, 7, 0, null, null, null));
+        javax.swing.JLabel panela273 = new javax.swing.JLabel();
+        panela273.setFont(new java.awt.Font("Segoe UI", 0, 11));
+        panela273.setForeground(new java.awt.Color(0xAAC0DA));
+        panela273.setText("Kiến tạo tương lai");
+        pnlChanMenu.add(panela273, new com.intellij.uiDesigner.core.GridConstraints(2, 1, 1, 1, 8, 1, 7, 0, null, null, null));
+        btnDangXuat = new javax.swing.JButton();
+        btnDangXuat.setFont(new java.awt.Font("Segoe UI", 1, 13));
+        btnDangXuat.setBackground(new java.awt.Color(0x16385D));
+        btnDangXuat.setForeground(new java.awt.Color(0xE4EDF9));
+        btnDangXuat.setFocusPainted(false);
+        btnDangXuat.setPreferredSize(new java.awt.Dimension(218, 42));
+        btnDangXuat.setText("Đăng xuất");
+        btnDangXuat.setContentAreaFilled(false);
+        btnDangXuat.setOpaque(true);
+        btnDangXuat.setBorderPainted(false);
+        pnlChanMenu.add(btnDangXuat, new com.intellij.uiDesigner.core.GridConstraints(3, 0, 1, 2, 0, 1, 7, 0, null, null, null));
+        pnlBenPhai = new javax.swing.JPanel();
+        pnlBenPhai.setLayout(new java.awt.BorderLayout(12, 16));
+        pnlBenPhai.setBackground(new java.awt.Color(0xF5F7FA));
+        mainPanel.add(pnlBenPhai, new com.intellij.uiDesigner.core.GridConstraints(0, 1, 1, 1, 0, 3, 7, 7, null, null, null));
+        pnlThanhTren = new javax.swing.JPanel();
+        pnlThanhTren.setLayout(new java.awt.BorderLayout(12, 16));
+        pnlThanhTren.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        pnlThanhTren.setBackground(new java.awt.Color(0xFFFFFF));
+        pnlBenPhai.add(pnlThanhTren, java.awt.BorderLayout.NORTH);
+        btnThuGonMenu = new javax.swing.JButton();
+        btnThuGonMenu.setFont(new java.awt.Font("Segoe UI", 0, 13));
+        btnThuGonMenu.setToolTipText("Thu gọn hoặc mở rộng menu");
+        btnThuGonMenu.setBackground(new java.awt.Color(0xFFFFFF));
+        btnThuGonMenu.setForeground(new java.awt.Color(0x243B53));
+        btnThuGonMenu.setFocusPainted(false);
+        btnThuGonMenu.setPreferredSize(new java.awt.Dimension(36, 30));
+        btnThuGonMenu.setText("");
+        pnlThanhTren.add(btnThuGonMenu, java.awt.BorderLayout.WEST);
+        javax.swing.JPanel panela266 = new javax.swing.JPanel();
+        panela266.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 12, 0));
+        panela266.setBackground(new java.awt.Color(0xFFFFFF));
+        pnlThanhTren.add(panela266, java.awt.BorderLayout.CENTER);
+        javax.swing.JPanel panela265 = new javax.swing.JPanel();
+        panela265.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(1, 3, new java.awt.Insets(0, 0, 0, 0), 12, 10, false, false));
+        panela265.setBackground(new java.awt.Color(0xFFFFFF));
+        panela266.add(panela265);
+        txtTimNhanh.setPreferredSize(new java.awt.Dimension(280, 36));
+        txtTimNhanh.setToolTipText("Gõ tên sự kiện rồi nhấn Enter");
+        panela265.add(txtTimNhanh, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 4, 0, 0, 0, null, null, null));
+        btnThongBao = new javax.swing.JButton();
+        btnThongBao.setFont(new java.awt.Font("Segoe UI", 0, 13));
+        btnThongBao.setBackground(new java.awt.Color(0xFFFFFF));
+        btnThongBao.setForeground(new java.awt.Color(0x243B53));
+        btnThongBao.setFocusPainted(false);
+        btnThongBao.setPreferredSize(new java.awt.Dimension(38, 38));
+        btnThongBao.setText("");
+        panela265.add(btnThongBao, new com.intellij.uiDesigner.core.GridConstraints(0, 1, 1, 1, 4, 0, 0, 0, null, null, null));
+        btnTaiKhoan = new javax.swing.JButton();
+        btnTaiKhoan.setFont(new java.awt.Font("Segoe UI", 0, 13));
+        btnTaiKhoan.setToolTipText("Đổi mật khẩu / Đăng xuất");
+        btnTaiKhoan.setBackground(new java.awt.Color(0xFFFFFF));
+        btnTaiKhoan.setForeground(new java.awt.Color(0x243B53));
+        btnTaiKhoan.setFocusPainted(false);
+        btnTaiKhoan.setPreferredSize(new java.awt.Dimension(130, 30));
+        btnTaiKhoan.setText("");
+        panela265.add(btnTaiKhoan, new com.intellij.uiDesigner.core.GridConstraints(0, 2, 1, 1, 4, 0, 0, 0, null, null, null));
+        noiDung = new javax.swing.JPanel();
+        noiDung.setLayout(new java.awt.CardLayout());
+        noiDung.setBackground(new java.awt.Color(0xF5F7FA));
+        pnlBenPhai.add(noiDung, java.awt.BorderLayout.CENTER);
     }
 }
