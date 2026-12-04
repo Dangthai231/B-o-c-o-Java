@@ -50,7 +50,6 @@ public abstract class TrangAdmin extends JPanel {
     public abstract void taiLai();
     public interface DieuHuong {
         void moTrang(String ma);
-        void timTaiKhoan(String tuKhoa);
         void phanQuyenCho(long taiKhoanId);
         void capNhatChuong();
         String tenDangNhap();

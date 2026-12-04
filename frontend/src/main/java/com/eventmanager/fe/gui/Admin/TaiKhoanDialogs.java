@@ -19,7 +19,6 @@ import java.awt.*;
  */
 final class TaiKhoanDialogs {
 
-    private static final String[] VAI_TRO_HIEN = {"Sinh viên", "Cán bộ sự kiện", "Quản trị viên"};
     private static final String[] VAI_TRO_MA = {"HOC_SINH", "CAN_BO", "ADMIN"};
 
     private TaiKhoanDialogs() {
@@ -78,36 +77,13 @@ final class TaiKhoanDialogs {
             }
             luu.setEnabled(false);
             loi.setText(" ");
-            new SwingWorker<String, Void>() {
-                @Override
-                protected String doInBackground() {
-                    try {
-                        if (laSua) Api.put("/api/admin/tai-khoan/" + Api.n(tk, "id"), body);
-                        else Api.post("/api/admin/tai-khoan", body);
-                        return null;
-                    } catch (Exception ex) {
-                        return ex.getMessage();
-                    }
-                }
-
-                @Override
-                protected void done() {
-                    luu.setEnabled(true);
-                    try {
-                        String thongBaoLoi = get();
-                        if (thongBaoLoi != null) {
-                            loi.setText(thongBaoLoi); // lỗi hiện ngay trong form, không mất dữ liệu đã nhập
-                            return;
-                        }
-                    } catch (Exception ex) {
-                        loi.setText(ex.getMessage());
-                        return;
-                    }
-                    d.dispose();
-                    HopThoai.thanhCong(cha, laSua ? "Cập nhật thành công" : "Tạo tài khoản thành công");
-                    xongThi.run();
-                }
-            }.execute();
+            SuKienDialogs.guiForm(d, luu, loi,
+                    () -> laSua ? Api.put("/api/admin/tai-khoan/" + Api.n(tk, "id"), body)
+                            : Api.post("/api/admin/tai-khoan", body),
+                    () -> {
+                        HopThoai.thanhCong(cha, laSua ? "Cập nhật thành công" : "Tạo tài khoản thành công");
+                        xongThi.run();
+                    });
         });
         d.getRootPane().setDefaultButton(luu);
         d.hien();
@@ -236,16 +212,8 @@ final class TaiKhoanDialogs {
         d.nut(dong);
         if (choDuyet) {
             long id = Api.n(yc, "id");
-            UI.FlatButton tuChoi = UI.nut("Từ chối", Icons.X, UI.Kieu.NGUY_HIEM);
-            tuChoi.addActionListener(e -> {
-                String ld = HopThoai.nhapLyDo(d, "Từ chối yêu cầu", "VD: minh chứng chưa hợp lệ");
-                if (ld == null) return;
-                Api.chayNen(d, () -> Api.put("/api/admin/yeu-cau/" + id + "/tu-choi", Api.body("lyDo", ld)), r -> {
-                    d.dispose();
-                    HopThoai.thanhCong(cha, "Đã từ chối yêu cầu");
-                    xongThi.run();
-                });
-            });
+            JButton tuChoi = SuKienDialogs.nutTuChoi(d, cha, "Từ chối yêu cầu", "VD: minh chứng chưa hợp lệ",
+                    "/api/admin/yeu-cau/" + id + "/tu-choi", "Đã từ chối yêu cầu", xongThi);
             UI.FlatButton chapNhan = UI.nut("Chấp nhận", Icons.CHECK, UI.Kieu.THANH_CONG);
             chapNhan.addActionListener(e -> Api.chayNen(d, () -> Api.put("/api/admin/yeu-cau/" + id + "/chap-nhan", null), r -> {
                 d.dispose();

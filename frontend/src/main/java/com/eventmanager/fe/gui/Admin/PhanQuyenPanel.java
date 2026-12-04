@@ -86,11 +86,7 @@ public class PhanQuyenPanel extends TrangAdmin {
         capNhatDoRongDanhMuc();
         henGio = new javax.swing.Timer(350, e -> taiDanhSachTk());
         henGio.setRepeats(false);
-        txtTimTaiKhoan.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            public void insertUpdate(javax.swing.event.DocumentEvent e) { henGio.restart(); }
-            public void removeUpdate(javax.swing.event.DocumentEvent e) { henGio.restart(); }
-            public void changedUpdate(javax.swing.event.DocumentEvent e) { henGio.restart(); }
-        });
+        UI.khiGo(txtTimTaiKhoan, henGio::restart);
 
     }
 

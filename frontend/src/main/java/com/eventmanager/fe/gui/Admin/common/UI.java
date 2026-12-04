@@ -234,6 +234,15 @@ public final class UI {
         return new TextFieldDep(goiY, Icons.SEARCH);
     }
 
+    /** Chạy một việc mỗi khi nội dung ô nhập thay đổi (dùng cho ô tìm kiếm). */
+    public static void khiGo(JTextField o, Runnable viec) {
+        o.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { viec.run(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { viec.run(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { viec.run(); }
+        });
+    }
+
     public static JPasswordField oMatKhau() {
         JPasswordField p = new JPasswordField();
         p.setFont(Theme.BODY);
