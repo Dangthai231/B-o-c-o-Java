@@ -30,15 +30,7 @@ public class QuanLySuKienPanel extends TrangAdmin {
         lblBieuTuongTongDangKy.setIcon(Icons.of(Icons.USERS, 26, new Color(0x7952B3)));
         vungNoiDung.add(mainPanel, BorderLayout.CENTER);
         btnTaoSuKien.addActionListener(e -> SuKienDialogs.formSuKien(this, null, this::taiLai));
-        nutLocTrangThai = new JToggleButton[]{btnLocTatCaSuKien, btnLocKeHoachChoDuyet};
-        ButtonGroup nhomTrangThai = new ButtonGroup();
-        for (int i = 0; i < nutLocTrangThai.length; i++) {
-            final int viTri = i;
-            nhomTrangThai.add(nutLocTrangThai[i]);
-            nutLocTrangThai[i].addActionListener(e -> chonTrangThai(viTri));
-        }
-        nutLocTrangThai[0].setSelected(true);
-        toMauNutLoc(nutLocTrangThai, trangThaiDangChon);
+        ganNutLoc(this::locVaHien, btnLocTatCaSuKien, btnLocKeHoachChoDuyet);
         caiDatBang();
         UI.khiGo(txtTimKiem, this::locVaHien);
         cboTrangThai.addActionListener(e -> locVaHien());
@@ -77,17 +69,8 @@ public class QuanLySuKienPanel extends TrangAdmin {
                         case "theodoi" -> SuKienDialogs.theoDoi(this, id);
                         case "sua" -> SuKienDialogs.formSuKien(this, id, this::taiLai);
                         case "phancong" -> SuKienDialogs.phanCong(this, sk, this::taiLai);
-                        default -> {
-                        }
                     }
                 });
-    }
-
-    private void chonTrangThai(int viTri) {
-        trangThaiDangChon = viTri;
-        nutLocTrangThai[viTri].setSelected(true);
-        toMauNutLoc(nutLocTrangThai, trangThaiDangChon);
-        locVaHien();
     }
 
     @Override
@@ -137,8 +120,6 @@ public class QuanLySuKienPanel extends TrangAdmin {
     private javax.swing.JLabel lblTongSuKien;
     private javax.swing.JLabel lblSuKienSapDienRa;
     private javax.swing.JLabel lblTongDangKy;
-    private int trangThaiDangChon;
-    private JToggleButton[] nutLocTrangThai;
     private JPanel pnlLocTrangThai;
     private JToggleButton btnLocTatCaSuKien;
     private JToggleButton btnLocKeHoachChoDuyet;

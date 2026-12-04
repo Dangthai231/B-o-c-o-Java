@@ -105,6 +105,7 @@ public class PhanQuyenPanel extends TrangAdmin {
         int lan = ++lanTaiQuyen;
         Api.chayNen(this, () -> Api.get("/api/admin/phan-quyen/tai-khoan/" + id), kq -> {
             JsonObject tk = danhSachTaiKhoan.getSelectedValue();
+            // Chỉ hiện nếu đây là lần tải mới nhất và người dùng vẫn đang chọn tài khoản đó
             if (lan == lanTaiQuyen && tk != null && Api.n(tk, "id") == id) hienQuyen(Api.obj(kq));
         });
     }
@@ -216,6 +217,7 @@ public class PhanQuyenPanel extends TrangAdmin {
         String url = "/api/admin/tai-khoan?kichThuoc=100&tuKhoa=" + Api.e(txtTimTaiKhoan.getText().trim());
         Api.chayNen(this, () -> {
             JsonArray ds = Api.arr(Api.obj(Api.get(url)), "noiDung");
+            // Tài khoản cần mở sẵn không nằm trong danh sách vừa tải thì tải riêng rồi thêm vào
             if (moSan != null) {
                 for (JsonElement el : ds) {
                     if (Api.n(el.getAsJsonObject(), "id") == moSan) return ds;
@@ -224,7 +226,8 @@ public class PhanQuyenPanel extends TrangAdmin {
             }
             return ds;
         }, ds -> {
-            if (lan != lanTaiTaiKhoan) return;
+            if (lan != lanTaiTaiKhoan) return; // đã có lần tải mới hơn -> bỏ kết quả cũ
+            // Tải lại xong vẫn chọn đúng tài khoản cũ (hoặc tài khoản được mở sẵn)
             Long giuLai = moSan != null ? moSan
                     : danhSachTaiKhoan.getSelectedValue() != null ? Api.n(danhSachTaiKhoan.getSelectedValue(), "id") : null;
             idChonSan = null;
@@ -264,7 +267,7 @@ public class PhanQuyenPanel extends TrangAdmin {
         String ma = Api.s(danhMucQuyen.get(i), "maQuyen");
         String url = "/api/admin/phan-quyen/tra-cuu?maQuyen=" + Api.e(ma) + "&tuKhoa=" + Api.e(txtTimTraCuu.getText().trim());
         Api.chayNen(this, () -> Api.get(url), kq -> {
-            if (lan != lanTraCuu) return;
+            if (lan != lanTraCuu) return; // đã có lần tải mới hơn -> bỏ kết quả cũ
             JsonObject o = Api.obj(kq);
             List<String> vt = new ArrayList<>();
             Api.arr(o, "vaiTroMacDinh").forEach(e -> vt.add(e.getAsString()));
