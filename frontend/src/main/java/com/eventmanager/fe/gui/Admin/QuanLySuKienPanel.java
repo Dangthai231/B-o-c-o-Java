@@ -29,7 +29,7 @@ public class QuanLySuKienPanel extends TrangAdmin {
         lblBieuTuongSuKienSapDienRa.setIcon(Icons.of(Icons.CLOCK, 26, new Color(0x159B64)));
         lblBieuTuongTongDangKy.setIcon(Icons.of(Icons.USERS, 26, new Color(0x7952B3)));
         vungNoiDung.add(mainPanel, BorderLayout.CENTER);
-        btnTaoSuKien.addActionListener(e -> SuKienDialogs.formSuKien(this, null, dieuHuong.tenDangNhap(), this::taiLai));
+        btnTaoSuKien.addActionListener(e -> SuKienDialogs.formSuKien(this, null, this::taiLai));
         nutLocTrangThai = new JToggleButton[]{btnLocTatCaSuKien, btnLocKeHoachChoDuyet};
         ButtonGroup nhomTrangThai = new ButtonGroup();
         for (int i = 0; i < nutLocTrangThai.length; i++) {
@@ -62,9 +62,11 @@ public class QuanLySuKienPanel extends TrangAdmin {
                         new BangDep.NutThaoTac("phancong", null, Icons.USERS, "Phân công cán bộ phụ trách")),
                 (ma, dong) -> {
                     if (dong >= dangHien.size()) return false;
-                    boolean cho = "Chờ duyệt".equals(Api.s(dangHien.get(dong), "trangThaiDuyet"));
+                    String duyet = Api.s(dangHien.get(dong), "trangThaiDuyet");
+                    boolean cho = "Chờ duyệt".equals(duyet);
                     if (ma.equals("duyet")) return cho;      // chỉ kế hoạch chờ duyệt mới có nút Duyệt
                     if (ma.equals("theodoi")) return !cho;   // đã duyệt mới theo dõi được
+                    if (ma.equals("phancong")) return "Đã duyệt".equals(duyet); // giống quy định ở backend
                     return true;
                 },
                 (ma, dong) -> {
@@ -73,7 +75,7 @@ public class QuanLySuKienPanel extends TrangAdmin {
                     switch (ma) {
                         case "duyet" -> SuKienDialogs.duyetKeHoach(this, id, this::taiLai);
                         case "theodoi" -> SuKienDialogs.theoDoi(this, id);
-                        case "sua" -> SuKienDialogs.formSuKien(this, id, dieuHuong.tenDangNhap(), this::taiLai);
+                        case "sua" -> SuKienDialogs.formSuKien(this, id, this::taiLai);
                         case "phancong" -> SuKienDialogs.phanCong(this, sk, this::taiLai);
                         default -> {
                         }

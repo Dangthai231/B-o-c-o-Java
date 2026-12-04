@@ -60,7 +60,6 @@ public abstract class TrangAdmin extends JPanel {
     public interface DieuHuong {
         void moTrang(String ma);
         void phanQuyenCho(long taiKhoanId);
-        String tenDangNhap();
     }
 
     // GUI Designer: bố cục nằm trong file .form cùng tên.

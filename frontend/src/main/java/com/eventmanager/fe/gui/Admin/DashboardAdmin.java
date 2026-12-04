@@ -152,11 +152,6 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         moTrang(PHAN_QUYEN);
     }
 
-    @Override
-    public String tenDangNhap() {
-        return tenDangNhap;
-    }
-
     public JPanel getMainPanel() {
         return mainPanel;
     }

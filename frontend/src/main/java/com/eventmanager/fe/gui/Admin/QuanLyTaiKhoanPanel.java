@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * MÀN HÌNH "QUẢN LÝ TÀI KHOẢN" (frmTaotaikhoan + frmTraCuu + frmQuanLyTrangThaiTK + frmDuyetThayDoi)
  *
- *   [Tổng tài khoản] [Đang hoạt động] [Bị khóa] [Chờ duyệt]       <- 4 thẻ số liệu
+ *   [Tổng tài khoản] [Đang hoạt động] [Bị khóa]                   <- 3 thẻ số liệu
  *   ┌ Danh sách tài khoản | Duyệt thay đổi thông tin ─── [+ Tạo tài khoản] ┐
  *   │ [Tìm theo họ tên, email...] [Vai trò ▾] [Trạng thái ▾]               │
  *   │ Bảng tài khoản ...                                                   │
