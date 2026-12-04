@@ -55,11 +55,7 @@ public class ThongBaoSinhVien extends TrangSinhVien {
         the.add(lblSoLuong, BorderLayout.SOUTH);
         add(the, BorderLayout.CENTER);
 
-        oTim.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            public void insertUpdate(javax.swing.event.DocumentEvent e) { hienThi(); }
-            public void removeUpdate(javax.swing.event.DocumentEvent e) { hienThi(); }
-            public void changedUpdate(javax.swing.event.DocumentEvent e) { hienThi(); }
-        });
+        UI.khiGo(oTim, this::hienThi); // gõ tới đâu lọc tới đó
     }
 
     /** GET /api/sinh-vien/thong-bao (backend chỉ trả thông báo đã duyệt / đã đăng dành cho sinh viên). */
@@ -104,25 +100,15 @@ public class ThongBaoSinhVien extends TrangSinhVien {
         chuong.setVerticalAlignment(SwingConstants.TOP);
         dong.add(chuong, BorderLayout.WEST);
 
-        JPanel chu = new JPanel();
-        chu.setOpaque(false);
-        chu.setLayout(new BoxLayout(chu, BoxLayout.Y_AXIS));
-        JPanel dongTieuDe = UI.hang(8, UI.nhan(Api.s(o, "tieuDe"), Theme.BODY_BOLD, Theme.TEXT));
-        ((FlowLayout) dongTieuDe.getLayout()).setHgap(0);
-        if (moi) {
-            dongTieuDe.add(Box.createHorizontalStrut(8));
-            dongTieuDe.add(new HocSinhUI.Nhan("Mới"));
-        }
+        // 3 dòng chữ xếp chồng: tiêu đề, trích nội dung, ngày + đối tượng
         String noiDung = Api.s(o, "noiDung");
-        JLabel trich = UI.nhan(noiDung.length() > 110 ? noiDung.substring(0, 110) + "..." : noiDung, Theme.SMALL, Theme.TEXT_2);
-        JLabel meta = UI.nhan(HocSinhUI.thoiGian(Api.s(o, "ngay")) + "  •  Gửi tới: " + Api.s(o, "doiTuong"), Theme.SMALL, Theme.MUTED);
-        for (JComponent c : new JComponent[]{dongTieuDe, trich, meta}) c.setAlignmentX(LEFT_ALIGNMENT);
-        chu.add(dongTieuDe);
-        chu.add(Box.createVerticalStrut(4));
-        chu.add(trich);
-        chu.add(Box.createVerticalStrut(4));
-        chu.add(meta);
+        JPanel chu = new JPanel(new GridLayout(0, 1, 0, 4));
+        chu.setOpaque(false);
+        chu.add(UI.nhan(Api.s(o, "tieuDe"), Theme.BODY_BOLD, Theme.TEXT));
+        chu.add(UI.nhan(noiDung.length() > 110 ? noiDung.substring(0, 110) + "..." : noiDung, Theme.SMALL, Theme.TEXT_2));
+        chu.add(UI.nhan(HocSinhUI.thoiGian(Api.s(o, "ngay")) + "  •  Gửi tới: " + Api.s(o, "doiTuong"), Theme.SMALL, Theme.MUTED));
         dong.add(chu, BorderLayout.CENTER);
+        if (moi) dong.add(new HocSinhUI.Nhan("Mới"), BorderLayout.EAST);
 
         dong.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         dong.addMouseListener(new MouseAdapter() {

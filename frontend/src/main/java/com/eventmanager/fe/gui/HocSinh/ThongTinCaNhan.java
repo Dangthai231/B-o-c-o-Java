@@ -17,8 +17,6 @@ import java.awt.*;
  */
 public class ThongTinCaNhan extends TrangSinhVien {
 
-    private final Runnable sauKhiLuu; // báo khung chính đổi tên hiển thị trên thanh trên cùng
-
     private final JLabel lblAvatar = new JLabel();
     private final JLabel lblHoTen = UI.nhan(" ", Theme.H2, Theme.TEXT);
     private final JLabel lblMaSv = UI.nhan(" ", Theme.BODY, Theme.MUTED);
@@ -38,9 +36,8 @@ public class ThongTinCaNhan extends TrangSinhVien {
     // Giá trị đang lưu trên hệ thống, để biết trường nào người dùng đã sửa
     private String gocHoTen = "", gocEmail = "", gocSdt = "", gocLop = "", gocNgaySinh = "";
 
-    public ThongTinCaNhan(DieuHuong dieuHuong, Runnable sauKhiLuu) {
+    public ThongTinCaNhan(DieuHuong dieuHuong) {
         super(dieuHuong);
-        this.sauKhiLuu = sauKhiLuu;
         add(UI.tieuDeTrang("Thông tin cá nhân",
                 "Ngày sinh cập nhật ngay; họ tên, email, số điện thoại, lớp được gửi Admin duyệt"), BorderLayout.NORTH);
 
@@ -66,8 +63,7 @@ public class ThongTinCaNhan extends TrangSinhVien {
         noiDung.add(Box.createVerticalStrut(4));
         noiDung.add(lblMaSv);
         noiDung.add(Box.createVerticalStrut(10));
-        JPanel nhan = UI.hang(0, new HocSinhUI.Nhan("Sinh viên"));
-        ((FlowLayout) nhan.getLayout()).setAlignment(FlowLayout.CENTER);
+        HocSinhUI.Nhan nhan = new HocSinhUI.Nhan("Sinh viên");
         nhan.setAlignmentX(CENTER_ALIGNMENT);
         noiDung.add(nhan);
         noiDung.add(Box.createVerticalStrut(18));
@@ -98,59 +94,44 @@ public class ThongTinCaNhan extends TrangSinhVien {
     }
 
     private JComponent taoForm() {
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setOpaque(false);
         txtTenDangNhap.setEditable(false); // không cho sửa tên đăng nhập
         txtMaSv.setEditable(false);        // mã sinh viên do Admin quản lý
+
+        // Lưới 2 cột: mỗi ô gồm nhãn ở trên, ô nhập ở dưới
+        JPanel luoi = new JPanel(new GridLayout(0, 2, 16, 14));
+        luoi.setOpaque(false);
         Object[][] truong = {
                 {"Tên đăng nhập", txtTenDangNhap}, {"Mã sinh viên", txtMaSv},
                 {"Họ và tên *", txtHoTen}, {"Ngày sinh", dcNgaySinh},
                 {"Lớp", txtLop}, {"Số điện thoại", txtSdt},
                 {"Email", txtEmail},
         };
-        for (int i = 0; i < truong.length; i++) {
-            boolean caHang = i == truong.length - 1;
+        for (Object[] t : truong) {
+            JComponent o = (JComponent) t[1];
+            o.setPreferredSize(new Dimension(200, 38));
             JPanel cum = new JPanel(new BorderLayout(0, 6));
             cum.setOpaque(false);
-            cum.add(UI.nhan((String) truong[i][0], Theme.SMALL_BOLD, Theme.TEXT_2), BorderLayout.NORTH);
-            JComponent o = (JComponent) truong[i][1];
-            o.setPreferredSize(new Dimension(200, 38));
+            cum.add(UI.nhan((String) t[0], Theme.SMALL_BOLD, Theme.TEXT_2), BorderLayout.NORTH);
             cum.add(o, BorderLayout.CENTER);
-            GridBagConstraints g = new GridBagConstraints();
-            g.gridx = caHang ? 0 : i % 2;
-            g.gridy = i / 2;
-            g.gridwidth = caHang ? 2 : 1;
-            g.weightx = 1;
-            g.fill = GridBagConstraints.HORIZONTAL;
-            g.insets = new Insets(0, g.gridx == 1 ? 8 : 0, 16, g.gridx == 0 && !caHang ? 8 : 0);
-            form.add(cum, g);
+            luoi.add(cum);
         }
 
         UI.FlatButton btnHoanTac = UI.nut("Hoàn tác", Icons.REFRESH, UI.Kieu.VIEN);
         UI.FlatButton btnLuu = UI.nut("Lưu / Gửi yêu cầu", Icons.CHECK, UI.Kieu.CHINH);
         btnHoanTac.addActionListener(e -> taiLai());
         btnLuu.addActionListener(e -> luu());
-        JPanel chan = new JPanel(new BorderLayout());
+
+        // Dưới lưới: lỗi | 2 nút, rồi trạng thái yêu cầu thay đổi gần nhất
+        JPanel chan = new JPanel(new BorderLayout(0, 10));
         chan.setOpaque(false);
         chan.add(lblLoi, BorderLayout.CENTER);
         chan.add(UI.hangPhai(10, btnHoanTac, btnLuu), BorderLayout.EAST);
-        GridBagConstraints g = new GridBagConstraints();
-        g.gridx = 0;
-        g.gridy = 10;
-        g.gridwidth = 2;
-        g.fill = GridBagConstraints.HORIZONTAL;
-        g.insets = new Insets(4, 0, 0, 0);
-        form.add(chan, g);
+        chan.add(lblYeuCau, BorderLayout.SOUTH);
 
-        // Trạng thái yêu cầu thay đổi gần nhất
-        GridBagConstraints gYc = new GridBagConstraints();
-        gYc.gridx = 0;
-        gYc.gridy = 11;
-        gYc.gridwidth = 2;
-        gYc.fill = GridBagConstraints.HORIZONTAL;
-        gYc.insets = new Insets(10, 0, 0, 0);
-        form.add(lblYeuCau, gYc);
-
+        JPanel form = new JPanel(new BorderLayout(0, 16));
+        form.setOpaque(false);
+        form.add(luoi, BorderLayout.NORTH);
+        form.add(chan, BorderLayout.CENTER);
         return HocSinhUI.the("Chỉnh sửa thông tin", null, form);
     }
 
@@ -267,7 +248,6 @@ public class ThongTinCaNhan extends TrangSinhVien {
             return Boolean.TRUE;
         }, kq -> {
             HopThoai.thanhCong(this, guiYeuCau ? "Đã gửi yêu cầu thay đổi, vui lòng chờ Admin duyệt" : "Đã lưu ngày sinh");
-            if (sauKhiLuu != null) sauKhiLuu.run();
             taiLai(); // hiện lại dữ liệu hiện hành + trạng thái yêu cầu
         });
     }

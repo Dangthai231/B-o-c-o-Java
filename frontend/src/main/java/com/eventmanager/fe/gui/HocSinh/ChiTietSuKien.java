@@ -16,15 +16,15 @@ final class ChiTietSuKien {
     private ChiTietSuKien() {
     }
 
-    static void hien(Component cha, long suKienId, String tenDangNhap, Runnable sauKhiDoi) {
+    static void hien(Component cha, long suKienId, Runnable sauKhiDoi) {
         Api.chayNen(cha, () -> {
             JsonObject ct = Api.obj(Api.get("/api/su-kien/" + suKienId));
             ct.add("cuaToi", Api.get("/api/dang-ky/trang-thai?suKienId=" + suKienId));
             return ct;
-        }, ct -> dungHopThoai(cha, ct, tenDangNhap, sauKhiDoi));
+        }, ct -> dungHopThoai(cha, ct, sauKhiDoi));
     }
 
-    private static void dungHopThoai(Component cha, JsonObject ct, String tenDangNhap, Runnable sauKhiDoi) {
+    private static void dungHopThoai(Component cha, JsonObject ct, Runnable sauKhiDoi) {
         JsonObject sk = Api.obj(ct, "suKien");
         JsonObject toi = Api.obj(ct, "cuaToi");
         String ten = Api.s(sk, "tenSuKien");
@@ -63,14 +63,14 @@ final class ChiTietSuKien {
         boolean moDangKy = "Sắp diễn ra".equals(Api.s(sk, "trangThai")) && chuaBatDau;
         if (moDangKy && ("Chưa đăng ký".equals(trangThaiToi) || "Đã hủy".equals(trangThaiToi))) {
             JButton dk = UI.nut("Đăng ký tham gia", Icons.PLUS, UI.Kieu.CHINH);
-            dk.addActionListener(e -> dangKy(d, Api.n(sk, "id"), ten, tenDangNhap, () -> {
+            dk.addActionListener(e -> dangKy(d, Api.n(sk, "id"), ten, () -> {
                 d.dispose();
                 sauKhiDoi.run();
             }));
             d.nut(dk);
         } else if ("Đã đăng ký".equals(trangThaiToi) && chuaBatDau) {
             JButton huy = UI.nut("Hủy đăng ký", Icons.X, UI.Kieu.NGUY_HIEM);
-            huy.addActionListener(e -> huyDangKy(d, Api.n(toi, "id"), ten, tenDangNhap, () -> {
+            huy.addActionListener(e -> huyDangKy(d, Api.n(toi, "id"), ten, () -> {
                 d.dispose();
                 sauKhiDoi.run();
             }));
@@ -80,7 +80,7 @@ final class ChiTietSuKien {
     }
 
     /** POST /api/dang-ky/dang-ky. Backend kiểm tra trùng, hết chỗ, sự kiện đã bắt đầu... */
-    static void dangKy(Component cha, long suKienId, String tenSuKien, String tenDangNhap, Runnable xong) {
+    static void dangKy(Component cha, long suKienId, String tenSuKien, Runnable xong) {
         if (!HopThoai.xacNhan(cha, "Đăng ký tham gia", "Bạn muốn đăng ký tham gia <b>" + tenSuKien + "</b>?",
                 "Đăng ký", UI.Kieu.CHINH)) {
             return;
@@ -94,7 +94,7 @@ final class ChiTietSuKien {
     }
 
     /** PUT /api/dang-ky/huy/{id}. Chỉ hủy được khi sự kiện chưa bắt đầu. */
-    static void huyDangKy(Component cha, long dangKyId, String tenSuKien, String tenDangNhap, Runnable xong) {
+    static void huyDangKy(Component cha, long dangKyId, String tenSuKien, Runnable xong) {
         if (!HopThoai.xacNhan(cha, "Hủy đăng ký", "Bạn chắc chắn muốn hủy đăng ký <b>" + tenSuKien + "</b>?",
                 "Hủy đăng ký", UI.Kieu.NGUY_HIEM)) {
             return;

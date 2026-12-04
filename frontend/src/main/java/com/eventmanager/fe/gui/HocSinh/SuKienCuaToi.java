@@ -39,10 +39,7 @@ public class SuKienCuaToi extends TrangSinhVien {
         giua.setOpaque(false);
         JPanel hangThe = new JPanel(new GridLayout(1, 4, 16, 0));
         hangThe.setOpaque(false);
-        hangThe.add(theTong);
-        hangThe.add(theSapToi);
-        hangThe.add(theThamGia);
-        hangThe.add(theVang);
+        for (UI.StatCard the : new UI.StatCard[]{theTong, theSapToi, theThamGia, theVang}) hangThe.add(the);
         giua.add(hangThe, BorderLayout.NORTH);
 
         UI.RoundPanel the = UI.card(new BorderLayout(0, 12), 0);
@@ -69,24 +66,12 @@ public class SuKienCuaToi extends TrangSinhVien {
         bang.cotThaoTac(5, List.of(
                         new BangDep.NutThaoTac("chitiet", "Chi tiết", Icons.EYE, "Xem chi tiết sự kiện"),
                         new BangDep.NutThaoTac("huy", "Hủy", Icons.X, "Hủy đăng ký")),
-                (ma, dong) -> {
-                    if (dong >= dangHien.size()) return false;
-                    JsonObject o = dangHien.get(dong);
-                    String tt = Api.s(o, "trangThai");
-                    return switch (ma) {
-                        case "huy" -> "Đã đăng ký".equals(tt) && !HocSinhUI.daBatDau(Api.s(o, "thoiGianBatDau"));
-                        default -> true;
-                    };
-                },
+                // Nút Hủy chỉ hiện với lượt "sắp tới" (đã đăng ký, sự kiện chưa bắt đầu)
+                (ma, dong) -> !ma.equals("huy") || (dong < dangHien.size() && nhom(dangHien.get(dong)) == 1),
                 (ma, dong) -> {
                     JsonObject o = dangHien.get(dong);
-                    switch (ma) {
-                        case "chitiet" -> ChiTietSuKien.hien(this, Api.n(o, "suKienId"), dieuHuong.tenDangNhap(), this::taiLai);
-                        case "huy" -> ChiTietSuKien.huyDangKy(this, Api.n(o, "id"), Api.s(o, "tenSuKien"),
-                                dieuHuong.tenDangNhap(), this::taiLai);
-                        default -> {
-                        }
-                    }
+                    if (ma.equals("chitiet")) ChiTietSuKien.hien(this, Api.n(o, "suKienId"), this::taiLai);
+                    else ChiTietSuKien.huyDangKy(this, Api.n(o, "id"), Api.s(o, "tenSuKien"), this::taiLai);
                 });
         JPanel noiDung = new JPanel(new BorderLayout(0, 10));
         noiDung.setOpaque(false);
@@ -100,23 +85,15 @@ public class SuKienCuaToi extends TrangSinhVien {
     /** GET /api/dang-ky/cua-toi */
     @Override
     public void taiLai() {
-        Api.chayNen(this, () -> {
-            JsonObject kq = new JsonObject();
-            kq.add("dangKy", Api.get("/api/dang-ky/cua-toi"));
-            return kq;
-        }, kq -> {
+        Api.chayNen(this, () -> Api.get("/api/dang-ky/cua-toi"), kq -> {
             tatCa.clear();
             long sapToi = 0, thamGia = 0, vang = 0;
-            for (JsonElement el : Api.arr(kq, "dangKy")) {
+            for (JsonElement el : Api.arr(kq)) {
                 JsonObject o = el.getAsJsonObject();
                 tatCa.add(o);
-                switch (nhom(o)) {
-                    case 1 -> sapToi++;
-                    case 2 -> thamGia++;
-                    case 3 -> vang++;
-                    default -> {
-                    }
-                }
+                if (nhom(o) == 1) sapToi++;
+                if (nhom(o) == 2) thamGia++;
+                if (nhom(o) == 3) vang++;
             }
 
             theTong.setSo(tatCa.size());
