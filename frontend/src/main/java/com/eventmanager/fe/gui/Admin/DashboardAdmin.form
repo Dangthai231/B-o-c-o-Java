@@ -62,7 +62,7 @@
             </properties>
             <border type="none" />
             <children>
-              <grid id="a253" layout-manager="GridLayoutManager" row-count="8" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="10">
+              <grid id="a253" layout-manager="GridLayoutManager" row-count="6" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="10">
                 <margin top="10" left="10" bottom="10" right="10" />
                 <constraints border-constraint="North" />
                 <properties>
@@ -184,92 +184,17 @@
                       <borderPainted value="false" />
                     </properties>
                   </component>
-                  <component id="a271" binding="btnCongViec" class="javax.swing.JButton">
-                    <constraints>
-                      <grid row="6" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="7" anchor="0" fill="1" />
-                    </constraints>
-                    <properties>
-                      <font name="Segoe UI" size="13" style="0" />
-                      <background color="-16045232" />
-                      <foreground color="-2628108" />
-                      <focusPainted value="false" />
-                      <preferredSize>
-                        <size width="220" height="40" />
-                      </preferredSize>
-                      <horizontalAlignment value="2" />
-                      <text value="Giao công việc" />
-                      <contentAreaFilled value="false" />
-                      <opaque value="true" />
-                      <borderPainted value="false" />
-                    </properties>
-                  </component>
-                  <component id="a249" binding="btnCaiDat" class="javax.swing.JButton">
-                    <constraints>
-                      <grid row="7" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="7" anchor="0" fill="1" />
-                    </constraints>
-                    <properties>
-                      <font name="Segoe UI" size="13" style="0" />
-                      <background color="-16045232" />
-                      <foreground color="-2628108" />
-                      <focusPainted value="false" />
-                      <preferredSize>
-                        <size width="220" height="40" />
-                      </preferredSize>
-                      <horizontalAlignment value="2" />
-                      <text value="Cài đặt" />
-                      <contentAreaFilled value="false" />
-                      <opaque value="true" />
-                      <borderPainted value="false" />
-                    </properties>
-                  </component>
                 </children>
               </grid>
             </children>
           </grid>
-          <grid id="a257" layout-manager="GridLayoutManager" row-count="3" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="10" binding="pnlChanMenu">
-            <margin top="12" left="12" bottom="12" right="12" />
+          <grid id="a257" layout-manager="BorderLayout" hgap="0" vgap="16" binding="pnlChanMenu">
             <constraints border-constraint="South" />
             <properties>
               <background color="-16045232" />
             </properties>
             <border type="none" />
-            <children>
-              <component id="a254" class="javax.swing.JLabel">
-                <constraints>
-                  <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
-                </constraints>
-                <properties>
-                  <font name="Segoe UI" size="12" style="0" />
-                  <foreground color="-1" />
-                  <text value="Đại học Điện lực" />
-                </properties>
-              </component>
-              <component id="a255" class="javax.swing.JLabel">
-                <constraints>
-                  <grid row="1" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
-                </constraints>
-                <properties>
-                  <font name="Segoe UI" size="10" style="0" />
-                  <foreground color="-2628108" />
-                  <text value="Kết nối tri thức – Kiến tạo tương lai" />
-                </properties>
-              </component>
-              <component id="a256" binding="btnDangXuat" class="javax.swing.JButton">
-                <constraints>
-                  <grid row="2" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="7" anchor="0" fill="1" />
-                </constraints>
-                <properties>
-                  <font name="Segoe UI" size="13" style="0" />
-                  <background color="-1" />
-                  <foreground color="-14402733" />
-                  <focusPainted value="false" />
-                  <preferredSize>
-                    <size width="130" height="30" />
-                  </preferredSize>
-                  <text value="Đăng xuất" />
-                </properties>
-              </component>
-            </children>
+            <children />
           </grid>
         </children>
       </grid>
@@ -312,20 +237,7 @@
                 </properties>
                 <border type="none" />
                 <children>
-                  <component id="a261" binding="txtTimNhanh" class="javax.swing.JTextField" custom-create="true">
-                    <constraints />
-                    <properties>
-                      <font name="Segoe UI" size="13" style="0" />
-                      <toolTipText value="Tìm tài khoản theo tên, email hoặc mã số rồi nhấn Enter" />
-                      <preferredSize>
-                        <size width="260" height="32" />
-                      </preferredSize>
-                      <minimumSize>
-                        <size width="50" height="32" />
-                      </minimumSize>
-                    </properties>
-                  </component>
-                  <grid id="a265" layout-manager="GridLayoutManager" row-count="1" column-count="3" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="10">
+                  <grid id="a265" layout-manager="GridLayoutManager" row-count="1" column-count="2" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="10">
                     <margin top="0" left="0" bottom="0" right="0" />
                     <constraints />
                     <properties>
@@ -348,19 +260,9 @@
                           <text value="" />
                         </properties>
                       </component>
-                      <component id="a263" binding="lblSoViecCanXuLy" class="javax.swing.JLabel">
-                        <constraints>
-                          <grid row="0" column="1" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
-                        </constraints>
-                        <properties>
-                          <font name="Segoe UI" size="12" style="0" />
-                          <foreground color="-2345659" />
-                          <text value="" />
-                        </properties>
-                      </component>
                       <component id="a264" binding="btnTaiKhoan" class="javax.swing.JButton">
                         <constraints>
-                          <grid row="0" column="2" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="4" fill="0" />
+                          <grid row="0" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="4" fill="0" />
                         </constraints>
                         <properties>
                           <font name="Segoe UI" size="13" style="0" />
@@ -371,7 +273,7 @@
                             <size width="130" height="30" />
                           </preferredSize>
                           <text value="" />
-                          <toolTipText value="Thông tin tài khoản / Đăng xuất" />
+                          <toolTipText value="Đổi mật khẩu / Đăng xuất" />
                         </properties>
                       </component>
                     </children>

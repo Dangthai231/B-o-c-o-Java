@@ -85,8 +85,12 @@ public class SuKienAdminService {
         ganVaKiemTra(sk, body, true);
         sk.setMaSuKien(sinhMaSuKien());
         sk.setTrangThai(HangSo.SK_SAP_DIEN_RA);
-        // Admin tự tạo thì không cần duyệt kế hoạch
-        sk.setTrangThaiDuyet(HangSo.DA_DUYET);
+        // Admin tự tạo thì không cần duyệt kế hoạch. Người khác được cấp quyền QL_SU_KIEN tạo thì vẫn
+        // phải chờ duyệt (không tự công bố cho sinh viên, giống kế hoạch của cán bộ)
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        boolean laAdmin = auth == null || com.eventmanager.backend.security.PhamVi.laAdmin(auth);
+        sk.setTrangThaiDuyet(laAdmin ? HangSo.DA_DUYET : HangSo.CHO_DUYET);
         sk.setNguoiTao(DuLieu.rong(nguoiTao) ? HangSo.ADMIN.toLowerCase() : nguoiTao);
         return sangMap(suKienRepo.save(sk));
     }
@@ -116,6 +120,7 @@ public class SuKienAdminService {
     @Transactional
     public void duyetKeHoach(Long id) {
         SuKien sk = layChoDuyet(id);
+        com.eventmanager.backend.security.PhamVi.chanTuDuyet(sk.getNguoiTao(), "kế hoạch");
         sk.setTrangThaiDuyet(HangSo.DA_DUYET);
         sk.setLyDoTuChoi(null);
         suKienRepo.save(sk);
@@ -127,6 +132,7 @@ public class SuKienAdminService {
             throw new LoiNghiepVu("Vui lòng nhập lý do từ chối kế hoạch");
         }
         SuKien sk = layChoDuyet(id);
+        com.eventmanager.backend.security.PhamVi.chanTuDuyet(sk.getNguoiTao(), "kế hoạch");
         sk.setTrangThaiDuyet(HangSo.TU_CHOI);
         sk.setLyDoTuChoi(lyDo.trim());
         suKienRepo.save(sk);

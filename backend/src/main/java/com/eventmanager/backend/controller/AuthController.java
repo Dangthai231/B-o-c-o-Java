@@ -72,7 +72,11 @@ public class AuthController {
     // Thông tin tài khoản đang đăng nhập (mọi vai trò)
     @GetMapping("/api/tai-khoan/toi")
     public Map<String, Object> toi(Authentication auth) {
-        return taiKhoanService.sangMap(repo.findByTenDangNhap(PhamVi.ten(auth)).orElseThrow());
+        Map<String, Object> m = new java.util.LinkedHashMap<>(
+                taiKhoanService.sangMap(repo.findByTenDangNhap(PhamVi.ten(auth)).orElseThrow()));
+        // Quyền đang có hiệu lực (theo vai trò + cấp riêng) để giao diện hiện đúng menu / nút
+        m.put("quyen", auth.getAuthorities().stream().map(a -> a.getAuthority()).toList());
+        return m;
     }
 
     // Đổi mật khẩu của chính mình (mọi vai trò). Body: {matKhauCu, matKhauMoi}. Tên đăng nhập lấy từ token.

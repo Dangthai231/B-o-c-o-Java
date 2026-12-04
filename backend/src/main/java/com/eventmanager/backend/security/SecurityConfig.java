@@ -57,13 +57,28 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/login", "/error").permitAll()
 
                 // ----- API quản trị: Admin, hoặc tài khoản được cấp quyền tương ứng -----
+                // Chỉ XEM danh sách tài khoản: người phân quyền cần chọn tài khoản để cấp quyền
+                .requestMatchers(HttpMethod.GET, "/api/admin/tai-khoan", "/api/admin/tai-khoan/*")
+                    .hasAnyAuthority(ADMIN, QL_TAI_KHOAN, PHAN_QUYEN)
+                // Chỉ XEM danh sách cán bộ: người quản lý sự kiện cần chọn cán bộ để phân công
+                .requestMatchers(HttpMethod.GET, "/api/admin/can-bo").hasAnyAuthority(ADMIN, QL_TAI_KHOAN, QL_SU_KIEN)
                 .requestMatchers("/api/admin/tai-khoan/**", "/api/admin/can-bo", "/api/admin/yeu-cau/**")
                     .hasAnyAuthority(ADMIN, QL_TAI_KHOAN)
                 .requestMatchers("/api/admin/phan-quyen/**").hasAnyAuthority(ADMIN, PHAN_QUYEN)
+                // Duyệt kế hoạch: được xem sự kiện / kế hoạch và duyệt / từ chối, KHÔNG được sửa, xóa, phân công
                 .requestMatchers(HttpMethod.PUT, "/api/admin/su-kien/*/duyet", "/api/admin/su-kien/*/tu-choi")
                     .hasAnyAuthority(ADMIN, DUYET_KE_HOACH)
+                .requestMatchers(HttpMethod.GET, "/api/admin/su-kien", "/api/admin/su-kien/**")
+                    .hasAnyAuthority(ADMIN, QL_SU_KIEN, DUYET_KE_HOACH)
                 .requestMatchers("/api/admin/su-kien/**").hasAnyAuthority(ADMIN, QL_SU_KIEN)
-                .requestMatchers("/api/admin/thong-bao/**").hasAnyAuthority(ADMIN, DUYET_THONG_BAO)
+                // Duyệt thông báo: xem, duyệt / từ chối, đăng, gỡ. Soạn / sửa thông báo của Admin chỉ Admin
+                // (người khác soạn qua /api/can-bo/thong-bao và phải chờ duyệt)
+                .requestMatchers(HttpMethod.GET, "/api/admin/thong-bao", "/api/admin/thong-bao/**")
+                    .hasAnyAuthority(ADMIN, DUYET_THONG_BAO)
+                .requestMatchers(HttpMethod.PUT, "/api/admin/thong-bao/*/duyet", "/api/admin/thong-bao/*/tu-choi",
+                        "/api/admin/thong-bao/*/dang", "/api/admin/thong-bao/*/go")
+                    .hasAnyAuthority(ADMIN, DUYET_THONG_BAO)
+                .requestMatchers("/api/admin/thong-bao/**").hasAuthority(ADMIN)
                 .requestMatchers("/api/admin/**").hasAuthority(ADMIN)
 
                 // ----- API của Cán bộ -----

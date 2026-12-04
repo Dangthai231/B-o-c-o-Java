@@ -12,7 +12,7 @@ import java.awt.geom.*;
 public final class Icons {
 
     public static final String HOME = "home", CALENDAR = "calendar", BELL = "bell", USER = "user",
-            USERS = "users", SHIELD = "shield", CHART = "chart", GEAR = "gear", SEARCH = "search",
+            USERS = "users", SHIELD = "shield", CHART = "chart", SEARCH = "search",
             PLUS = "plus", EYE = "eye", EDIT = "edit", LOCK = "lock", UNLOCK = "unlock", MORE = "more",
             MENU = "menu", CHECK = "check", CHECK_CIRCLE = "checkCircle", X = "x", CLOCK = "clock",
             CHEVRON_DOWN = "chevronDown", CHEVRON_LEFT = "chevronLeft", CHEVRON_RIGHT = "chevronRight",
@@ -132,15 +132,6 @@ public final class Icons {
                     g.draw(new Line2D.Double(8, 16.5, 8, 12));
                     g.draw(new Line2D.Double(12, 16.5, 12, 8));
                     g.draw(new Line2D.Double(16, 16.5, 16, 10.5));
-                }
-                case GEAR -> {
-                    g.draw(new Ellipse2D.Double(9, 9, 6, 6));
-                    for (int i = 0; i < 8; i++) {
-                        double a = Math.toRadians(i * 45);
-                        g.draw(new Line2D.Double(12 + Math.cos(a) * 6.4, 12 + Math.sin(a) * 6.4,
-                                12 + Math.cos(a) * 8.6, 12 + Math.sin(a) * 8.6));
-                    }
-                    g.draw(new Ellipse2D.Double(5.6, 5.6, 12.8, 12.8));
                 }
                 case SEARCH -> {
                     g.draw(new Ellipse2D.Double(4, 4, 12, 12));

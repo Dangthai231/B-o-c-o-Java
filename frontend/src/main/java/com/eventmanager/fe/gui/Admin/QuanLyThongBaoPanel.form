@@ -61,125 +61,12 @@
             </properties>
             <border type="none" />
             <children>
-              <grid id="locTrangThai" binding="pnlLocTrangThai" layout-manager="FlowLayout" flow-align="0" hgap="6" vgap="0">
+              <component id="locTrangThai" binding="pnlLocTrangThai" class="com.eventmanager.fe.gui.Admin.common.UI$TabBar" custom-create="true">
                 <constraints>
                   <grid row="0" column="0" row-span="1" col-span="1" anchor="8" fill="1" hsize-policy="7" vsize-policy="0" />
                 </constraints>
-                <properties>
-                  <opaque value="false" />
-                </properties>
-                <border type="none" />
-                <children>
-                  <component id="loc_0" class="javax.swing.JToggleButton" binding="btnLocChoDuyet">
-                    <constraints />
-                    <properties>
-                      <font name="Segoe UI" size="12" style="0" />
-                      <text value="Chờ duyệt" />
-                      <toolTipText value="Lọc: chờ duyệt" />
-                      <contentAreaFilled value="false" />
-                      <opaque value="true" />
-                      <borderPainted value="false" />
-                      <focusPainted value="false" />
-                      <background color="-15374912" />
-                      <foreground color="-1" />
-                      <selected value="true" />
-                      <preferredSize>
-                        <size width="104" height="30" />
-                      </preferredSize>
-                    </properties>
-                  </component>
-                  <component id="loc_1" class="javax.swing.JToggleButton" binding="btnLocDaDuyet">
-                    <constraints />
-                    <properties>
-                      <font name="Segoe UI" size="12" style="0" />
-                      <text value="Đã duyệt" />
-                      <toolTipText value="Lọc: đã duyệt" />
-                      <contentAreaFilled value="false" />
-                      <opaque value="true" />
-                      <borderPainted value="false" />
-                      <focusPainted value="false" />
-                      <background color="-657414" />
-                      <foreground color="-14402733" />
-                      <selected value="false" />
-                      <preferredSize>
-                        <size width="100" height="30" />
-                      </preferredSize>
-                    </properties>
-                  </component>
-                  <component id="loc_2" class="javax.swing.JToggleButton" binding="btnLocDaDang">
-                    <constraints />
-                    <properties>
-                      <font name="Segoe UI" size="12" style="0" />
-                      <text value="Đã đăng" />
-                      <toolTipText value="Lọc: đã đăng" />
-                      <contentAreaFilled value="false" />
-                      <opaque value="true" />
-                      <borderPainted value="false" />
-                      <focusPainted value="false" />
-                      <background color="-657414" />
-                      <foreground color="-14402733" />
-                      <selected value="false" />
-                      <preferredSize>
-                        <size width="100" height="30" />
-                      </preferredSize>
-                    </properties>
-                  </component>
-                  <component id="loc_3" class="javax.swing.JToggleButton" binding="btnLocTuChoi">
-                    <constraints />
-                    <properties>
-                      <font name="Segoe UI" size="12" style="0" />
-                      <text value="Từ chối" />
-                      <toolTipText value="Lọc: từ chối" />
-                      <contentAreaFilled value="false" />
-                      <opaque value="true" />
-                      <borderPainted value="false" />
-                      <focusPainted value="false" />
-                      <background color="-657414" />
-                      <foreground color="-14402733" />
-                      <selected value="false" />
-                      <preferredSize>
-                        <size width="90" height="30" />
-                      </preferredSize>
-                    </properties>
-                  </component>
-                  <component id="loc_4" class="javax.swing.JToggleButton" binding="btnLocDaGo">
-                    <constraints />
-                    <properties>
-                      <font name="Segoe UI" size="12" style="0" />
-                      <text value="Đã gỡ" />
-                      <toolTipText value="Lọc: đã gỡ" />
-                      <contentAreaFilled value="false" />
-                      <opaque value="true" />
-                      <borderPainted value="false" />
-                      <focusPainted value="false" />
-                      <background color="-657414" />
-                      <foreground color="-14402733" />
-                      <selected value="false" />
-                      <preferredSize>
-                        <size width="90" height="30" />
-                      </preferredSize>
-                    </properties>
-                  </component>
-                  <component id="loc_5" class="javax.swing.JToggleButton" binding="btnLocTatCa">
-                    <constraints />
-                    <properties>
-                      <font name="Segoe UI" size="12" style="0" />
-                      <text value="Tất cả" />
-                      <toolTipText value="Lọc: tất cả" />
-                      <contentAreaFilled value="false" />
-                      <opaque value="true" />
-                      <borderPainted value="false" />
-                      <focusPainted value="false" />
-                      <background color="-657414" />
-                      <foreground color="-14402733" />
-                      <selected value="false" />
-                      <preferredSize>
-                        <size width="96" height="30" />
-                      </preferredSize>
-                    </properties>
-                  </component>
-                </children>
-              </grid>
+                <properties />
+              </component>
               <component id="a102" binding="btnTaoThongBao" class="javax.swing.JButton">
                 <constraints>
                   <grid row="0" column="1" row-span="1" col-span="1" anchor="4" fill="0" hsize-policy="0" vsize-policy="0" />

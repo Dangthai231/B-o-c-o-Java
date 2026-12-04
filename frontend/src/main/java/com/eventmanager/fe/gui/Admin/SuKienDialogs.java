@@ -120,6 +120,21 @@ final class SuKienDialogs {
         }.execute();
     }
 
+    /** Nút "Từ chối" dùng chung khi duyệt kế hoạch, thông báo và yêu cầu: hỏi lý do rồi gửi lên BE. */
+    static JButton nutTuChoi(JDialog d, Component cha, String tieuDe, String goiY, String url, String thanhCong, Runnable xong) {
+        JButton nut = UI.nut("Từ chối", Icons.X, UI.Kieu.NGUY_HIEM);
+        nut.addActionListener(e -> {
+            String ld = HopThoai.nhapLyDo(d, tieuDe, goiY);
+            if (ld == null) return;
+            Api.chayNen(d, () -> Api.put(url, Api.body("lyDo", ld)), r -> {
+                d.dispose();
+                HopThoai.thanhCong(cha, thanhCong);
+                xong.run();
+            });
+        });
+        return nut;
+    }
+
     // ======================= DUYỆT KẾ HOẠCH =======================
     static void duyetKeHoach(Component cha, long id, Runnable xongThi) {
         Api.chayNen(cha, () -> Api.get("/api/admin/su-kien/" + id), kq -> {
@@ -139,16 +154,8 @@ final class SuKienDialogs {
 
             UI.FlatButton dong = UI.nut("Đóng", UI.Kieu.VIEN);
             dong.addActionListener(e -> d.dispose());
-            UI.FlatButton tuChoi = UI.nut("Từ chối", Icons.X, UI.Kieu.NGUY_HIEM);
-            tuChoi.addActionListener(e -> {
-                String ld = HopThoai.nhapLyDo(d, "Từ chối kế hoạch", "VD: trùng lịch thi, thiếu kinh phí");
-                if (ld == null) return;
-                Api.chayNen(d, () -> Api.put("/api/admin/su-kien/" + id + "/tu-choi", Api.body("lyDo", ld)), r -> {
-                    d.dispose();
-                    HopThoai.thanhCong(cha, "Đã từ chối kế hoạch");
-                    xongThi.run();
-                });
-            });
+            JButton tuChoi = nutTuChoi(d, cha, "Từ chối kế hoạch", "VD: trùng lịch thi, thiếu kinh phí",
+                    "/api/admin/su-kien/" + id + "/tu-choi", "Đã từ chối kế hoạch", xongThi);
             UI.FlatButton duyet = UI.nut("Duyệt kế hoạch", Icons.CHECK, UI.Kieu.THANH_CONG);
             duyet.addActionListener(e -> Api.chayNen(d, () -> Api.put("/api/admin/su-kien/" + id + "/duyet", null), r -> {
                 d.dispose();

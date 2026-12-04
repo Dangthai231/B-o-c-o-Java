@@ -18,6 +18,18 @@ public final class HangSo {
     public static final String HOC_SINH = "HOC_SINH";
     public static final List<String> DS_VAI_TRO = List.of(ADMIN, CAN_BO, HOC_SINH);
 
+    /**
+     * Quyền được CẤP RIÊNG thêm cho từng vai trò. Chỉ cho cấp những quyền mà vai trò đó có màn hình để dùng:
+     * Cán bộ được cấp thêm các quyền quản trị (giao diện Cán bộ hiện thêm menu tương ứng);
+     * Admin đã có đủ quyền quản trị theo vai trò; Sinh viên không có màn hình quản trị nên không cấp thêm.
+     */
+    public static final List<String> QUYEN_CAP_RIENG_CAN_BO =
+            List.of("QL_TAI_KHOAN", "PHAN_QUYEN", "QL_SU_KIEN", "DUYET_KE_HOACH", "DUYET_THONG_BAO");
+
+    public static List<String> quyenCapRiengDuoc(String vaiTro) {
+        return CAN_BO.equals(vaiTro) ? QUYEN_CAP_RIENG_CAN_BO : List.of();
+    }
+
     private static final Map<String, String> TEN_VAI_TRO = Map.of(
             ADMIN, "Quản trị viên",
             CAN_BO, "Cán bộ sự kiện",

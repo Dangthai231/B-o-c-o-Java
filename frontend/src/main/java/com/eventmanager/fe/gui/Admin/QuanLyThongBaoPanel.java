@@ -33,15 +33,6 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
         $$$setupUI$$$();
         vungNoiDung.add(mainPanel, BorderLayout.CENTER);
         btnTaoThongBao.addActionListener(e -> formThongBao(null));
-        nutLocTrangThai = new JToggleButton[]{btnLocChoDuyet, btnLocDaDuyet, btnLocDaDang, btnLocTuChoi, btnLocDaGo, btnLocTatCa};
-        ButtonGroup nhomTrangThai = new ButtonGroup();
-        for (int i = 0; i < nutLocTrangThai.length; i++) {
-            final int viTri = i;
-            nhomTrangThai.add(nutLocTrangThai[i]);
-            nutLocTrangThai[i].addActionListener(e -> chonTrangThai(viTri));
-        }
-        nutLocTrangThai[0].setSelected(true);
-        capNhatMauTrangThai();
         bangThongBao.anCot(0);
         bangThongBao.cotHaiDong(1);
         bangThongBao.doRongCot(1, 330);
@@ -66,11 +57,7 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
                 });
         henGio = new javax.swing.Timer(300, e -> taiDanhSach());
         henGio.setRepeats(false);
-        txtTimKiem.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            public void insertUpdate(javax.swing.event.DocumentEvent e) { henGio.restart(); }
-            public void removeUpdate(javax.swing.event.DocumentEvent e) { henGio.restart(); }
-            public void changedUpdate(javax.swing.event.DocumentEvent e) { henGio.restart(); }
-        });
+        UI.khiGo(txtTimKiem, henGio::restart);
     }
 
     /** Nút nào được hiện tùy theo trạng thái thông báo. */
@@ -85,31 +72,16 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
         };
     }
 
-    private void chonTrangThai(int viTri) {
-        trangThaiDangChon = viTri;
-        nutLocTrangThai[viTri].setSelected(true);
-        capNhatMauTrangThai();
-        taiDanhSach();
-    }
-
-    private void capNhatMauTrangThai() {
-        for (int i = 0; i < nutLocTrangThai.length; i++) {
-            boolean dangChon = i == trangThaiDangChon;
-            nutLocTrangThai[i].setBackground(new Color(dangChon ? 0x1565C0 : 0xF5F7FA));
-            nutLocTrangThai[i].setForeground(dangChon ? Color.WHITE : Theme.TEXT);
-        }
-    }
-
     @Override
     public void taiLai() {
         Api.chayNen(this, () -> Api.get("/api/admin/thong-bao/dem"), kq -> {
             JsonObject o = Api.obj(kq);
             for (int i = 0; i < TAB.length - 1; i++) {
                 long so = Api.n(o, TAB[i]);
-                nutLocTrangThai[i].setText(TAB[i] + " (" + so + ")");
+                pnlLocTrangThai.doiTen(i, TAB[i] + " (" + so + ")");
             }
             long tong = o.keySet().stream().mapToLong(tt -> Api.n(o, tt)).sum();
-            nutLocTrangThai[TAB.length - 1].setText("Tất cả (" + tong + ")");
+            pnlLocTrangThai.doiTen(TAB.length - 1, "Tất cả (" + tong + ")");
         });
         taiDanhSach();
         dieuHuong.capNhatChuong();
@@ -117,7 +89,7 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
 
     private void taiDanhSach() {
         final int lanTai = ++lanTaiDanhSach;
-        String tt = trangThaiDangChon == TAB.length - 1 ? "" : TAB[trangThaiDangChon];
+        String tt = pnlLocTrangThai.getChon() == TAB.length - 1 ? "" : TAB[pnlLocTrangThai.getChon()];
         String url = "/api/admin/thong-bao?trangThai=" + Api.e(tt) + "&tuKhoa=" + Api.e(txtTimKiem.getText().trim());
         Api.chayNen(this, () -> Api.get(url), kq -> {
             if (lanTai != lanTaiDanhSach) return;
@@ -171,16 +143,8 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
         dong.addActionListener(e -> d.dispose());
         d.nut(dong);
         if ("Chờ duyệt".equals(tt)) {
-            UI.FlatButton tuChoi = UI.nut("Từ chối", Icons.X, UI.Kieu.NGUY_HIEM);
-            tuChoi.addActionListener(e -> {
-                String ld = HopThoai.nhapLyDo(d, "Từ chối thông báo", "VD: nội dung chưa rõ ràng");
-                if (ld == null) return;
-                Api.chayNen(d, () -> Api.put("/api/admin/thong-bao/" + id + "/tu-choi", Api.body("lyDo", ld)), r -> {
-                    d.dispose();
-                    HopThoai.thanhCong(this, "Đã từ chối thông báo");
-                    taiLai();
-                });
-            });
+            JButton tuChoi = SuKienDialogs.nutTuChoi(d, this, "Từ chối thông báo", "VD: nội dung chưa rõ ràng",
+                    "/api/admin/thong-bao/" + id + "/tu-choi", "Đã từ chối thông báo", this::taiLai);
             d.nut(tuChoi);
         }
         String hd = "Chờ duyệt".equals(tt) ? "duyet" : "Đã duyệt".equals(tt) ? "dang" : "Đã đăng".equals(tt) ? "go" : null;
@@ -236,7 +200,7 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
                             : Api.post("/api/admin/thong-bao", body),
                     () -> {
                         HopThoai.thanhCong(this, laSua ? "Cập nhật thành công" : "Tạo thông báo thành công");
-                        if (!laSua) chonTrangThai(1); // tab "Đã duyệt"
+                        if (!laSua) pnlLocTrangThai.chonTab(1); // tab "Đã duyệt"
                         taiLai();
                     });
         });
@@ -245,15 +209,7 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
 
     // GUI Designer: bố cục nằm trong file .form cùng tên.
     private javax.swing.JPanel mainPanel;
-    private int trangThaiDangChon;
-    private JToggleButton[] nutLocTrangThai;
-    private JPanel pnlLocTrangThai;
-    private JToggleButton btnLocChoDuyet;
-    private JToggleButton btnLocDaDuyet;
-    private JToggleButton btnLocDaDang;
-    private JToggleButton btnLocTuChoi;
-    private JToggleButton btnLocDaGo;
-    private JToggleButton btnLocTatCa;
+    private UI.TabBar pnlLocTrangThai;
     private javax.swing.JButton btnTaoThongBao;
     private javax.swing.JTextField txtTimKiem;
     private com.eventmanager.fe.gui.Admin.common.BangDep bangThongBao;
@@ -293,81 +249,7 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
         panela103.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(1, 2, new Insets(0, 0, 0, 0), 12, 0, false, false));
         panela103.setBackground(new java.awt.Color(0xFFFFFF));
         pnlNoiDung.add(panela103, java.awt.BorderLayout.NORTH);
-        pnlLocTrangThai = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        pnlLocTrangThai.setOpaque(false);
         panela103.add(pnlLocTrangThai, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 8, 1, 7, 0, null, null, null));
-        btnLocChoDuyet = new JToggleButton("Chờ duyệt");
-        btnLocChoDuyet.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        btnLocChoDuyet.setToolTipText("Lọc: chờ duyệt");
-        btnLocChoDuyet.setContentAreaFilled(false);
-        btnLocChoDuyet.setOpaque(true);
-        btnLocChoDuyet.setBorderPainted(false);
-        btnLocChoDuyet.setFocusPainted(false);
-        btnLocChoDuyet.setBackground(new Color(0x1565C0));
-        btnLocChoDuyet.setForeground(new Color(0xFFFFFF));
-        btnLocChoDuyet.setSelected(true);
-        btnLocChoDuyet.setPreferredSize(new Dimension(104, 30));
-        pnlLocTrangThai.add(btnLocChoDuyet);
-        btnLocDaDuyet = new JToggleButton("Đã duyệt");
-        btnLocDaDuyet.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        btnLocDaDuyet.setToolTipText("Lọc: đã duyệt");
-        btnLocDaDuyet.setContentAreaFilled(false);
-        btnLocDaDuyet.setOpaque(true);
-        btnLocDaDuyet.setBorderPainted(false);
-        btnLocDaDuyet.setFocusPainted(false);
-        btnLocDaDuyet.setBackground(new Color(0xF5F7FA));
-        btnLocDaDuyet.setForeground(new Color(0x243B53));
-        btnLocDaDuyet.setSelected(false);
-        btnLocDaDuyet.setPreferredSize(new Dimension(100, 30));
-        pnlLocTrangThai.add(btnLocDaDuyet);
-        btnLocDaDang = new JToggleButton("Đã đăng");
-        btnLocDaDang.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        btnLocDaDang.setToolTipText("Lọc: đã đăng");
-        btnLocDaDang.setContentAreaFilled(false);
-        btnLocDaDang.setOpaque(true);
-        btnLocDaDang.setBorderPainted(false);
-        btnLocDaDang.setFocusPainted(false);
-        btnLocDaDang.setBackground(new Color(0xF5F7FA));
-        btnLocDaDang.setForeground(new Color(0x243B53));
-        btnLocDaDang.setSelected(false);
-        btnLocDaDang.setPreferredSize(new Dimension(100, 30));
-        pnlLocTrangThai.add(btnLocDaDang);
-        btnLocTuChoi = new JToggleButton("Từ chối");
-        btnLocTuChoi.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        btnLocTuChoi.setToolTipText("Lọc: từ chối");
-        btnLocTuChoi.setContentAreaFilled(false);
-        btnLocTuChoi.setOpaque(true);
-        btnLocTuChoi.setBorderPainted(false);
-        btnLocTuChoi.setFocusPainted(false);
-        btnLocTuChoi.setBackground(new Color(0xF5F7FA));
-        btnLocTuChoi.setForeground(new Color(0x243B53));
-        btnLocTuChoi.setSelected(false);
-        btnLocTuChoi.setPreferredSize(new Dimension(90, 30));
-        pnlLocTrangThai.add(btnLocTuChoi);
-        btnLocDaGo = new JToggleButton("Đã gỡ");
-        btnLocDaGo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        btnLocDaGo.setToolTipText("Lọc: đã gỡ");
-        btnLocDaGo.setContentAreaFilled(false);
-        btnLocDaGo.setOpaque(true);
-        btnLocDaGo.setBorderPainted(false);
-        btnLocDaGo.setFocusPainted(false);
-        btnLocDaGo.setBackground(new Color(0xF5F7FA));
-        btnLocDaGo.setForeground(new Color(0x243B53));
-        btnLocDaGo.setSelected(false);
-        btnLocDaGo.setPreferredSize(new Dimension(90, 30));
-        pnlLocTrangThai.add(btnLocDaGo);
-        btnLocTatCa = new JToggleButton("Tất cả");
-        btnLocTatCa.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        btnLocTatCa.setToolTipText("Lọc: tất cả");
-        btnLocTatCa.setContentAreaFilled(false);
-        btnLocTatCa.setOpaque(true);
-        btnLocTatCa.setBorderPainted(false);
-        btnLocTatCa.setFocusPainted(false);
-        btnLocTatCa.setBackground(new Color(0xF5F7FA));
-        btnLocTatCa.setForeground(new Color(0x243B53));
-        btnLocTatCa.setSelected(false);
-        btnLocTatCa.setPreferredSize(new Dimension(96, 30));
-        pnlLocTrangThai.add(btnLocTatCa);
         btnTaoThongBao = new javax.swing.JButton();
         btnTaoThongBao.setFont(new java.awt.Font("Segoe UI", 0, 13));
         btnTaoThongBao.setBackground(new java.awt.Color(0x1565C0));
@@ -406,6 +288,7 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
     }
 
     private void createUIComponents() {
+        pnlLocTrangThai = new UI.TabBar(i -> taiDanhSach(), TAB);
         txtTimKiem = UI.oTimKiem("Tiêu đề, mã thông báo");
         bangThongBao = new BangDep("id", "Thông báo", "Người tạo", "Ngày gửi", "Trạng thái", "Thao tác");
     }
