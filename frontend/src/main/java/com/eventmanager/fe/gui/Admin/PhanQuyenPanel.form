@@ -129,7 +129,159 @@
                       <background color="-1" />
                     </properties>
                     <border type="none" />
-                    <children />
+                    <children>
+                      <component id="pq_chuaChon" binding="lblChuaChon" class="javax.swing.JLabel">
+                        <constraints border-constraint="North" />
+                        <properties>
+                          <font name="Segoe UI" size="13" style="0" />
+                          <foreground color="-10322536" />
+                          <text value="Chọn một tài khoản bên trái để xem và cấp quyền" />
+                        </properties>
+                      </component>
+                      <grid id="pq_quyen" binding="pnlQuyen" layout-manager="BorderLayout" hgap="0" vgap="12">
+                        <constraints border-constraint="Center" />
+                        <properties>
+                          <background color="-1" />
+                        </properties>
+                        <border type="none" />
+                        <children>
+                          <grid id="pq_thongTin" binding="pnlThongTin" layout-manager="GridLayoutManager" row-count="2" column-count="4" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="2">
+                            <margin top="12" left="14" bottom="12" right="14" />
+                            <constraints border-constraint="North" />
+                            <properties>
+                              <background color="-525828" />
+                            </properties>
+                            <border type="none" />
+                            <children>
+                              <component id="pq_avatar" binding="lblAvatar" class="javax.swing.JLabel">
+                                <constraints>
+                                  <grid row="0" column="0" row-span="2" col-span="1" vsize-policy="0" hsize-policy="0" anchor="0" fill="0" />
+                                </constraints>
+                                <properties>
+                                  <text value="" />
+                                </properties>
+                              </component>
+                              <component id="pq_hoTen" binding="lblHoTen" class="javax.swing.JLabel">
+                                <constraints>
+                                  <grid row="0" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="7" anchor="8" fill="1" />
+                                </constraints>
+                                <properties>
+                                  <font name="Segoe UI" size="16" style="1" />
+                                  <foreground color="-16045232" />
+                                  <text value=" " />
+                                </properties>
+                              </component>
+                              <component id="pq_tt" binding="lblThongTin" class="javax.swing.JLabel">
+                                <constraints>
+                                  <grid row="1" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="7" anchor="8" fill="1" />
+                                </constraints>
+                                <properties>
+                                  <font name="Segoe UI" size="12" style="0" />
+                                  <foreground color="-10322536" />
+                                  <text value=" " />
+                                </properties>
+                              </component>
+                              <component id="pq_vaiTro" binding="cboVaiTro" class="javax.swing.JComboBox">
+                                <constraints>
+                                  <grid row="0" column="2" row-span="2" col-span="1" vsize-policy="0" hsize-policy="0" anchor="0" fill="0" />
+                                </constraints>
+                                <properties>
+                                  <font name="Segoe UI" size="13" style="0" />
+                                  <model>
+                                    <item value="Quản trị viên" />
+                                    <item value="Cán bộ sự kiện" />
+                                    <item value="Sinh viên" />
+                                  </model>
+                                  <preferredSize>
+                                    <size width="160" height="34" />
+                                  </preferredSize>
+                                </properties>
+                              </component>
+                              <component id="pq_doi" binding="btnDoiVaiTro" class="javax.swing.JButton">
+                                <constraints>
+                                  <grid row="0" column="3" row-span="2" col-span="1" vsize-policy="0" hsize-policy="0" anchor="0" fill="0" />
+                                </constraints>
+                                <properties>
+                                  <font name="Segoe UI" size="13" style="0" />
+                                  <background color="-15374912" />
+                                  <foreground color="-1" />
+                                  <focusPainted value="false" />
+                                  <preferredSize>
+                                    <size width="110" height="34" />
+                                  </preferredSize>
+                                  <text value="Đổi vai trò" />
+                                  <contentAreaFilled value="false" />
+                                  <opaque value="true" />
+                                  <borderPainted value="false" />
+                                </properties>
+                              </component>
+                            </children>
+                          </grid>
+                          <scrollpane id="pq_cuon" binding="cuonQuyen">
+                            <constraints border-constraint="Center" />
+                            <properties />
+                            <border type="none" />
+                            <children>
+                              <grid id="pq_boc" binding="pnlBocQuyen" layout-manager="BorderLayout" hgap="0" vgap="0">
+                                <constraints />
+                                <properties>
+                                  <background color="-1" />
+                                </properties>
+                                <border type="none" />
+                                <children>
+                                  <grid id="pq_luoi" binding="luoiQuyen" layout-manager="BorderLayout" hgap="0" vgap="0">
+                                    <constraints border-constraint="North" />
+                                    <properties>
+                                      <background color="-1" />
+                                    </properties>
+                                    <border type="none" />
+                                    <children />
+                                  </grid>
+                                </children>
+                              </grid>
+                            </children>
+                          </scrollpane>
+                          <grid id="pq_chan" binding="pnlCapQuyen" layout-manager="GridLayoutManager" row-count="1" column-count="2" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="0">
+                            <margin top="0" left="0" bottom="0" right="0" />
+                            <constraints border-constraint="South" />
+                            <properties>
+                              <background color="-1" />
+                            </properties>
+                            <border type="none" />
+                            <children>
+                              <component id="pq_chuThich" binding="lblChuThich" class="javax.swing.JLabel">
+                                <constraints>
+                                  <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="7" anchor="8" fill="1" />
+                                </constraints>
+                                <properties>
+                                  <font name="Segoe UI" size="12" style="0" />
+                                  <foreground color="-10322536" />
+                                  <text value="Xanh lá = quyền có sẵn theo vai trò.  Tích thêm ô khác để cấp quyền riêng." />
+                                </properties>
+                              </component>
+                              <component id="pq_cap" binding="btnCapQuyen" class="javax.swing.JButton">
+                                <constraints>
+                                  <grid row="0" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="0" fill="0" />
+                                </constraints>
+                                <properties>
+                                  <font name="Segoe UI" size="13" style="0" />
+                                  <background color="-15374912" />
+                                  <foreground color="-1" />
+                                  <focusPainted value="false" />
+                                  <preferredSize>
+                                    <size width="110" height="34" />
+                                  </preferredSize>
+                                  <text value="Cấp quyền" />
+                                  <contentAreaFilled value="false" />
+                                  <opaque value="true" />
+                                  <borderPainted value="false" />
+                                </properties>
+                              </component>
+                            </children>
+                          </grid>
+                        </children>
+                      </grid>
+                    </children>
                   </grid>
                 </children>
               </grid>

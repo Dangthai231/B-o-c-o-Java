@@ -53,16 +53,9 @@ public class TongQuanPanel extends TrangAdmin {
         ViecCanLam(String ten, String icon, Color mau, Color nen, Runnable khiBam) {
             super(new BorderLayout(12, 0), 12, Theme.TABLE_HEAD, Theme.BORDER);
             setBorder(new EmptyBorder(14, 14, 14, 14));
-            JComponent tron = new JComponent() {
-                @Override
-                protected void paintComponent(Graphics g) {
-                    Graphics2D g2 = Theme.muot(g);
-                    g2.setColor(nen);
-                    g2.fillRoundRect(0, 0, 40, 40, 12, 12);
-                    g2.dispose();
-                    Icons.of(icon, 20, mau).paintIcon(this, g, 10, 10);
-                }
-            };
+            JLabel tron = new JLabel(Icons.of(icon, 20, mau), SwingConstants.CENTER);
+            tron.setOpaque(true);
+            tron.setBackground(nen);
             tron.setPreferredSize(new Dimension(40, 40));
             add(tron, BorderLayout.WEST);
             JPanel chu = new JPanel(new GridLayout(2, 1));
@@ -77,16 +70,6 @@ public class TongQuanPanel extends TrangAdmin {
                 public void mouseClicked(MouseEvent e) {
                     khiBam.run();
                 }
-
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    setNen(Theme.ROW_HOVER);
-                }
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    setNen(Theme.TABLE_HEAD);
-                }
             });
         }
 
@@ -100,10 +83,10 @@ public class TongQuanPanel extends TrangAdmin {
     public void taiLai() {
         Api.chayNen(this, () -> Api.get("/api/admin/tong-quan"), kq -> {
             JsonObject o = Api.obj(kq);
-            lblTongTaiKhoan.setText(o.has("tongTaiKhoan") && !o.get("tongTaiKhoan").isJsonNull() ? o.get("tongTaiKhoan").getAsString() : "—");
-            lblTongSuKien.setText(o.has("tongSuKien") && !o.get("tongSuKien").isJsonNull() ? o.get("tongSuKien").getAsString() : "—");
-            lblSuKienSapDienRa.setText(o.has("suKienSapDienRa") && !o.get("suKienSapDienRa").isJsonNull() ? o.get("suKienSapDienRa").getAsString() : "—");
-            lblThongBaoDaDang.setText(o.has("thongBaoDaDang") && !o.get("thongBaoDaDang").isJsonNull() ? o.get("thongBaoDaDang").getAsString() : "—");
+            lblTongTaiKhoan.setText(String.valueOf(Api.n(o, "tongTaiKhoan")));
+            lblTongSuKien.setText(String.valueOf(Api.n(o, "tongSuKien")));
+            lblSuKienSapDienRa.setText(String.valueOf(Api.n(o, "suKienSapDienRa")));
+            lblThongBaoDaDang.setText(String.valueOf(Api.n(o, "thongBaoDaDang")));
             viecDuyetKeHoach.setSo(Api.n(o, "keHoachChoDuyet"));
             viecDuyetThongBao.setSo(Api.n(o, "thongBaoChoDuyet"));
             viecDuyetThongTin.setSo(Api.n(o, "yeuCauChoDuyet"));

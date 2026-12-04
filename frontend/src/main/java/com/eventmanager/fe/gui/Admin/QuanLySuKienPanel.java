@@ -38,7 +38,14 @@ public class QuanLySuKienPanel extends TrangAdmin {
             nutLocTrangThai[i].addActionListener(e -> chonTrangThai(viTri));
         }
         nutLocTrangThai[0].setSelected(true);
-        capNhatMauTrangThai();
+        toMauNutLoc(nutLocTrangThai, trangThaiDangChon);
+        caiDatBang();
+        UI.khiGo(txtTimKiem, this::locVaHien);
+        cboTrangThai.addActionListener(e -> locVaHien());
+    }
+
+    /** Khai báo độ rộng, kiểu hiển thị và các nút thao tác của bảng. */
+    private void caiDatBang() {
         bangSuKien.anCot(0);
         bangSuKien.cotHaiDong(1);
         bangSuKien.doRongCot(1, 230);
@@ -56,7 +63,9 @@ public class QuanLySuKienPanel extends TrangAdmin {
                 (ma, dong) -> {
                     if (dong >= dangHien.size()) return false;
                     boolean cho = "Chờ duyệt".equals(Api.s(dangHien.get(dong), "trangThaiDuyet"));
-                    return ma.equals("duyet") ? cho : !ma.equals("theodoi") || !cho;
+                    if (ma.equals("duyet")) return cho;      // chỉ kế hoạch chờ duyệt mới có nút Duyệt
+                    if (ma.equals("theodoi")) return !cho;   // đã duyệt mới theo dõi được
+                    return true;
                 },
                 (ma, dong) -> {
                     JsonObject sk = dangHien.get(dong);
@@ -70,23 +79,13 @@ public class QuanLySuKienPanel extends TrangAdmin {
                         }
                     }
                 });
-        UI.khiGo(txtTimKiem, this::locVaHien);
-        cboTrangThai.addActionListener(e -> locVaHien());
     }
 
     private void chonTrangThai(int viTri) {
         trangThaiDangChon = viTri;
         nutLocTrangThai[viTri].setSelected(true);
-        capNhatMauTrangThai();
+        toMauNutLoc(nutLocTrangThai, trangThaiDangChon);
         locVaHien();
-    }
-
-    private void capNhatMauTrangThai() {
-        for (int i = 0; i < nutLocTrangThai.length; i++) {
-            boolean dangChon = i == trangThaiDangChon;
-            nutLocTrangThai[i].setBackground(new Color(dangChon ? 0x1565C0 : 0xF5F7FA));
-            nutLocTrangThai[i].setForeground(dangChon ? Color.WHITE : Theme.TEXT);
-        }
     }
 
     @Override
@@ -108,7 +107,6 @@ public class QuanLySuKienPanel extends TrangAdmin {
             btnLocKeHoachChoDuyet.setText(cho > 0 ? "Kế hoạch chờ duyệt (" + cho + ")" : "Kế hoạch chờ duyệt");
             locVaHien();
         });
-        dieuHuong.capNhatChuong();
     }
 
     /** Lọc ngay trên dữ liệu đã tải (số sự kiện ít nên không cần gọi lại API). */

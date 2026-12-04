@@ -49,6 +49,19 @@ public class QuanLyTaiKhoanPanel extends TrangAdmin {
         vungNoiDung.add(mainPanel, BorderLayout.CENTER);
         btnTaoTaiKhoan.addActionListener(e -> TaiKhoanDialogs.formTaiKhoan(this, null, this::taiLai));
         tabChucNang.addChangeListener(e -> { if (tabChucNang.getSelectedIndex() == 1) taiYeuCau(); });
+        caiDatBang();
+        // Gõ tìm kiếm: đợi 350ms sau phím cuối mới gọi API (tránh gọi liên tục)
+        henGioTim = new Timer(350, e -> taiTrang(0));
+        henGioTim.setRepeats(false);
+        UI.khiGo(txtTimKiem, henGioTim::restart);
+        cboVaiTro.addActionListener(e -> taiTrang(0));
+        cboTrangThai.addActionListener(e -> taiTrang(0));
+        cboTrangThaiYeuCau.addActionListener(e -> taiYeuCau());
+
+    }
+
+    /** Khai báo độ rộng, kiểu hiển thị và các nút thao tác của bảng. */
+    private void caiDatBang() {
         bangTaiKhoan.anCot(0);
         bangTaiKhoan.doRongCot(1, 150);
         bangTaiKhoan.doRongCot(2, 175);
@@ -81,14 +94,6 @@ public class QuanLyTaiKhoanPanel extends TrangAdmin {
         bangYeuCau.cotThaoTac(6, List.of(new BangDep.NutThaoTac("xem", "Xem & duyệt", Icons.EYE, "Xem chi tiết yêu cầu")),
                 null, (ma, dong) -> TaiKhoanDialogs.duyetYeuCau(this,
                         ((Number) bangYeuCau.getModelBang().getValueAt(dong, 0)).longValue(), this::taiLai));
-        // Gõ tìm kiếm: đợi 350ms sau phím cuối mới gọi API (tránh gọi liên tục)
-        henGioTim = new Timer(350, e -> taiTrang(0));
-        henGioTim.setRepeats(false);
-        UI.khiGo(txtTimKiem, henGioTim::restart);
-        cboVaiTro.addActionListener(e -> taiTrang(0));
-        cboTrangThai.addActionListener(e -> taiTrang(0));
-        cboTrangThaiYeuCau.addActionListener(e -> taiYeuCau());
-
     }
 
     // ======================= TAB 1: DANH SÁCH =======================
@@ -162,15 +167,14 @@ public class QuanLyTaiKhoanPanel extends TrangAdmin {
     public void taiLai() {
         Api.chayNen(this, () -> Api.get("/api/admin/tai-khoan/thong-ke"), kq -> {
             JsonObject o = Api.obj(kq);
-            lblTongTaiKhoan.setText(o.has("tongTaiKhoan") && !o.get("tongTaiKhoan").isJsonNull() ? o.get("tongTaiKhoan").getAsString() : "—");
-            lblTaiKhoanHoatDong.setText(o.has("dangHoatDong") && !o.get("dangHoatDong").isJsonNull() ? o.get("dangHoatDong").getAsString() : "—");
-            lblTaiKhoanBiKhoa.setText(o.has("biKhoa") && !o.get("biKhoa").isJsonNull() ? o.get("biKhoa").getAsString() : "—");
+            lblTongTaiKhoan.setText(String.valueOf(Api.n(o, "tongTaiKhoan")));
+            lblTaiKhoanHoatDong.setText(String.valueOf(Api.n(o, "dangHoatDong")));
+            lblTaiKhoanBiKhoa.setText(String.valueOf(Api.n(o, "biKhoa")));
             long cho = Api.n(o, "choDuyet");
             tabChucNang.setTitleAt(1, cho > 0 ? "Duyệt thay đổi thông tin (" + cho + ")" : "Duyệt thay đổi thông tin");
         });
         taiTrang(trangHienTai);
         if (tabChucNang.getSelectedIndex() == 1) taiYeuCau();
-        dieuHuong.capNhatChuong();
     }
 
     private void taiTrang(int trang) {

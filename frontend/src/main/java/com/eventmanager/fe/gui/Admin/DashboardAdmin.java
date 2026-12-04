@@ -11,7 +11,6 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.ExecutionException;
 
 /**
  * KHUNG CHÍNH của Quản trị viên (giống ảnh thiết kế):
@@ -34,10 +33,6 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
 
     private final String tenDangNhap;
     private CardLayout cardLayout;
-    private boolean dangTaiChuong;
-    private boolean canTaiLaiChuong;
-    private boolean choMoMenuChuong;
-    private long soKeHoachCho, soThongBaoCho, soYeuCauCho;   // số việc chờ duyệt, hiện trong menu chuông
     private final Map<String, TrangAdmin> cacTrang = new LinkedHashMap<>();
     private final Map<String, JButton> cacMuc = new LinkedHashMap<>();
 
@@ -65,24 +60,12 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         cacTrang.put(PHAN_QUYEN, trangPhanQuyen);
         cacTrang.put(BAO_CAO, new BaoCaoPanel(this));
         cacTrang.forEach((ma, trang) -> noiDung.add(trang, ma));
-        cacMuc.put(TONG_QUAN, btnTongQuan);
-        btnTongQuan.setIcon(Icons.of(Icons.HOME, 18, Color.WHITE));
-        btnTongQuan.addActionListener(e -> moTrang(TONG_QUAN));
-        cacMuc.put(SU_KIEN, btnQuanLySuKien);
-        btnQuanLySuKien.setIcon(Icons.of(Icons.CALENDAR, 18, Color.WHITE));
-        btnQuanLySuKien.addActionListener(e -> moTrang(SU_KIEN));
-        cacMuc.put(THONG_BAO, btnQuanLyThongBao);
-        btnQuanLyThongBao.setIcon(Icons.of(Icons.BELL, 18, Color.WHITE));
-        btnQuanLyThongBao.addActionListener(e -> moTrang(THONG_BAO));
-        cacMuc.put(TAI_KHOAN, btnQuanLyTaiKhoan);
-        btnQuanLyTaiKhoan.setIcon(Icons.of(Icons.USER, 18, Color.WHITE));
-        btnQuanLyTaiKhoan.addActionListener(e -> moTrang(TAI_KHOAN));
-        cacMuc.put(PHAN_QUYEN, btnPhanQuyen);
-        btnPhanQuyen.setIcon(Icons.of(Icons.SHIELD, 18, Color.WHITE));
-        btnPhanQuyen.addActionListener(e -> moTrang(PHAN_QUYEN));
-        cacMuc.put(BAO_CAO, btnBaoCao);
-        btnBaoCao.setIcon(Icons.of(Icons.CHART, 18, Color.WHITE));
-        btnBaoCao.addActionListener(e -> moTrang(BAO_CAO));
+        ganMuc(TONG_QUAN, btnTongQuan, Icons.HOME);
+        ganMuc(SU_KIEN, btnQuanLySuKien, Icons.CALENDAR);
+        ganMuc(THONG_BAO, btnQuanLyThongBao, Icons.BELL);
+        ganMuc(TAI_KHOAN, btnQuanLyTaiKhoan, Icons.USER);
+        ganMuc(PHAN_QUYEN, btnPhanQuyen, Icons.SHIELD);
+        ganMuc(BAO_CAO, btnBaoCao, Icons.CHART);
         btnThuGonMenu.addActionListener(e -> { sidebar.setVisible(!sidebar.isVisible()); mainPanel.revalidate(); });
         btnThuGonMenu.setIcon(Icons.of(Icons.MENU, 20, Theme.TEXT));
         trangTriChuong();
@@ -98,6 +81,13 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         moTrang(TONG_QUAN);
     }
 
+    /** Gắn icon cho nút menu và cho nó mở đúng trang. */
+    private void ganMuc(String ma, JButton nut, String icon) {
+        cacMuc.put(ma, nut);
+        nut.setIcon(Icons.of(icon, 18, Color.WHITE));
+        nut.addActionListener(e -> moTrang(ma));
+    }
+
     /** Nút chuông giống bên Sinh viên: icon chuông. Bấm để xem danh sách việc chờ. */
     private void trangTriChuong() {
         btnThongBao.setText("");
@@ -110,22 +100,20 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         btnThongBao.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btnThongBao.setToolTipText("Việc đang chờ xử lý");
         // Tải số lượng mới nhất rồi mới hiện danh sách
-        btnThongBao.addActionListener(e -> {
-            choMoMenuChuong = true;
-            capNhatChuong();
-        });
+        btnThongBao.addActionListener(e -> Api.chayNen(mainPanel, () -> Api.get("/api/admin/tong-quan"),
+                kq -> hienMenuChuong(Api.obj(kq))));
     }
 
     /** Bấm chuông: menu nhỏ liệt kê các loại việc đang chờ kèm số lượng, bấm dòng nào mở trang đó. */
-    private void hienMenuChuong() {
+    private void hienMenuChuong(JsonObject o) {
         JPopupMenu menu = new JPopupMenu();
         JLabel tieuDe = UI.nhan("Việc đang chờ xử lý", Theme.BODY_BOLD, Theme.TEXT);
         tieuDe.setBorder(new EmptyBorder(8, 12, 6, 12));
         menu.add(tieuDe);
         menu.addSeparator();
-        themMucChuong(menu, "Kế hoạch sự kiện chờ duyệt", soKeHoachCho, Icons.CALENDAR, SU_KIEN);
-        themMucChuong(menu, "Thông báo chờ duyệt", soThongBaoCho, Icons.BELL, THONG_BAO);
-        themMucChuong(menu, "Yêu cầu tài khoản chờ duyệt", soYeuCauCho, Icons.USER, TAI_KHOAN);
+        themMucChuong(menu, "Kế hoạch sự kiện chờ duyệt", Api.n(o, "keHoachChoDuyet"), Icons.CALENDAR, SU_KIEN);
+        themMucChuong(menu, "Thông báo chờ duyệt", Api.n(o, "thongBaoChoDuyet"), Icons.BELL, THONG_BAO);
+        themMucChuong(menu, "Yêu cầu tài khoản chờ duyệt", Api.n(o, "yeuCauChoDuyet"), Icons.USER, TAI_KHOAN);
         menu.show(btnThongBao, btnThongBao.getWidth() - menu.getPreferredSize().width, btnThongBao.getHeight());
     }
 
@@ -156,54 +144,12 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         });
         cardLayout.show(noiDung, ma);
         cacTrang.get(ma).taiLai();
-        capNhatChuong();
     }
 
     @Override
     public void phanQuyenCho(long taiKhoanId) {
         trangPhanQuyen.chonSan(taiKhoanId);
         moTrang(PHAN_QUYEN);
-    }
-
-    /** Lấy số việc đang chờ (kế hoạch + thông báo + yêu cầu) để hiện trong danh sách của chuông. */
-    @Override
-    public void capNhatChuong() {
-        if (dangTaiChuong) {
-            canTaiLaiChuong = true;
-            return;
-        }
-        dangTaiChuong = true;
-        new SwingWorker<JsonObject, Void>() {
-            @Override
-            protected JsonObject doInBackground() throws Exception {
-                return Api.obj(Api.get("/api/admin/tong-quan"));
-            }
-
-            @Override
-            protected void done() {
-                String loi = null;
-                try {
-                    JsonObject o = get();
-                    soKeHoachCho = Api.n(o, "keHoachChoDuyet");
-                    soThongBaoCho = Api.n(o, "thongBaoChoDuyet");
-                    soYeuCauCho = Api.n(o, "yeuCauChoDuyet");
-                } catch (ExecutionException ex) {
-                    loi = "Không tải được số việc đang chờ xử lý";
-                } catch (InterruptedException ex) {
-                    Thread.currentThread().interrupt();
-                    loi = "Yêu cầu tải số việc đang chờ xử lý bị gián đoạn";
-                }
-                dangTaiChuong = false;
-                if (canTaiLaiChuong) {
-                    canTaiLaiChuong = false;
-                    capNhatChuong();
-                } else if (choMoMenuChuong) {
-                    choMoMenuChuong = false;
-                    if (loi != null) HopThoai.loi(mainPanel, loi);
-                    else if (btnThongBao.isShowing()) hienMenuChuong();
-                }
-            }
-        }.execute();
     }
 
     @Override
