@@ -22,6 +22,10 @@ public class TongQuanPanel extends TrangAdmin {
     public TongQuanPanel(DieuHuong dieuHuong) {
         super(dieuHuong);
         $$$setupUI$$$();
+        lblBieuTuongTongTaiKhoan.setIcon(Icons.of(Icons.USERS, 26, new Color(0x1565C0)));
+        lblBieuTuongTongSuKien.setIcon(Icons.of(Icons.CALENDAR, 26, new Color(0x7952B3)));
+        lblBieuTuongSuKienSapDienRa.setIcon(Icons.of(Icons.CLOCK, 26, new Color(0x159B64)));
+        lblBieuTuongThongBaoDaDang.setIcon(Icons.of(Icons.BELL, 26, new Color(0xD79318)));
         vungNoiDung.add(mainPanel, BorderLayout.CENTER);
         btnXemTatCa.addActionListener(e -> dieuHuong.moTrang(DashboardAdmin.SU_KIEN));
         bangSuKienSapToi.anCot(0);
@@ -49,16 +53,9 @@ public class TongQuanPanel extends TrangAdmin {
         ViecCanLam(String ten, String icon, Color mau, Color nen, Runnable khiBam) {
             super(new BorderLayout(12, 0), 12, Theme.TABLE_HEAD, Theme.BORDER);
             setBorder(new EmptyBorder(14, 14, 14, 14));
-            JComponent tron = new JComponent() {
-                @Override
-                protected void paintComponent(Graphics g) {
-                    Graphics2D g2 = Theme.muot(g);
-                    g2.setColor(nen);
-                    g2.fillRoundRect(0, 0, 40, 40, 12, 12);
-                    g2.dispose();
-                    Icons.of(icon, 20, mau).paintIcon(this, g, 10, 10);
-                }
-            };
+            JLabel tron = new JLabel(Icons.of(icon, 20, mau), SwingConstants.CENTER);
+            tron.setOpaque(true);
+            tron.setBackground(nen);
             tron.setPreferredSize(new Dimension(40, 40));
             add(tron, BorderLayout.WEST);
             JPanel chu = new JPanel(new GridLayout(2, 1));
@@ -73,16 +70,6 @@ public class TongQuanPanel extends TrangAdmin {
                 public void mouseClicked(MouseEvent e) {
                     khiBam.run();
                 }
-
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    setNen(Theme.ROW_HOVER);
-                }
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    setNen(Theme.TABLE_HEAD);
-                }
             });
         }
 
@@ -96,10 +83,10 @@ public class TongQuanPanel extends TrangAdmin {
     public void taiLai() {
         Api.chayNen(this, () -> Api.get("/api/admin/tong-quan"), kq -> {
             JsonObject o = Api.obj(kq);
-            lblTongTaiKhoan.setSo(Api.n(o, "tongTaiKhoan"));
-            lblTongSuKien.setSo(Api.n(o, "tongSuKien"));
-            lblSuKienSapDienRa.setSo(Api.n(o, "suKienSapDienRa"));
-            lblThongBaoDaDang.setSo(Api.n(o, "thongBaoDaDang"));
+            lblTongTaiKhoan.setText(String.valueOf(Api.n(o, "tongTaiKhoan")));
+            lblTongSuKien.setText(String.valueOf(Api.n(o, "tongSuKien")));
+            lblSuKienSapDienRa.setText(String.valueOf(Api.n(o, "suKienSapDienRa")));
+            lblThongBaoDaDang.setText(String.valueOf(Api.n(o, "thongBaoDaDang")));
             viecDuyetKeHoach.setSo(Api.n(o, "keHoachChoDuyet"));
             viecDuyetThongBao.setSo(Api.n(o, "thongBaoChoDuyet"));
             viecDuyetThongTin.setSo(Api.n(o, "yeuCauChoDuyet"));
@@ -116,10 +103,10 @@ public class TongQuanPanel extends TrangAdmin {
 
     // GUI Designer: bố cục nằm trong file .form cùng tên.
     private javax.swing.JPanel mainPanel;
-    private UI.StatCard lblTongTaiKhoan;
-    private UI.StatCard lblTongSuKien;
-    private UI.StatCard lblSuKienSapDienRa;
-    private UI.StatCard lblThongBaoDaDang;
+    private javax.swing.JLabel lblTongTaiKhoan;
+    private javax.swing.JLabel lblTongSuKien;
+    private javax.swing.JLabel lblSuKienSapDienRa;
+    private javax.swing.JLabel lblThongBaoDaDang;
     private javax.swing.JButton btnXemTatCa;
     private com.eventmanager.fe.gui.Admin.common.BangDep bangSuKienSapToi;
     private javax.swing.JLabel lblTongViecCanXuLy;
@@ -132,6 +119,10 @@ public class TongQuanPanel extends TrangAdmin {
     private javax.swing.JPanel pnlThongKe;
     private javax.swing.JPanel pnlQuanLy;
 
+    private JLabel lblBieuTuongTongTaiKhoan;
+    private JLabel lblBieuTuongTongSuKien;
+    private JLabel lblBieuTuongSuKienSapDienRa;
+    private JLabel lblBieuTuongThongBaoDaDang;
 
     private void $$$setupUI$$$() {
         createUIComponents();
@@ -160,10 +151,110 @@ public class TongQuanPanel extends TrangAdmin {
         pnlThongKe.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(1, 4, new java.awt.Insets(0, 0, 0, 0), 12, 10, true, false));
         pnlThongKe.setBackground(new java.awt.Color(0xF5F7FA));
         pnlNoiDung.add(pnlThongKe, java.awt.BorderLayout.NORTH);
-        pnlThongKe.add(lblTongTaiKhoan, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 0, 3, 7, 3, null, null, null));
-        pnlThongKe.add(lblTongSuKien, new com.intellij.uiDesigner.core.GridConstraints(0, 1, 1, 1, 0, 3, 7, 3, null, null, null));
-        pnlThongKe.add(lblSuKienSapDienRa, new com.intellij.uiDesigner.core.GridConstraints(0, 2, 1, 1, 0, 3, 7, 3, null, null, null));
-        pnlThongKe.add(lblThongBaoDaDang, new com.intellij.uiDesigner.core.GridConstraints(0, 3, 1, 1, 0, 3, 7, 3, null, null, null));
+        javax.swing.JPanel panela131 = new javax.swing.JPanel();
+        panela131.setLayout(new java.awt.BorderLayout(12, 16));
+        panela131.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 14, 14, 14));
+        panela131.setBackground(new java.awt.Color(0xFFFFFF));
+        pnlThongKe.add(panela131, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 0, 3, 7, 3, null, null, null));
+        lblBieuTuongTongTaiKhoan = new javax.swing.JLabel();
+        lblBieuTuongTongTaiKhoan.setFont(new java.awt.Font("Segoe UI", 1, 28));
+        lblBieuTuongTongTaiKhoan.setForeground(new java.awt.Color(0x1565C0));
+        lblBieuTuongTongTaiKhoan.setText("");
+        lblBieuTuongTongTaiKhoan.setPreferredSize(new java.awt.Dimension(36, 48));
+        lblBieuTuongTongTaiKhoan.setHorizontalAlignment(0);
+        panela131.add(lblBieuTuongTongTaiKhoan, java.awt.BorderLayout.WEST);
+        javax.swing.JPanel panela130 = new javax.swing.JPanel();
+        panela130.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(2, 1, new java.awt.Insets(0, 0, 0, 0), 12, 10, false, false));
+        panela130.setBackground(new java.awt.Color(0xFFFFFF));
+        panela131.add(panela130, java.awt.BorderLayout.CENTER);
+        javax.swing.JLabel panela128 = new javax.swing.JLabel();
+        panela128.setFont(new java.awt.Font("Segoe UI", 0, 12));
+        panela128.setForeground(new java.awt.Color(0x627D98));
+        panela128.setText("Tổng tài khoản");
+        panela130.add(panela128, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 0, 3, 7, 3, null, null, null));
+        lblTongTaiKhoan = new javax.swing.JLabel();
+        lblTongTaiKhoan.setFont(new java.awt.Font("Segoe UI", 1, 22));
+        lblTongTaiKhoan.setForeground(new java.awt.Color(0x1565C0));
+        lblTongTaiKhoan.setText("—");
+        panela130.add(lblTongTaiKhoan, new com.intellij.uiDesigner.core.GridConstraints(1, 0, 1, 1, 0, 3, 7, 3, null, null, null));
+        javax.swing.JPanel panela136 = new javax.swing.JPanel();
+        panela136.setLayout(new java.awt.BorderLayout(12, 16));
+        panela136.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 14, 14, 14));
+        panela136.setBackground(new java.awt.Color(0xFFFFFF));
+        pnlThongKe.add(panela136, new com.intellij.uiDesigner.core.GridConstraints(0, 1, 1, 1, 0, 3, 7, 3, null, null, null));
+        lblBieuTuongTongSuKien = new javax.swing.JLabel();
+        lblBieuTuongTongSuKien.setFont(new java.awt.Font("Segoe UI", 1, 28));
+        lblBieuTuongTongSuKien.setForeground(new java.awt.Color(0x7952B3));
+        lblBieuTuongTongSuKien.setText("");
+        lblBieuTuongTongSuKien.setPreferredSize(new java.awt.Dimension(36, 48));
+        lblBieuTuongTongSuKien.setHorizontalAlignment(0);
+        panela136.add(lblBieuTuongTongSuKien, java.awt.BorderLayout.WEST);
+        javax.swing.JPanel panela135 = new javax.swing.JPanel();
+        panela135.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(2, 1, new java.awt.Insets(0, 0, 0, 0), 12, 10, false, false));
+        panela135.setBackground(new java.awt.Color(0xFFFFFF));
+        panela136.add(panela135, java.awt.BorderLayout.CENTER);
+        javax.swing.JLabel panela133 = new javax.swing.JLabel();
+        panela133.setFont(new java.awt.Font("Segoe UI", 0, 12));
+        panela133.setForeground(new java.awt.Color(0x627D98));
+        panela133.setText("Tổng sự kiện");
+        panela135.add(panela133, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 0, 3, 7, 3, null, null, null));
+        lblTongSuKien = new javax.swing.JLabel();
+        lblTongSuKien.setFont(new java.awt.Font("Segoe UI", 1, 22));
+        lblTongSuKien.setForeground(new java.awt.Color(0x7952B3));
+        lblTongSuKien.setText("—");
+        panela135.add(lblTongSuKien, new com.intellij.uiDesigner.core.GridConstraints(1, 0, 1, 1, 0, 3, 7, 3, null, null, null));
+        javax.swing.JPanel panela141 = new javax.swing.JPanel();
+        panela141.setLayout(new java.awt.BorderLayout(12, 16));
+        panela141.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 14, 14, 14));
+        panela141.setBackground(new java.awt.Color(0xFFFFFF));
+        pnlThongKe.add(panela141, new com.intellij.uiDesigner.core.GridConstraints(0, 2, 1, 1, 0, 3, 7, 3, null, null, null));
+        lblBieuTuongSuKienSapDienRa = new javax.swing.JLabel();
+        lblBieuTuongSuKienSapDienRa.setFont(new java.awt.Font("Segoe UI", 1, 28));
+        lblBieuTuongSuKienSapDienRa.setForeground(new java.awt.Color(0x159B64));
+        lblBieuTuongSuKienSapDienRa.setText("");
+        lblBieuTuongSuKienSapDienRa.setPreferredSize(new java.awt.Dimension(36, 48));
+        lblBieuTuongSuKienSapDienRa.setHorizontalAlignment(0);
+        panela141.add(lblBieuTuongSuKienSapDienRa, java.awt.BorderLayout.WEST);
+        javax.swing.JPanel panela140 = new javax.swing.JPanel();
+        panela140.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(2, 1, new java.awt.Insets(0, 0, 0, 0), 12, 10, false, false));
+        panela140.setBackground(new java.awt.Color(0xFFFFFF));
+        panela141.add(panela140, java.awt.BorderLayout.CENTER);
+        javax.swing.JLabel panela138 = new javax.swing.JLabel();
+        panela138.setFont(new java.awt.Font("Segoe UI", 0, 12));
+        panela138.setForeground(new java.awt.Color(0x627D98));
+        panela138.setText("Sắp diễn ra");
+        panela140.add(panela138, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 0, 3, 7, 3, null, null, null));
+        lblSuKienSapDienRa = new javax.swing.JLabel();
+        lblSuKienSapDienRa.setFont(new java.awt.Font("Segoe UI", 1, 22));
+        lblSuKienSapDienRa.setForeground(new java.awt.Color(0x159B64));
+        lblSuKienSapDienRa.setText("—");
+        panela140.add(lblSuKienSapDienRa, new com.intellij.uiDesigner.core.GridConstraints(1, 0, 1, 1, 0, 3, 7, 3, null, null, null));
+        javax.swing.JPanel panela146 = new javax.swing.JPanel();
+        panela146.setLayout(new java.awt.BorderLayout(12, 16));
+        panela146.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 14, 14, 14));
+        panela146.setBackground(new java.awt.Color(0xFFFFFF));
+        pnlThongKe.add(panela146, new com.intellij.uiDesigner.core.GridConstraints(0, 3, 1, 1, 0, 3, 7, 3, null, null, null));
+        lblBieuTuongThongBaoDaDang = new javax.swing.JLabel();
+        lblBieuTuongThongBaoDaDang.setFont(new java.awt.Font("Segoe UI", 1, 28));
+        lblBieuTuongThongBaoDaDang.setForeground(new java.awt.Color(0xD79318));
+        lblBieuTuongThongBaoDaDang.setText("");
+        lblBieuTuongThongBaoDaDang.setPreferredSize(new java.awt.Dimension(36, 48));
+        lblBieuTuongThongBaoDaDang.setHorizontalAlignment(0);
+        panela146.add(lblBieuTuongThongBaoDaDang, java.awt.BorderLayout.WEST);
+        javax.swing.JPanel panela145 = new javax.swing.JPanel();
+        panela145.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(2, 1, new java.awt.Insets(0, 0, 0, 0), 12, 10, false, false));
+        panela145.setBackground(new java.awt.Color(0xFFFFFF));
+        panela146.add(panela145, java.awt.BorderLayout.CENTER);
+        javax.swing.JLabel panela143 = new javax.swing.JLabel();
+        panela143.setFont(new java.awt.Font("Segoe UI", 0, 12));
+        panela143.setForeground(new java.awt.Color(0x627D98));
+        panela143.setText("Thông báo đã đăng");
+        panela145.add(panela143, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 0, 3, 7, 3, null, null, null));
+        lblThongBaoDaDang = new javax.swing.JLabel();
+        lblThongBaoDaDang.setFont(new java.awt.Font("Segoe UI", 1, 22));
+        lblThongBaoDaDang.setForeground(new java.awt.Color(0xD79318));
+        lblThongBaoDaDang.setText("—");
+        panela145.add(lblThongBaoDaDang, new com.intellij.uiDesigner.core.GridConstraints(1, 0, 1, 1, 0, 3, 7, 3, null, null, null));
         pnlQuanLy = new javax.swing.JPanel();
         pnlQuanLy.setLayout(new java.awt.BorderLayout(12, 16));
         pnlQuanLy.setBackground(new java.awt.Color(0xF5F7FA));
@@ -223,10 +314,6 @@ public class TongQuanPanel extends TrangAdmin {
     }
 
     private void createUIComponents() {
-        lblTongTaiKhoan = new UI.StatCard("Tổng tài khoản", Icons.USERS, Theme.PRIMARY, Theme.PRIMARY_SOFT);
-        lblTongSuKien = new UI.StatCard("Tổng sự kiện", Icons.CALENDAR, Theme.PURPLE, Theme.PURPLE_SOFT);
-        lblSuKienSapDienRa = new UI.StatCard("Sắp diễn ra", Icons.CLOCK, Theme.SUCCESS, Theme.SUCCESS_SOFT);
-        lblThongBaoDaDang = new UI.StatCard("Thông báo đã đăng", Icons.BELL, Theme.WARNING, Theme.WARNING_SOFT);
         bangSuKienSapToi = new BangDep("id", "Sự kiện", "Bắt đầu", "Đăng ký");
         viecDuyetKeHoach = new ViecCanLam("Kế hoạch sự kiện chờ duyệt", Icons.FILE, Theme.WARNING, Theme.WARNING_SOFT, () -> dieuHuong.moTrang(DashboardAdmin.SU_KIEN));
         viecDuyetThongBao = new ViecCanLam("Thông báo chờ duyệt", Icons.BELL, Theme.PRIMARY, Theme.PRIMARY_SOFT, () -> dieuHuong.moTrang(DashboardAdmin.THONG_BAO));

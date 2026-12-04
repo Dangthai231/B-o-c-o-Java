@@ -33,51 +33,42 @@ final class TaiKhoanDialogs {
                         : "Các trường có dấu * là bắt buộc", 560);
 
         TaiKhoanDialogs view = new TaiKhoanDialogs();
-        JTextField txtTenDangNhap = view.txtTenDangNhap;
-        JTextField txtHoTen = view.txtHoTen;
-        JTextField txtEmail = view.txtEmail;
-        JTextField txtMaSo = view.txtMaSo;
-        JTextField txtSoDienThoai = view.txtSoDienThoai;
-        JPasswordField txtMatKhau = view.txtMatKhau;
-        JPasswordField txtNhapLaiMatKhau = view.txtNhapLaiMatKhau;
-        JComboBox<String> cboVaiTro = view.cboVaiTro;
-        JLabel loi = view.loi;
         JButton huy = view.huy, luu = view.luu;
         view.nhomMatKhau.setVisible(!laSua);
-        txtTenDangNhap.setEditable(!laSua);
-        cboVaiTro.setEnabled(!laSua);
+        view.txtTenDangNhap.setEditable(!laSua);
+        view.cboVaiTro.setEnabled(!laSua);
         if (laSua) {
-            txtTenDangNhap.setText(Api.s(tk, "tenDangNhap"));
-            cboVaiTro.setSelectedIndex(Math.max(0, java.util.Arrays.asList(VAI_TRO_MA).indexOf(Api.s(tk, "vaiTro"))));
-            txtHoTen.setText(Api.s(tk, "hoTen"));
-            txtEmail.setText(Api.s(tk, "email"));
-            txtMaSo.setText(Api.s(tk, "maSo"));
-            txtSoDienThoai.setText(Api.s(tk, "soDienThoai"));
+            view.txtTenDangNhap.setText(Api.s(tk, "tenDangNhap"));
+            view.cboVaiTro.setSelectedIndex(Math.max(0, java.util.Arrays.asList(VAI_TRO_MA).indexOf(Api.s(tk, "vaiTro"))));
+            view.txtHoTen.setText(Api.s(tk, "hoTen"));
+            view.txtEmail.setText(Api.s(tk, "email"));
+            view.txtMaSo.setText(Api.s(tk, "maSo"));
+            view.txtSoDienThoai.setText(Api.s(tk, "soDienThoai"));
         }
         luu.setText(laSua ? "Lưu thay đổi" : "Tạo tài khoản");
         huy.addActionListener(e -> d.dispose());
         d.khoi(view.mainPanel);
         luu.addActionListener(e -> {
             // Kiểm tra nhanh ở FE cho người dùng thấy lỗi ngay; BE vẫn kiểm tra lại lần nữa
-            String mk = new String(txtMatKhau.getPassword());
+            String mk = new String(view.txtMatKhau.getPassword());
             if (!laSua) {
-                if (txtTenDangNhap.getText().trim().isEmpty()) { loi.setText("Vui lòng nhập tên đăng nhập"); return; }
-                if (mk.length() < 6) { loi.setText("Mật khẩu phải có ít nhất 6 ký tự"); return; }
-                if (!mk.equals(new String(txtNhapLaiMatKhau.getPassword()))) { loi.setText("Hai lần nhập mật khẩu không khớp"); return; }
+                if (view.txtTenDangNhap.getText().trim().isEmpty()) { view.loi.setText("Vui lòng nhập tên đăng nhập"); return; }
+                if (mk.length() < 6) { view.loi.setText("Mật khẩu phải có ít nhất 6 ký tự"); return; }
+                if (!mk.equals(new String(view.txtNhapLaiMatKhau.getPassword()))) { view.loi.setText("Hai lần nhập mật khẩu không khớp"); return; }
             }
-            if (txtHoTen.getText().trim().isEmpty()) { loi.setText("Vui lòng nhập họ và tên"); return; }
-            if (txtEmail.getText().trim().isEmpty()) { loi.setText("Vui lòng nhập email"); return; }
+            if (view.txtHoTen.getText().trim().isEmpty()) { view.loi.setText("Vui lòng nhập họ và tên"); return; }
+            if (view.txtEmail.getText().trim().isEmpty()) { view.loi.setText("Vui lòng nhập email"); return; }
 
-            JsonObject body = Api.body("hoTen", txtHoTen.getText().trim(), "email", txtEmail.getText().trim(),
-                    "maSo", txtMaSo.getText().trim(), "soDienThoai", txtSoDienThoai.getText().trim());
+            JsonObject body = Api.body("hoTen", view.txtHoTen.getText().trim(), "email", view.txtEmail.getText().trim(),
+                    "maSo", view.txtMaSo.getText().trim(), "soDienThoai", view.txtSoDienThoai.getText().trim());
             if (!laSua) {
-                body.addProperty("tenDangNhap", txtTenDangNhap.getText().trim());
+                body.addProperty("tenDangNhap", view.txtTenDangNhap.getText().trim());
                 body.addProperty("matKhau", mk);
-                body.addProperty("vaiTro", VAI_TRO_MA[cboVaiTro.getSelectedIndex()]);
+                body.addProperty("vaiTro", VAI_TRO_MA[view.cboVaiTro.getSelectedIndex()]);
             }
             luu.setEnabled(false);
-            loi.setText(" ");
-            SuKienDialogs.guiForm(d, luu, loi,
+            view.loi.setText(" ");
+            SuKienDialogs.guiForm(d, luu, view.loi,
                     () -> laSua ? Api.put("/api/admin/tai-khoan/" + Api.n(tk, "id"), body)
                             : Api.post("/api/admin/tai-khoan", body),
                     () -> {
@@ -128,10 +119,8 @@ final class TaiKhoanDialogs {
             d.dispose();
             dieuHuong.phanQuyenCho(Api.n(tk, "id"));
         });
-        UI.FlatButton dong = UI.nut("Đóng", UI.Kieu.CHINH);
-        dong.addActionListener(e -> d.dispose());
         d.nut(phanQuyen);
-        d.nut(dong);
+        d.nut(SuKienDialogs.nutDong(d, "Đóng", UI.Kieu.CHINH));
         d.hien();
     }
 
@@ -145,8 +134,6 @@ final class TaiKhoanDialogs {
         d.truong("Nhập lại mật khẩu mới *", m2, true);
         JLabel loi = UI.nhan(" ", Theme.SMALL, Theme.DANGER);
         d.khoi(loi);
-        UI.FlatButton huy = UI.nut("Hủy", UI.Kieu.VIEN);
-        huy.addActionListener(e -> d.dispose());
         UI.FlatButton ok = UI.nut("Đặt lại", Icons.KEY, UI.Kieu.CHINH);
         ok.addActionListener(e -> {
             String a = new String(m1.getPassword());
@@ -158,7 +145,7 @@ final class TaiKhoanDialogs {
                 HopThoai.thanhCong(cha, "Đã đặt lại mật khẩu");
             });
         });
-        d.nut(huy);
+        d.nut(SuKienDialogs.nutDong(d, "Hủy", UI.Kieu.VIEN));
         d.nut(ok);
         d.hien();
     }
@@ -207,9 +194,7 @@ final class TaiKhoanDialogs {
             d.truong("Kết quả", kq, true);
         }
 
-        UI.FlatButton dong = UI.nut("Đóng", UI.Kieu.VIEN);
-        dong.addActionListener(e -> d.dispose());
-        d.nut(dong);
+        d.nut(SuKienDialogs.nutDong(d, "Đóng", UI.Kieu.VIEN));
         if (choDuyet) {
             long id = Api.n(yc, "id");
             JButton tuChoi = SuKienDialogs.nutTuChoi(d, cha, "Từ chối yêu cầu", "VD: minh chứng chưa hợp lệ",

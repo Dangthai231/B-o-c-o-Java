@@ -59,24 +59,171 @@
             </properties>
             <border type="none" />
             <children>
-              <component id="the_0" binding="lblTongSuKien" class="com.eventmanager.fe.gui.Admin.common.UI$StatCard" custom-create="true">
+              <grid id="a69" layout-manager="BorderLayout" hgap="12" vgap="16">
                 <constraints>
                   <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
                 </constraints>
-                <properties />
-              </component>
-              <component id="the_1" binding="lblSuKienSapDienRa" class="com.eventmanager.fe.gui.Admin.common.UI$StatCard" custom-create="true">
+                <properties>
+                  <background color="-1" />
+                </properties>
+                <border type="empty">
+                  <size top="14" left="14" bottom="14" right="14" />
+                </border>
+                <children>
+                  <component id="a65" class="javax.swing.JLabel" binding="lblBieuTuongTongSuKien">
+                    <constraints border-constraint="West" />
+                    <properties>
+                      <font name="Segoe UI" size="28" style="1" />
+                      <foreground color="-15374912" />
+                      <text value="" />
+                      <preferredSize>
+                        <size width="36" height="48" />
+                      </preferredSize>
+                      <horizontalAlignment value="0" />
+                    </properties>
+                  </component>
+                  <grid id="a68" layout-manager="GridLayoutManager" row-count="2" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="10">
+                    <margin top="0" left="0" bottom="0" right="0" />
+                    <constraints border-constraint="Center" />
+                    <properties>
+                      <background color="-1" />
+                    </properties>
+                    <border type="none" />
+                    <children>
+                      <component id="a66" class="javax.swing.JLabel">
+                        <constraints>
+                          <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
+                        </constraints>
+                        <properties>
+                          <font name="Segoe UI" size="12" style="0" />
+                          <foreground color="-10322536" />
+                          <text value="Tổng sự kiện" />
+                        </properties>
+                      </component>
+                      <component id="a67" binding="lblTongSuKien" class="javax.swing.JLabel">
+                        <constraints>
+                          <grid row="1" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
+                        </constraints>
+                        <properties>
+                          <font name="Segoe UI" size="22" style="1" />
+                          <foreground color="-15374912" />
+                          <text value="—" />
+                        </properties>
+                      </component>
+                    </children>
+                  </grid>
+                </children>
+              </grid>
+              <grid id="a74" layout-manager="BorderLayout" hgap="12" vgap="16">
                 <constraints>
                   <grid row="0" column="1" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
                 </constraints>
-                <properties />
-              </component>
-              <component id="the_2" binding="lblTongDangKy" class="com.eventmanager.fe.gui.Admin.common.UI$StatCard" custom-create="true">
+                <properties>
+                  <background color="-1" />
+                </properties>
+                <border type="empty">
+                  <size top="14" left="14" bottom="14" right="14" />
+                </border>
+                <children>
+                  <component id="a70" class="javax.swing.JLabel" binding="lblBieuTuongSuKienSapDienRa">
+                    <constraints border-constraint="West" />
+                    <properties>
+                      <font name="Segoe UI" size="28" style="1" />
+                      <foreground color="-15361180" />
+                      <text value="" />
+                      <preferredSize>
+                        <size width="36" height="48" />
+                      </preferredSize>
+                      <horizontalAlignment value="0" />
+                    </properties>
+                  </component>
+                  <grid id="a73" layout-manager="GridLayoutManager" row-count="2" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="10">
+                    <margin top="0" left="0" bottom="0" right="0" />
+                    <constraints border-constraint="Center" />
+                    <properties>
+                      <background color="-1" />
+                    </properties>
+                    <border type="none" />
+                    <children>
+                      <component id="a71" class="javax.swing.JLabel">
+                        <constraints>
+                          <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
+                        </constraints>
+                        <properties>
+                          <font name="Segoe UI" size="12" style="0" />
+                          <foreground color="-10322536" />
+                          <text value="Sắp diễn ra" />
+                        </properties>
+                      </component>
+                      <component id="a72" binding="lblSuKienSapDienRa" class="javax.swing.JLabel">
+                        <constraints>
+                          <grid row="1" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
+                        </constraints>
+                        <properties>
+                          <font name="Segoe UI" size="22" style="1" />
+                          <foreground color="-15361180" />
+                          <text value="—" />
+                        </properties>
+                      </component>
+                    </children>
+                  </grid>
+                </children>
+              </grid>
+              <grid id="a79" layout-manager="BorderLayout" hgap="12" vgap="16">
                 <constraints>
                   <grid row="0" column="2" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
                 </constraints>
-                <properties />
-              </component>
+                <properties>
+                  <background color="-1" />
+                </properties>
+                <border type="empty">
+                  <size top="14" left="14" bottom="14" right="14" />
+                </border>
+                <children>
+                  <component id="a75" class="javax.swing.JLabel" binding="lblBieuTuongTongDangKy">
+                    <constraints border-constraint="West" />
+                    <properties>
+                      <font name="Segoe UI" size="28" style="1" />
+                      <foreground color="-8826189" />
+                      <text value="" />
+                      <preferredSize>
+                        <size width="36" height="48" />
+                      </preferredSize>
+                      <horizontalAlignment value="0" />
+                    </properties>
+                  </component>
+                  <grid id="a78" layout-manager="GridLayoutManager" row-count="2" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="10">
+                    <margin top="0" left="0" bottom="0" right="0" />
+                    <constraints border-constraint="Center" />
+                    <properties>
+                      <background color="-1" />
+                    </properties>
+                    <border type="none" />
+                    <children>
+                      <component id="a76" class="javax.swing.JLabel">
+                        <constraints>
+                          <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
+                        </constraints>
+                        <properties>
+                          <font name="Segoe UI" size="12" style="0" />
+                          <foreground color="-10322536" />
+                          <text value="Lượt đăng ký" />
+                        </properties>
+                      </component>
+                      <component id="a77" binding="lblTongDangKy" class="javax.swing.JLabel">
+                        <constraints>
+                          <grid row="1" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="0" fill="3" />
+                        </constraints>
+                        <properties>
+                          <font name="Segoe UI" size="22" style="1" />
+                          <foreground color="-8826189" />
+                          <text value="—" />
+                        </properties>
+                      </component>
+                    </children>
+                  </grid>
+                </children>
+              </grid>
             </children>
           </grid>
           <grid id="a64" layout-manager="BorderLayout" hgap="12" vgap="16" binding="pnlQuanLy">
@@ -96,12 +243,53 @@
                 </properties>
                 <border type="none" />
                 <children>
-                  <component id="locTrangThai" binding="pnlLocTrangThai" class="com.eventmanager.fe.gui.Admin.common.UI$TabBar" custom-create="true">
+                  <grid id="locTrangThai" binding="pnlLocTrangThai" layout-manager="FlowLayout" flow-align="0" hgap="6" vgap="0">
                     <constraints>
                       <grid row="0" column="0" row-span="1" col-span="1" anchor="8" fill="1" hsize-policy="7" vsize-policy="0" />
                     </constraints>
-                    <properties />
-                  </component>
+                    <properties>
+                      <opaque value="false" />
+                    </properties>
+                    <border type="none" />
+                    <children>
+                      <component id="loc_0" class="javax.swing.JToggleButton" binding="btnLocTatCaSuKien">
+                        <constraints />
+                        <properties>
+                          <font name="Segoe UI" size="12" style="0" />
+                          <text value="Tất cả sự kiện" />
+                          <toolTipText value="Lọc: tất cả sự kiện" />
+                          <contentAreaFilled value="false" />
+                          <opaque value="true" />
+                          <borderPainted value="false" />
+                          <focusPainted value="false" />
+                          <background color="-15374912" />
+                          <foreground color="-1" />
+                          <selected value="true" />
+                          <preferredSize>
+                            <size width="150" height="30" />
+                          </preferredSize>
+                        </properties>
+                      </component>
+                      <component id="loc_1" class="javax.swing.JToggleButton" binding="btnLocKeHoachChoDuyet">
+                        <constraints />
+                        <properties>
+                          <font name="Segoe UI" size="12" style="0" />
+                          <text value="Kế hoạch chờ duyệt" />
+                          <toolTipText value="Lọc: kế hoạch chờ duyệt" />
+                          <contentAreaFilled value="false" />
+                          <opaque value="true" />
+                          <borderPainted value="false" />
+                          <focusPainted value="false" />
+                          <background color="-657414" />
+                          <foreground color="-14402733" />
+                          <selected value="false" />
+                          <preferredSize>
+                            <size width="196" height="30" />
+                          </preferredSize>
+                        </properties>
+                      </component>
+                    </children>
+                  </grid>
                   <component id="a59" binding="btnTaoSuKien" class="javax.swing.JButton">
                     <constraints>
                       <grid row="0" column="1" row-span="1" col-span="1" anchor="4" fill="0" hsize-policy="0" vsize-policy="0" />

@@ -47,11 +47,19 @@ public abstract class TrangAdmin extends JPanel {
         if (soTacVu == 0) lblTrangThai.setText(ketQua);
     }
 
+    /** Nút lọc đang chọn có nền xanh, chữ trắng; các nút còn lại nền nhạt. */
+    protected void toMauNutLoc(JToggleButton[] nut, int dangChon) {
+        for (int i = 0; i < nut.length; i++) {
+            boolean chon = i == dangChon;
+            nut[i].setBackground(new Color(chon ? 0x1565C0 : 0xF5F7FA));
+            nut[i].setForeground(chon ? Color.WHITE : Theme.TEXT);
+        }
+    }
+
     public abstract void taiLai();
     public interface DieuHuong {
         void moTrang(String ma);
         void phanQuyenCho(long taiKhoanId);
-        void capNhatChuong();
         String tenDangNhap();
     }
 

@@ -11,7 +11,6 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.ExecutionException;
 
 /**
  * KHUNG CHÍNH của Quản trị viên (giống ảnh thiết kế):
@@ -34,10 +33,6 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
 
     private final String tenDangNhap;
     private CardLayout cardLayout;
-    private boolean dangTaiChuong;
-    private boolean canTaiLaiChuong;
-    private boolean choMoMenuChuong;
-    private long soKeHoachCho, soThongBaoCho, soYeuCauCho;   // số việc chờ duyệt, hiện trong menu chuông
     private final Map<String, TrangAdmin> cacTrang = new LinkedHashMap<>();
     private final Map<String, JButton> cacMuc = new LinkedHashMap<>();
 
@@ -54,7 +49,8 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
 
     private void initComponents() {
         $$$setupUI$$$();
-        trangTriChanMenu();
+        lblBieuTuongTruong.setIcon(Icons.of(Icons.CAP, 28, new Color(0xB8D4F5)));
+        btnDangXuat.setIcon(Icons.of(Icons.LOGOUT, 18, new Color(0xE4EDF9)));
         cardLayout = (CardLayout) noiDung.getLayout();
         trangPhanQuyen = new PhanQuyenPanel(this);
         cacTrang.put(TONG_QUAN, new TongQuanPanel(this));
@@ -64,24 +60,12 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         cacTrang.put(PHAN_QUYEN, trangPhanQuyen);
         cacTrang.put(BAO_CAO, new BaoCaoPanel(this));
         cacTrang.forEach((ma, trang) -> noiDung.add(trang, ma));
-        cacMuc.put(TONG_QUAN, btnTongQuan);
-        btnTongQuan.setIcon(Icons.of(Icons.HOME, 18, Color.WHITE));
-        btnTongQuan.addActionListener(e -> moTrang(TONG_QUAN));
-        cacMuc.put(SU_KIEN, btnQuanLySuKien);
-        btnQuanLySuKien.setIcon(Icons.of(Icons.CALENDAR, 18, Color.WHITE));
-        btnQuanLySuKien.addActionListener(e -> moTrang(SU_KIEN));
-        cacMuc.put(THONG_BAO, btnQuanLyThongBao);
-        btnQuanLyThongBao.setIcon(Icons.of(Icons.BELL, 18, Color.WHITE));
-        btnQuanLyThongBao.addActionListener(e -> moTrang(THONG_BAO));
-        cacMuc.put(TAI_KHOAN, btnQuanLyTaiKhoan);
-        btnQuanLyTaiKhoan.setIcon(Icons.of(Icons.USER, 18, Color.WHITE));
-        btnQuanLyTaiKhoan.addActionListener(e -> moTrang(TAI_KHOAN));
-        cacMuc.put(PHAN_QUYEN, btnPhanQuyen);
-        btnPhanQuyen.setIcon(Icons.of(Icons.SHIELD, 18, Color.WHITE));
-        btnPhanQuyen.addActionListener(e -> moTrang(PHAN_QUYEN));
-        cacMuc.put(BAO_CAO, btnBaoCao);
-        btnBaoCao.setIcon(Icons.of(Icons.CHART, 18, Color.WHITE));
-        btnBaoCao.addActionListener(e -> moTrang(BAO_CAO));
+        ganMuc(TONG_QUAN, btnTongQuan, Icons.HOME);
+        ganMuc(SU_KIEN, btnQuanLySuKien, Icons.CALENDAR);
+        ganMuc(THONG_BAO, btnQuanLyThongBao, Icons.BELL);
+        ganMuc(TAI_KHOAN, btnQuanLyTaiKhoan, Icons.USER);
+        ganMuc(PHAN_QUYEN, btnPhanQuyen, Icons.SHIELD);
+        ganMuc(BAO_CAO, btnBaoCao, Icons.CHART);
         btnThuGonMenu.addActionListener(e -> { sidebar.setVisible(!sidebar.isVisible()); mainPanel.revalidate(); });
         btnThuGonMenu.setIcon(Icons.of(Icons.MENU, 20, Theme.TEXT));
         trangTriChuong();
@@ -97,51 +81,11 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         moTrang(TONG_QUAN);
     }
 
-    private void trangTriChanMenu() {
-        Color nen = sidebar.getBackground();
-        pnlChanMenu.setBackground(nen);
-        pnlChanMenu.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(0x224568)),
-                new EmptyBorder(18, 16, 18, 16)));
-
-        JPanel thongTin = new JPanel(new BorderLayout(10, 0));
-        thongTin.setOpaque(false);
-        thongTin.add(new JLabel(Icons.of(Icons.CAP, 28, new Color(0xB8D4F5))), BorderLayout.WEST);
-        JPanel chu = new JPanel();
-        chu.setOpaque(false);
-        chu.setLayout(new BoxLayout(chu, BoxLayout.Y_AXIS));
-        chu.add(UI.nhan("Đại học Điện lực", Theme.font(Font.BOLD, 13), Color.WHITE));
-        chu.add(Box.createVerticalStrut(5));
-        chu.add(UI.nhan("Kết nối tri thức", Theme.font(Font.PLAIN, 11), new Color(0xAAC0DA)));
-        chu.add(Box.createVerticalStrut(2));
-        chu.add(UI.nhan("Kiến tạo tương lai", Theme.font(Font.PLAIN, 11), new Color(0xAAC0DA)));
-        thongTin.add(chu, BorderLayout.CENTER);
-        pnlChanMenu.add(thongTin, BorderLayout.CENTER);
-
-        btnDangXuat = new JButton("Đăng xuất", Icons.of(Icons.LOGOUT, 18, new Color(0xE4EDF9))) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = Theme.muot(g);
-                g2.setColor(getModel().isPressed() ? new Color(0x244F7D)
-                        : getModel().isRollover() ? new Color(0x20456E) : new Color(0x16385D));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
-                g2.setColor(new Color(0x365777));
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        btnDangXuat.setFont(Theme.BODY_BOLD);
-        btnDangXuat.setForeground(new Color(0xE4EDF9));
-        btnDangXuat.setIconTextGap(10);
-        btnDangXuat.setContentAreaFilled(false);
-        btnDangXuat.setOpaque(false);
-        btnDangXuat.setBorder(new EmptyBorder(11, 16, 11, 16));
-        btnDangXuat.setFocusPainted(false);
-        btnDangXuat.setRolloverEnabled(true);
-        btnDangXuat.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnDangXuat.setPreferredSize(new Dimension(218, 42));
-        pnlChanMenu.add(btnDangXuat, BorderLayout.SOUTH);
+    /** Gắn icon cho nút menu và cho nó mở đúng trang. */
+    private void ganMuc(String ma, JButton nut, String icon) {
+        cacMuc.put(ma, nut);
+        nut.setIcon(Icons.of(icon, 18, Color.WHITE));
+        nut.addActionListener(e -> moTrang(ma));
     }
 
     /** Nút chuông giống bên Sinh viên: icon chuông. Bấm để xem danh sách việc chờ. */
@@ -156,22 +100,20 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         btnThongBao.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btnThongBao.setToolTipText("Việc đang chờ xử lý");
         // Tải số lượng mới nhất rồi mới hiện danh sách
-        btnThongBao.addActionListener(e -> {
-            choMoMenuChuong = true;
-            capNhatChuong();
-        });
+        btnThongBao.addActionListener(e -> Api.chayNen(mainPanel, () -> Api.get("/api/admin/tong-quan"),
+                kq -> hienMenuChuong(Api.obj(kq))));
     }
 
     /** Bấm chuông: menu nhỏ liệt kê các loại việc đang chờ kèm số lượng, bấm dòng nào mở trang đó. */
-    private void hienMenuChuong() {
+    private void hienMenuChuong(JsonObject o) {
         JPopupMenu menu = new JPopupMenu();
         JLabel tieuDe = UI.nhan("Việc đang chờ xử lý", Theme.BODY_BOLD, Theme.TEXT);
         tieuDe.setBorder(new EmptyBorder(8, 12, 6, 12));
         menu.add(tieuDe);
         menu.addSeparator();
-        themMucChuong(menu, "Kế hoạch sự kiện chờ duyệt", soKeHoachCho, Icons.CALENDAR, SU_KIEN);
-        themMucChuong(menu, "Thông báo chờ duyệt", soThongBaoCho, Icons.BELL, THONG_BAO);
-        themMucChuong(menu, "Yêu cầu tài khoản chờ duyệt", soYeuCauCho, Icons.USER, TAI_KHOAN);
+        themMucChuong(menu, "Kế hoạch sự kiện chờ duyệt", Api.n(o, "keHoachChoDuyet"), Icons.CALENDAR, SU_KIEN);
+        themMucChuong(menu, "Thông báo chờ duyệt", Api.n(o, "thongBaoChoDuyet"), Icons.BELL, THONG_BAO);
+        themMucChuong(menu, "Yêu cầu tài khoản chờ duyệt", Api.n(o, "yeuCauChoDuyet"), Icons.USER, TAI_KHOAN);
         menu.show(btnThongBao, btnThongBao.getWidth() - menu.getPreferredSize().width, btnThongBao.getHeight());
     }
 
@@ -202,54 +144,12 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         });
         cardLayout.show(noiDung, ma);
         cacTrang.get(ma).taiLai();
-        capNhatChuong();
     }
 
     @Override
     public void phanQuyenCho(long taiKhoanId) {
         trangPhanQuyen.chonSan(taiKhoanId);
         moTrang(PHAN_QUYEN);
-    }
-
-    /** Lấy số việc đang chờ (kế hoạch + thông báo + yêu cầu) để hiện trong danh sách của chuông. */
-    @Override
-    public void capNhatChuong() {
-        if (dangTaiChuong) {
-            canTaiLaiChuong = true;
-            return;
-        }
-        dangTaiChuong = true;
-        new SwingWorker<JsonObject, Void>() {
-            @Override
-            protected JsonObject doInBackground() throws Exception {
-                return Api.obj(Api.get("/api/admin/tong-quan"));
-            }
-
-            @Override
-            protected void done() {
-                String loi = null;
-                try {
-                    JsonObject o = get();
-                    soKeHoachCho = Api.n(o, "keHoachChoDuyet");
-                    soThongBaoCho = Api.n(o, "thongBaoChoDuyet");
-                    soYeuCauCho = Api.n(o, "yeuCauChoDuyet");
-                } catch (ExecutionException ex) {
-                    loi = "Không tải được số việc đang chờ xử lý";
-                } catch (InterruptedException ex) {
-                    Thread.currentThread().interrupt();
-                    loi = "Yêu cầu tải số việc đang chờ xử lý bị gián đoạn";
-                }
-                dangTaiChuong = false;
-                if (canTaiLaiChuong) {
-                    canTaiLaiChuong = false;
-                    capNhatChuong();
-                } else if (choMoMenuChuong) {
-                    choMoMenuChuong = false;
-                    if (loi != null) HopThoai.loi(mainPanel, loi);
-                    else if (btnThongBao.isShowing()) hienMenuChuong();
-                }
-            }
-        }.execute();
     }
 
     @Override
@@ -280,6 +180,7 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
     private javax.swing.JPanel pnlThanhTren;
     private javax.swing.JPanel pnlLogo;
     private javax.swing.JPanel pnlChanMenu;
+    private javax.swing.JLabel lblBieuTuongTruong;
 
     private void $$$setupUI$$$() {
         mainPanel = new javax.swing.JPanel();
@@ -386,9 +287,38 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         btnBaoCao.setText("Báo cáo");
         panela253.add(btnBaoCao, new com.intellij.uiDesigner.core.GridConstraints(5, 0, 1, 1, 0, 1, 7, 0, null, null, null));
         pnlChanMenu = new javax.swing.JPanel();
-        pnlChanMenu.setLayout(new java.awt.BorderLayout(0, 16));
+        pnlChanMenu.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(4, 2, new java.awt.Insets(18, 16, 18, 16), 10, 4, false, false));
         pnlChanMenu.setBackground(new java.awt.Color(0x0B2B50));
         sidebar.add(pnlChanMenu, java.awt.BorderLayout.SOUTH);
+        lblBieuTuongTruong = new javax.swing.JLabel();
+        lblBieuTuongTruong.setText("");
+        pnlChanMenu.add(lblBieuTuongTruong, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 3, 1, 0, 0, 0, 0, null, null, null));
+        javax.swing.JLabel panela254 = new javax.swing.JLabel();
+        panela254.setFont(new java.awt.Font("Segoe UI", 1, 13));
+        panela254.setForeground(new java.awt.Color(0xFFFFFF));
+        panela254.setText("Đại học Điện lực");
+        pnlChanMenu.add(panela254, new com.intellij.uiDesigner.core.GridConstraints(0, 1, 1, 1, 8, 1, 7, 0, null, null, null));
+        javax.swing.JLabel panela255 = new javax.swing.JLabel();
+        panela255.setFont(new java.awt.Font("Segoe UI", 0, 11));
+        panela255.setForeground(new java.awt.Color(0xAAC0DA));
+        panela255.setText("Kết nối tri thức");
+        pnlChanMenu.add(panela255, new com.intellij.uiDesigner.core.GridConstraints(1, 1, 1, 1, 8, 1, 7, 0, null, null, null));
+        javax.swing.JLabel panela273 = new javax.swing.JLabel();
+        panela273.setFont(new java.awt.Font("Segoe UI", 0, 11));
+        panela273.setForeground(new java.awt.Color(0xAAC0DA));
+        panela273.setText("Kiến tạo tương lai");
+        pnlChanMenu.add(panela273, new com.intellij.uiDesigner.core.GridConstraints(2, 1, 1, 1, 8, 1, 7, 0, null, null, null));
+        btnDangXuat = new javax.swing.JButton();
+        btnDangXuat.setFont(new java.awt.Font("Segoe UI", 1, 13));
+        btnDangXuat.setBackground(new java.awt.Color(0x16385D));
+        btnDangXuat.setForeground(new java.awt.Color(0xE4EDF9));
+        btnDangXuat.setFocusPainted(false);
+        btnDangXuat.setPreferredSize(new java.awt.Dimension(218, 42));
+        btnDangXuat.setText("Đăng xuất");
+        btnDangXuat.setContentAreaFilled(false);
+        btnDangXuat.setOpaque(true);
+        btnDangXuat.setBorderPainted(false);
+        pnlChanMenu.add(btnDangXuat, new com.intellij.uiDesigner.core.GridConstraints(3, 0, 1, 2, 0, 1, 7, 0, null, null, null));
         pnlBenPhai = new javax.swing.JPanel();
         pnlBenPhai.setLayout(new java.awt.BorderLayout(12, 16));
         pnlBenPhai.setBackground(new java.awt.Color(0xF5F7FA));

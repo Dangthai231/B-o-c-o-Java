@@ -165,15 +165,11 @@ public class BangDep extends JTable {
     public void cotHaiDong(int cot) {
         getColumnModel().getColumn(cot).setCellRenderer((t, v, s, f, r, c) -> {
             String[] p = (v == null ? "" : v.toString()).split("\n", 2);
-            JPanel box = new JPanel();
-            box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
-            box.setBorder(new EmptyBorder(5, 10, 5, 6));
+            JPanel box = new JPanel(new GridLayout(0, 1)); // chữ rộng hết ô nên không bị cắt đuôi
+            box.setBorder(new EmptyBorder(3, 10, 3, 6));
             box.setBackground(nenDong(r, s));
-            JLabel a = UI.nhan(p[0], Theme.BODY_BOLD, Theme.TEXT);
-            box.add(Box.createVerticalGlue());
-            box.add(a);
+            box.add(UI.nhan(p[0], Theme.BODY_BOLD, Theme.TEXT));
             if (p.length > 1) box.add(UI.nhan(p[1], Theme.SMALL, Theme.MUTED));
-            box.add(Box.createVerticalGlue());
             return box;
         });
     }

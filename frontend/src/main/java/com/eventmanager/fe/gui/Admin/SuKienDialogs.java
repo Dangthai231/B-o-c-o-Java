@@ -3,7 +3,6 @@ package com.eventmanager.fe.gui.Admin;
 import com.eventmanager.fe.api.Api;
 
 import com.eventmanager.fe.gui.Admin.common.*;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
@@ -39,15 +38,6 @@ final class SuKienDialogs {
                 laSua ? "Mã sự kiện: " + Api.s(sk, "maSuKien") : "Sự kiện do Quản trị viên tạo được duyệt ngay", 600);
 
         SuKienDialogs view = new SuKienDialogs();
-        JTextField txtTenSuKien = view.txtTenSuKien;
-        JTextField txtDiaDiem = view.txtDiaDiem;
-        JTextField txtThoiGianBatDau = view.txtThoiGianBatDau;
-        JTextField txtThoiGianKetThuc = view.txtThoiGianKetThuc;
-        JTextField txtSoLuongToiDa = view.txtSoLuongToiDa;
-        JTextField txtDonViToChuc = view.txtDonViToChuc;
-        JComboBox<String> cboTrangThai = view.cboTrangThai;
-        JTextArea txtMoTa = view.txtMoTa;
-        JLabel loi = view.loi;
         JButton huy = view.huy, luu = view.luu;
         view.nhomTrangThai.setVisible(laSua);
         luu.setText(laSua ? "Lưu" : "Tạo sự kiện");
@@ -55,30 +45,30 @@ final class SuKienDialogs {
         d.khoi(view.mainPanel);
 
         if (laSua) {
-            txtTenSuKien.setText(Api.s(sk, "tenSuKien"));
-            txtDiaDiem.setText(Api.s(sk, "diaDiem"));
-            txtThoiGianBatDau.setText(Api.s(sk, "thoiGianBatDau"));
-            txtThoiGianKetThuc.setText(Api.s(sk, "thoiGianKetThuc"));
-            txtSoLuongToiDa.setText(String.valueOf(Api.n(sk, "soLuongToiDa")));
-            txtDonViToChuc.setText(Api.s(sk, "donViToChuc"));
-            cboTrangThai.setSelectedItem(Api.s(sk, "trangThai"));
-            txtMoTa.setText(Api.s(sk, "moTa"));
+            view.txtTenSuKien.setText(Api.s(sk, "tenSuKien"));
+            view.txtDiaDiem.setText(Api.s(sk, "diaDiem"));
+            view.txtThoiGianBatDau.setText(Api.s(sk, "thoiGianBatDau"));
+            view.txtThoiGianKetThuc.setText(Api.s(sk, "thoiGianKetThuc"));
+            view.txtSoLuongToiDa.setText(String.valueOf(Api.n(sk, "soLuongToiDa")));
+            view.txtDonViToChuc.setText(Api.s(sk, "donViToChuc"));
+            view.cboTrangThai.setSelectedItem(Api.s(sk, "trangThai"));
+            view.txtMoTa.setText(Api.s(sk, "moTa"));
         } else {
             // Gợi ý sẵn: 7 ngày nữa, 8h - 11h
             LocalDateTime bd = LocalDateTime.now().plusDays(7).withHour(8).withMinute(0);
-            txtThoiGianBatDau.setText(bd.format(F));
-            txtThoiGianKetThuc.setText(bd.plusHours(3).format(F));
-            txtDonViToChuc.setText("BCH Liên chi đoàn CNS");
+            view.txtThoiGianBatDau.setText(bd.format(F));
+            view.txtThoiGianKetThuc.setText(bd.plusHours(3).format(F));
+            view.txtDonViToChuc.setText("BCH Liên chi đoàn CNS");
         }
 
         luu.addActionListener(e -> {
-            JsonObject body = Api.body("tenSuKien", txtTenSuKien.getText().trim(), "diaDiem", txtDiaDiem.getText().trim(),
-                    "thoiGianBatDau", txtThoiGianBatDau.getText().trim(), "thoiGianKetThuc", txtThoiGianKetThuc.getText().trim(),
-                    "soLuongToiDa", txtSoLuongToiDa.getText().trim(), "donViToChuc", txtDonViToChuc.getText().trim(),
-                    "moTa", txtMoTa.getText().trim());
-            if (laSua) body.addProperty("trangThai", (String) cboTrangThai.getSelectedItem());
+            JsonObject body = Api.body("tenSuKien", view.txtTenSuKien.getText().trim(), "diaDiem", view.txtDiaDiem.getText().trim(),
+                    "thoiGianBatDau", view.txtThoiGianBatDau.getText().trim(), "thoiGianKetThuc", view.txtThoiGianKetThuc.getText().trim(),
+                    "soLuongToiDa", view.txtSoLuongToiDa.getText().trim(), "donViToChuc", view.txtDonViToChuc.getText().trim(),
+                    "moTa", view.txtMoTa.getText().trim());
+            if (laSua) body.addProperty("trangThai", (String) view.cboTrangThai.getSelectedItem());
             luu.setEnabled(false);
-            guiForm(d, luu, loi, () -> laSua ? Api.put("/api/admin/su-kien/" + Api.n(sk, "id"), body)
+            guiForm(d, luu, view.loi, () -> laSua ? Api.put("/api/admin/su-kien/" + Api.n(sk, "id"), body)
                             : Api.post("/api/admin/su-kien", body),
                     () -> {
                         HopThoai.thanhCong(cha, laSua ? "Cập nhật sự kiện thành công" : "Tạo sự kiện thành công");
@@ -90,34 +80,33 @@ final class SuKienDialogs {
 
     /** Gửi form; lỗi từ BE hiện ngay trong form (không đóng form, không mất dữ liệu đã nhập). */
     static void guiForm(JDialog d, JButton nut, JLabel loi, Api.Viec<?> viec, Runnable xong) {
-        new SwingWorker<String, Void>() {
+        new SwingWorker<Void, Void>() {
             @Override
-            protected String doInBackground() {
-                try {
-                    viec.chay();
-                    return null;
-                } catch (Exception ex) {
-                    return ex.getMessage();
-                }
+            protected Void doInBackground() throws Exception {
+                viec.chay(); // gọi BE ở luồng phụ
+                return null;
             }
 
             @Override
             protected void done() {
                 nut.setEnabled(true);
-                String l;
                 try {
-                    l = get();
+                    get(); // BE báo lỗi thì ném ra ở đây
                 } catch (Exception ex) {
-                    l = ex.getMessage();
-                }
-                if (l != null) {
-                    loi.setText(l);
+                    loi.setText(ex.getCause() == null ? ex.getMessage() : ex.getCause().getMessage());
                     return;
                 }
                 d.dispose();
                 xong.run();
             }
         }.execute();
+    }
+
+    /** Nút đóng hộp thoại dùng chung ("Đóng", "Hủy", "Xong"). */
+    static JButton nutDong(JDialog d, String chu, UI.Kieu kieu) {
+        JButton nut = UI.nut(chu, kieu);
+        nut.addActionListener(e -> d.dispose());
+        return nut;
     }
 
     /** Nút "Từ chối" dùng chung khi duyệt kế hoạch, thông báo và yêu cầu: hỏi lý do rồi gửi lên BE. */
@@ -152,8 +141,6 @@ final class SuKienDialogs {
             mt.setBackground(Theme.TABLE_HEAD);
             d.truong("Nội dung kế hoạch", UI.cuonVungChu(mt), true);
 
-            UI.FlatButton dong = UI.nut("Đóng", UI.Kieu.VIEN);
-            dong.addActionListener(e -> d.dispose());
             JButton tuChoi = nutTuChoi(d, cha, "Từ chối kế hoạch", "VD: trùng lịch thi, thiếu kinh phí",
                     "/api/admin/su-kien/" + id + "/tu-choi", "Đã từ chối kế hoạch", xongThi);
             UI.FlatButton duyet = UI.nut("Duyệt kế hoạch", Icons.CHECK, UI.Kieu.THANH_CONG);
@@ -162,7 +149,7 @@ final class SuKienDialogs {
                 HopThoai.thanhCong(cha, "Duyệt kế hoạch thành công");
                 xongThi.run();
             }));
-            d.nut(dong);
+            d.nut(nutDong(d, "Đóng", UI.Kieu.VIEN));
             d.nut(tuChoi);
             d.nut(duyet);
             d.hien();
@@ -212,9 +199,7 @@ final class SuKienDialogs {
             d.truong("Cán bộ phụ trách (" + bpc.getRowCount() + ")", bpc.getRowCount() == 0
                     ? UI.nhan("Chưa phân công cán bộ nào", Theme.SMALL, Theme.MUTED) : sp, true);
 
-            UI.FlatButton dong = UI.nut("Đóng", UI.Kieu.CHINH);
-            dong.addActionListener(e -> d.dispose());
-            d.nut(dong);
+            d.nut(nutDong(d, "Đóng", UI.Kieu.CHINH));
             d.hien();
         });
     }
@@ -251,19 +236,11 @@ final class SuKienDialogs {
         sp.setPreferredSize(new Dimension(580, 240));
         d.truong("Đã phân công", sp, true);
 
-        Runnable taiDs = () -> Api.chayNen(d, () -> Api.get("/api/admin/su-kien/" + id + "/phan-cong"), kq -> {
-            b.xoaHet();
-            for (JsonElement el : Api.arr(kq)) {
-                JsonObject p = el.getAsJsonObject();
-                b.themDong(Api.n(p, "id"), Api.s(p, "hoTen") + "\n" + Api.s(p, "tenDangNhap"),
-                        Api.s(p, "vaiTroPhuTrach"), Api.s(p, "ngayPhanCong"), "");
-            }
-        });
         b.cotThaoTac(4, List.of(new BangDep.NutThaoTac("huy", null, Icons.TRASH, "Hủy phân công")), null, (ma, dong) -> {
             long pcId = ((Number) b.getModelBang().getValueAt(dong, 0)).longValue();
             if (!HopThoai.xacNhan(d, "Hủy phân công", "Bỏ cán bộ này khỏi sự kiện?", "Hủy phân công", UI.Kieu.NGUY_HIEM)) return;
             Api.chayNen(d, () -> Api.delete("/api/admin/su-kien/phan-cong/" + pcId), r -> {
-                taiDs.run();
+                taiPhanCong(d, id, b);
                 xongThi.run();
             });
         });
@@ -275,26 +252,40 @@ final class SuKienDialogs {
             Api.chayNen(d, () -> Api.post("/api/admin/su-kien/" + id + "/phan-cong",
                     Api.body("tenDangNhap", maCanBo.get(i), "vaiTroPhuTrach", nv == null ? "" : nv.toString().trim())), r -> {
                 HopThoai.thanhCong(cha, "Phân công thành công");
-                taiDs.run();
+                taiPhanCong(d, id, b);
                 xongThi.run();
             });
         });
 
+        taiCanBo(d, cbCanBo, maCanBo);
+        taiPhanCong(d, id, b);
+
+        d.nut(nutDong(d, "Xong", UI.Kieu.CHINH));
+        d.hien();
+    }
+
+    /** Tải danh sách cán bộ đã được phân công vào bảng. */
+    private static void taiPhanCong(JDialog d, long id, BangDep b) {
+        Api.chayNen(d, () -> Api.get("/api/admin/su-kien/" + id + "/phan-cong"), kq -> {
+            b.xoaHet();
+            for (JsonElement el : Api.arr(kq)) {
+                JsonObject p = el.getAsJsonObject();
+                b.themDong(Api.n(p, "id"), Api.s(p, "hoTen") + "\n" + Api.s(p, "tenDangNhap"),
+                        Api.s(p, "vaiTroPhuTrach"), Api.s(p, "ngayPhanCong"), "");
+            }
+        });
+    }
+
+    /** Tải các cán bộ có thể chọn vào hộp chọn. */
+    private static void taiCanBo(JDialog d, JComboBox<String> cbCanBo, List<String> maCanBo) {
         Api.chayNen(d, () -> Api.get("/api/admin/can-bo"), kq -> {
             cbCanBo.removeAllItems();
-            JsonArray ds = Api.arr(kq);
-            for (JsonElement el : ds) {
+            for (JsonElement el : Api.arr(kq)) {
                 JsonObject cb = el.getAsJsonObject();
                 maCanBo.add(Api.s(cb, "tenDangNhap"));
                 cbCanBo.addItem(Api.s(cb, "hoTen") + " (" + Api.s(cb, "tenDangNhap") + ")");
             }
         });
-        taiDs.run();
-
-        UI.FlatButton dong = UI.nut("Xong", UI.Kieu.CHINH);
-        dong.addActionListener(e -> d.dispose());
-        d.nut(dong);
-        d.hien();
     }
 
     // GUI Designer: bố cục nằm trong file .form cùng tên.

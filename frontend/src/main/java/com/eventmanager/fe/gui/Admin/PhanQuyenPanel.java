@@ -6,10 +6,10 @@ import com.eventmanager.fe.gui.Admin.common.*;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.table.TableColumn;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
@@ -27,9 +27,7 @@ import java.util.List;
  */
 public class PhanQuyenPanel extends TrangAdmin {
 
-    private static final String[] VAI_TRO_HIEN = {"Quản trị viên", "Cán bộ sự kiện", "Sinh viên"};
     private static final String[] VAI_TRO_MA = {"ADMIN", "CAN_BO", "HOC_SINH"};
-
 
     // Tab 1
     private final DefaultListModel<JsonObject> modelDanhSachTaiKhoan = new DefaultListModel<>();
@@ -40,10 +38,8 @@ public class PhanQuyenPanel extends TrangAdmin {
     private int lanTaiTaiKhoan;
     private int lanTaiQuyen;
     private int lanTraCuu;
-
-    // Tab 2
-
-    // Tab 3
+    private JsonObject taiKhoanDangChon;
+    private final Map<String, JCheckBox> oTich = new LinkedHashMap<>(); // mã quyền -> ô tích
 
     public PhanQuyenPanel(DieuHuong dieuHuong) {
         super(dieuHuong);
@@ -54,6 +50,10 @@ public class PhanQuyenPanel extends TrangAdmin {
         btnTraCuu.addActionListener(e -> traCuu());
         cboQuyen.addActionListener(e -> traCuu());
         txtTimTraCuu.addActionListener(e -> traCuu());
+        btnDoiVaiTro.addActionListener(e -> doiVaiTro());
+        btnCapQuyen.addActionListener(e -> capQuyen());
+        luoiQuyen.setLayout(new BoxLayout(luoiQuyen, BoxLayout.Y_AXIS));
+        cuonQuyen.getVerticalScrollBar().setUnitIncrement(18);
         hienTrongPhai();
         danhSachTaiKhoan.setFixedCellHeight(58);
         danhSachTaiKhoan.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -83,7 +83,11 @@ public class PhanQuyenPanel extends TrangAdmin {
         bangTraCuu.cotNhan(4);
         bangTraCuu.cotNhan(5);
         bangDanhMuc.cotNhan(2);
-        capNhatDoRongDanhMuc();
+        bangDanhMuc.doRongCot(0, 150);
+        bangDanhMuc.doRongCot(1, 190);
+        bangDanhMuc.doRongCot(2, 110);
+        bangDanhMuc.doRongCot(3, 350);
+        bangDanhMuc.doRongCot(4, 210);
         henGio = new javax.swing.Timer(350, e -> taiDanhSachTk());
         henGio.setRepeats(false);
         UI.khiGo(txtTimTaiKhoan, henGio::restart);
@@ -91,21 +95,10 @@ public class PhanQuyenPanel extends TrangAdmin {
     }
 
     // ======================= TAB 1 =======================
-
-
+    /** Chưa chọn tài khoản: ẩn phần quyền, hiện dòng nhắc. */
     private void hienTrongPhai() {
-        khungPhai.removeAll();
-        JPanel rong = new JPanel(new GridBagLayout());
-        rong.setBackground(Theme.TABLE_HEAD);
-        rong.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
-        JLabel l = new JLabel("Chọn một tài khoản bên trái để xem và cấp quyền", Icons.of(Icons.SHIELD, 20, Theme.MUTED),
-                SwingConstants.CENTER);
-        l.setFont(Theme.BODY);
-        l.setForeground(Theme.MUTED);
-        rong.add(l);
-        khungPhai.add(rong);
-        khungPhai.revalidate();
-        khungPhai.repaint();
+        pnlQuyen.setVisible(false);
+        lblChuaChon.setVisible(true);
     }
 
     private void taiQuyenCua(long id) {
@@ -118,129 +111,103 @@ public class PhanQuyenPanel extends TrangAdmin {
 
     /** Hiện thông tin tài khoản + bảng tích quyền theo từng nhóm. */
     private void hienQuyen(JsonObject kq) {
-        JsonObject tk = Api.obj(kq, "taiKhoan");
-        long id = Api.n(tk, "id");
-        Set<String> theoVaiTro = new HashSet<>();
-        Api.arr(kq, "quyenTheoVaiTro").forEach(e -> theoVaiTro.add(e.getAsString()));
-        Set<String> rieng = new HashSet<>();
-        Api.arr(kq, "quyenRieng").forEach(e -> rieng.add(e.getAsString()));
-        Set<String> capDuoc = new HashSet<>();
-        Api.arr(kq, "quyenCapDuoc").forEach(e -> capDuoc.add(e.getAsString()));
-
-        JPanel p = new JPanel(new BorderLayout(0, 12));
-        p.setOpaque(false);
-
-        // --- Đầu: thông tin + đổi vai trò ---
-        UI.RoundPanel dau = new UI.RoundPanel(new BorderLayout(14, 0), 12, Theme.TABLE_HEAD, Theme.BORDER);
-        dau.setBorder(new EmptyBorder(12, 14, 12, 14));
-        dau.add(new JLabel(UI.avatar(UI.vietTat(Api.s(tk, "hoTen")), 44, Theme.PRIMARY)), BorderLayout.WEST);
-        JPanel chu = new JPanel(new GridLayout(2, 1, 0, 2));
-        chu.setOpaque(false);
-        chu.add(UI.nhan(Api.s(tk, "hoTen"), Theme.H2, Theme.TEXT));
-        chu.add(UI.nhan(Api.s(tk, "email") + "  |  " + Api.s(tk, "maSo"), Theme.SMALL, Theme.MUTED));
-        dau.add(chu, BorderLayout.CENTER);
-        JComboBox<String> cboVaiTro = UI.hopChon(VAI_TRO_HIEN, null);
+        JsonObject tk = taiKhoanDangChon = Api.obj(kq, "taiKhoan");
+        lblAvatar.setIcon(UI.avatar(UI.vietTat(Api.s(tk, "hoTen")), 44, Theme.PRIMARY));
+        lblHoTen.setText(Api.s(tk, "hoTen"));
+        lblThongTin.setText(Api.s(tk, "email") + "  |  " + Api.s(tk, "maSo"));
         cboVaiTro.setSelectedIndex(Math.max(0, Arrays.asList(VAI_TRO_MA).indexOf(Api.s(tk, "vaiTro"))));
-        cboVaiTro.setPreferredSize(new Dimension(160, 36));
-        UI.FlatButton doiVaiTro = UI.nut("Đổi vai trò", Icons.REFRESH, UI.Kieu.VIEN);
-        doiVaiTro.addActionListener(e -> {
-            String moi = VAI_TRO_MA[cboVaiTro.getSelectedIndex()];
-            if (moi.equals(Api.s(tk, "vaiTro"))) {
-                HopThoai.loi(this, "Hãy chọn một vai trò khác với vai trò hiện tại");
-                return;
-            }
-            if (!HopThoai.xacNhan(this, "Thay đổi quyền", "Đổi vai trò của <b>" + Api.s(tk, "hoTen") + "</b> từ <b>"
-                            + Api.s(tk, "tenVaiTro") + "</b> sang <b>" + cboVaiTro.getSelectedItem()
-                            + "</b>?<br>Bộ quyền mặc định sẽ thay đổi theo vai trò mới.",
-                    "Thay đổi quyền", UI.Kieu.CHINH)) return;
-            Api.chayThaoTac(this, () -> Api.put("/api/admin/phan-quyen/tai-khoan/" + id + "/vai-tro",
-                    Api.body("vaiTro", moi)), r -> {
-                HopThoai.thanhCong(this, "Thay đổi quyền thành công");
-                idChonSan = id;
-                taiDanhSachTk();
-            });
-        });
-        JPanel phaiDau = new JPanel(new GridBagLayout());
-        phaiDau.setOpaque(false);
-        phaiDau.add(UI.hang(8, cboVaiTro, doiVaiTro));
-        dau.add(phaiDau, BorderLayout.EAST);
-        p.add(dau, BorderLayout.NORTH);
 
-        // --- Giữa: danh sách quyền theo nhóm ---
-        JPanel luoi = new JPanel();
-        luoi.setLayout(new BoxLayout(luoi, BoxLayout.Y_AXIS));
-        luoi.setBackground(Color.WHITE);
-        Map<String, JCheckBox> oTich = new LinkedHashMap<>();
-        Map<String, List<JsonObject>> theoNhom = new LinkedHashMap<>();
-        for (JsonObject q : danhMucQuyen) theoNhom.computeIfAbsent(Api.s(q, "nhom"), k -> new ArrayList<>()).add(q);
-        for (Map.Entry<String, List<JsonObject>> nhom : theoNhom.entrySet()) {
-            JLabel tenNhom = UI.nhan(nhom.getKey(), Theme.SMALL_BOLD, Theme.MUTED);
-            tenNhom.setBorder(new EmptyBorder(10, 4, 4, 0));
-            tenNhom.setAlignmentX(Component.LEFT_ALIGNMENT);
-            luoi.add(tenNhom);
-            JPanel hang = new JPanel(new GridLayout(0, 2, 10, 6));
-            hang.setOpaque(false);
-            hang.setAlignmentX(Component.LEFT_ALIGNMENT);
-            for (JsonObject q : nhom.getValue()) {
-                String ma = Api.s(q, "maQuyen");
-                boolean macDinh = theoVaiTro.contains(ma);
-                JCheckBox cb = new JCheckBox("<html><b>" + Api.s(q, "tenQuyen") + "</b>"
-                        + (macDinh ? " <font color='#1E9E5A'>· theo vai trò</font>" : rieng.contains(ma)
-                        ? " <font color='#1565D8'>· cấp riêng</font>"
-                        : !capDuoc.contains(ma) ? " <font color='#9AA5B4'>· không cấp cho vai trò này</font>" : "")
-                        + "<br><font color='#7A889E'>" + Api.s(q, "moTa") + "</font></html>");
-                cb.setFont(Theme.SMALL);
-                cb.setForeground(Theme.TEXT);
-                cb.setOpaque(true);
-                cb.setBackground(macDinh ? Theme.SUCCESS_SOFT : rieng.contains(ma) ? Theme.PRIMARY_SOFT : Theme.TABLE_HEAD);
-                cb.setBorder(new EmptyBorder(8, 8, 8, 8));
-                cb.setBorderPainted(true);
-                cb.setSelected(macDinh || rieng.contains(ma));
-                // Quyền theo vai trò không bỏ tích được; chỉ tích được quyền cấp riêng được cho vai trò này
-                cb.setEnabled(!macDinh && capDuoc.contains(ma));
-                cb.setFocusPainted(false);
-                oTich.put(ma, cb);
-                hang.add(cb);
-            }
-            hang.setMaximumSize(new Dimension(Integer.MAX_VALUE, hang.getPreferredSize().height));
-            luoi.add(hang);
+        Map<String, JPanel> theoNhom = new LinkedHashMap<>(); // tên nhóm -> khung chứa các ô tích
+        oTich.clear();
+        luoiQuyen.removeAll();
+        for (JsonObject q : danhMucQuyen) {
+            String nhom = Api.s(q, "nhom");
+            if (!theoNhom.containsKey(nhom)) theoNhom.put(nhom, taoNhom(nhom));
+            JCheckBox cb = taoOTich(q, kq);
+            oTich.put(Api.s(q, "maQuyen"), cb);
+            theoNhom.get(nhom).add(cb);
         }
-        JPanel bocLuoi = new JPanel(new BorderLayout());
-        bocLuoi.setBackground(Color.WHITE);
-        bocLuoi.setBorder(new EmptyBorder(0, 4, 8, 8));
-        bocLuoi.add(luoi, BorderLayout.NORTH);
-        JScrollPane sp = UI.cuon(bocLuoi);
-        sp.getViewport().setOpaque(true);
-        sp.getViewport().setBackground(Color.WHITE);
-        p.add(sp, BorderLayout.CENTER);
+        lblChuaChon.setVisible(false);
+        pnlQuyen.setVisible(true);
+        luoiQuyen.revalidate();
+        luoiQuyen.repaint();
+    }
 
-        // --- Chân: chú thích + Lưu ---
-        JPanel chan = new JPanel(new BorderLayout());
-        chan.setOpaque(false);
-        chan.add(UI.nhan("Xanh lá = quyền có sẵn theo vai trò.  Tích thêm ô khác để cấp quyền riêng.",
-                Theme.SMALL, Theme.MUTED), BorderLayout.CENTER);
-        UI.FlatButton luu = UI.nut("Cấp quyền", Icons.SHIELD, UI.Kieu.CHINH);
-        luu.addActionListener(e -> {
-            JsonArray ds = new JsonArray();
-            oTich.forEach((ma, cb) -> {
-                if (cb.isSelected() && cb.isEnabled()) ds.add(ma);
-            });
-            if (!HopThoai.xacNhan(this, "Cấp quyền", "Lưu <b>" + ds.size() + "</b> quyền cấp riêng cho <b>"
-                    + Api.s(tk, "hoTen") + "</b>?", "Xác nhận", UI.Kieu.CHINH)) return;
-            JsonObject body = new JsonObject();
-            body.add("dsMaQuyen", ds);
-            Api.chayThaoTac(this, () -> Api.put("/api/admin/phan-quyen/tai-khoan/" + id + "/quyen", body), r -> {
-                HopThoai.thanhCong(this, "Cấp quyền thành công");
-                hienQuyen(Api.obj(r));
-            });
+    /** Thêm tiêu đề nhóm quyền và khung 2 cột để đặt các ô tích của nhóm đó. */
+    private JPanel taoNhom(String ten) {
+        JLabel tenNhom = UI.nhan(ten, Theme.SMALL_BOLD, Theme.MUTED);
+        tenNhom.setBorder(new EmptyBorder(10, 4, 4, 20));
+        JPanel hang = new JPanel(new GridLayout(0, 2, 10, 6));
+        hang.setOpaque(false);
+        hang.setAlignmentX(Component.LEFT_ALIGNMENT);
+        luoiQuyen.add(tenNhom);
+        luoiQuyen.add(hang);
+        return hang;
+    }
+
+    /** Quyền theo vai trò: luôn tích, không bỏ được. Quyền khác: chỉ tích được nếu vai trò này cho cấp. */
+    private JCheckBox taoOTich(JsonObject q, JsonObject kq) {
+        JsonPrimitive ma = new JsonPrimitive(Api.s(q, "maQuyen"));
+        boolean macDinh = Api.arr(kq, "quyenTheoVaiTro").contains(ma);
+        boolean rieng = Api.arr(kq, "quyenRieng").contains(ma);
+        boolean capDuoc = Api.arr(kq, "quyenCapDuoc").contains(ma);
+        String ghiChu = "";
+        Color nen = Theme.TABLE_HEAD;
+        if (macDinh) {
+            ghiChu = " · theo vai trò";
+            nen = Theme.SUCCESS_SOFT;
+        } else if (rieng) {
+            ghiChu = " · cấp riêng";
+            nen = Theme.PRIMARY_SOFT;
+        } else if (!capDuoc) {
+            ghiChu = " · không cấp cho vai trò này";
+        }
+
+        JCheckBox cb = new JCheckBox("<html><b>" + Api.s(q, "tenQuyen") + "</b>" + ghiChu
+                + "<br><font color='#7A889E'>" + Api.s(q, "moTa") + "</font></html>");
+        cb.setFont(Theme.SMALL);
+        cb.setBackground(nen);
+        cb.setBorder(new EmptyBorder(8, 8, 8, 8));
+        cb.setBorderPainted(true);
+        cb.setSelected(macDinh || rieng);
+        cb.setEnabled(!macDinh && capDuoc);
+        return cb;
+    }
+
+    private void doiVaiTro() {
+        JsonObject tk = taiKhoanDangChon;
+        long id = Api.n(tk, "id");
+        String moi = VAI_TRO_MA[cboVaiTro.getSelectedIndex()];
+        if (moi.equals(Api.s(tk, "vaiTro"))) {
+            HopThoai.loi(this, "Hãy chọn một vai trò khác với vai trò hiện tại");
+            return;
+        }
+        if (!HopThoai.xacNhan(this, "Thay đổi quyền", "Đổi vai trò của <b>" + Api.s(tk, "hoTen") + "</b> từ <b>"
+                        + Api.s(tk, "tenVaiTro") + "</b> sang <b>" + cboVaiTro.getSelectedItem()
+                        + "</b>?<br>Bộ quyền mặc định sẽ thay đổi theo vai trò mới.",
+                "Thay đổi quyền", UI.Kieu.CHINH)) return;
+        Api.chayThaoTac(this, () -> Api.put("/api/admin/phan-quyen/tai-khoan/" + id + "/vai-tro",
+                Api.body("vaiTro", moi)), r -> {
+            HopThoai.thanhCong(this, "Thay đổi quyền thành công");
+            idChonSan = id;
+            taiDanhSachTk();
         });
-        chan.add(luu, BorderLayout.EAST);
-        p.add(chan, BorderLayout.SOUTH);
+    }
 
-        khungPhai.removeAll();
-        khungPhai.add(p);
-        khungPhai.revalidate();
-        khungPhai.repaint();
+    private void capQuyen() {
+        long id = Api.n(taiKhoanDangChon, "id");
+        JsonArray ds = new JsonArray();
+        oTich.forEach((ma, cb) -> {
+            if (cb.isSelected() && cb.isEnabled()) ds.add(ma);
+        });
+        if (!HopThoai.xacNhan(this, "Cấp quyền", "Lưu <b>" + ds.size() + "</b> quyền cấp riêng cho <b>"
+                + Api.s(taiKhoanDangChon, "hoTen") + "</b>?", "Xác nhận", UI.Kieu.CHINH)) return;
+        JsonObject body = new JsonObject();
+        body.add("dsMaQuyen", ds);
+        Api.chayThaoTac(this, () -> Api.put("/api/admin/phan-quyen/tai-khoan/" + id + "/quyen", body), r -> {
+            HopThoai.thanhCong(this, "Cấp quyền thành công");
+            hienQuyen(Api.obj(r));
+        });
     }
 
     private void taiDanhSachTk() {
@@ -289,8 +256,6 @@ public class PhanQuyenPanel extends TrangAdmin {
     }
 
     // ======================= TAB 2: TRA CỨU QUYỀN =======================
-
-
     private void traCuu() {
         if (dangNapQuyen) return;
         int lan = ++lanTraCuu;
@@ -316,29 +281,6 @@ public class PhanQuyenPanel extends TrangAdmin {
         });
     }
 
-    // ======================= TAB 3: DANH MỤC QUYỀN =======================
-
-    private void capNhatDoRongDanhMuc() {
-        var tieuDe = bangDanhMuc.getTableHeader();
-        int tongDoRong = 0;
-        for (int c = 0; c < bangDanhMuc.getColumnCount(); c++) {
-            TableColumn cot = bangDanhMuc.getColumnModel().getColumn(c);
-            Component oTieuDe = tieuDe.getDefaultRenderer().getTableCellRendererComponent(
-                    bangDanhMuc, cot.getHeaderValue(), false, false, -1, c);
-            int doRong = oTieuDe.getPreferredSize().width;
-            for (int r = 0; r < bangDanhMuc.getRowCount(); r++) {
-                Component o = bangDanhMuc.prepareRenderer(bangDanhMuc.getCellRenderer(r, c), r, c);
-                doRong = Math.max(doRong, o.getPreferredSize().width);
-            }
-            // Chừa chỗ cho đường phân cách và khoảng cách giữa các cột.
-            doRong += 4;
-            cot.setMinWidth(doRong);
-            cot.setPreferredWidth(doRong);
-            tongDoRong += doRong;
-        }
-        tieuDe.setPreferredSize(new Dimension(tongDoRong, tieuDe.getPreferredSize().height));
-    }
-
     // ======================= TẢI DỮ LIỆU =======================
     @Override
     public void taiLai() {
@@ -355,7 +297,6 @@ public class PhanQuyenPanel extends TrangAdmin {
                 bangDanhMuc.themDong(Api.s(q, "maQuyen"), Api.s(q, "tenQuyen"), Api.s(q, "nhom"),
                         Api.s(q, "moTa"), Api.s(q, "vaiTroMacDinh"));
             }
-            capNhatDoRongDanhMuc();
             if (cboQuyen.getItemCount() > chonCu) cboQuyen.setSelectedIndex(chonCu);
             dangNapQuyen = false;
             taiDanhSachTk();
@@ -369,6 +310,20 @@ public class PhanQuyenPanel extends TrangAdmin {
     private javax.swing.JTextField txtTimTaiKhoan;
     private javax.swing.JList<JsonObject> danhSachTaiKhoan;
     private javax.swing.JPanel khungPhai;
+    private javax.swing.JLabel lblChuaChon;
+    private javax.swing.JPanel pnlQuyen;
+    private javax.swing.JPanel pnlThongTin;
+    private javax.swing.JLabel lblAvatar;
+    private javax.swing.JLabel lblHoTen;
+    private javax.swing.JLabel lblThongTin;
+    private javax.swing.JComboBox<String> cboVaiTro;
+    private javax.swing.JButton btnDoiVaiTro;
+    private javax.swing.JScrollPane cuonQuyen;
+    private javax.swing.JPanel pnlBocQuyen;
+    private javax.swing.JPanel luoiQuyen;
+    private javax.swing.JPanel pnlCapQuyen;
+    private javax.swing.JLabel lblChuThich;
+    private javax.swing.JButton btnCapQuyen;
     private javax.swing.JComboBox<String> cboQuyen;
     private javax.swing.JTextField txtTimTraCuu;
     private javax.swing.JButton btnTraCuu;
@@ -445,6 +400,78 @@ public class PhanQuyenPanel extends TrangAdmin {
         khungPhai.setLayout(new java.awt.BorderLayout(12, 16));
         khungPhai.setBackground(new java.awt.Color(0xFFFFFF));
         panela224.add(khungPhai, java.awt.BorderLayout.CENTER);
+        lblChuaChon = new javax.swing.JLabel();
+        lblChuaChon.setFont(new java.awt.Font("Segoe UI", 0, 13));
+        lblChuaChon.setForeground(new java.awt.Color(0x627D98));
+        lblChuaChon.setText("Chọn một tài khoản bên trái để xem và cấp quyền");
+        khungPhai.add(lblChuaChon, java.awt.BorderLayout.NORTH);
+        pnlQuyen = new javax.swing.JPanel();
+        pnlQuyen.setLayout(new java.awt.BorderLayout(0, 12));
+        pnlQuyen.setBackground(new java.awt.Color(0xFFFFFF));
+        khungPhai.add(pnlQuyen, java.awt.BorderLayout.CENTER);
+        pnlThongTin = new javax.swing.JPanel();
+        pnlThongTin.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(2, 4, new java.awt.Insets(12, 14, 12, 14), 12, 2, false, false));
+        pnlThongTin.setBackground(new java.awt.Color(0xF7F9FC));
+        pnlQuyen.add(pnlThongTin, java.awt.BorderLayout.NORTH);
+        lblAvatar = new javax.swing.JLabel();
+        lblAvatar.setText("");
+        pnlThongTin.add(lblAvatar, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 2, 1, 0, 0, 0, 0, null, null, null));
+        lblHoTen = new javax.swing.JLabel();
+        lblHoTen.setFont(new java.awt.Font("Segoe UI", 1, 16));
+        lblHoTen.setForeground(new java.awt.Color(0x0B2B50));
+        lblHoTen.setText(" ");
+        pnlThongTin.add(lblHoTen, new com.intellij.uiDesigner.core.GridConstraints(0, 1, 1, 1, 8, 1, 7, 0, null, null, null));
+        lblThongTin = new javax.swing.JLabel();
+        lblThongTin.setFont(new java.awt.Font("Segoe UI", 0, 12));
+        lblThongTin.setForeground(new java.awt.Color(0x627D98));
+        lblThongTin.setText(" ");
+        pnlThongTin.add(lblThongTin, new com.intellij.uiDesigner.core.GridConstraints(1, 1, 1, 1, 8, 1, 7, 0, null, null, null));
+        cboVaiTro = new javax.swing.JComboBox();
+        cboVaiTro.setFont(new java.awt.Font("Segoe UI", 0, 13));
+        cboVaiTro.setModel(new javax.swing.DefaultComboBoxModel<>(new String[]{"Quản trị viên", "Cán bộ sự kiện", "Sinh viên"}));
+        cboVaiTro.setPreferredSize(new java.awt.Dimension(160, 34));
+        pnlThongTin.add(cboVaiTro, new com.intellij.uiDesigner.core.GridConstraints(0, 2, 2, 1, 0, 0, 0, 0, null, null, null));
+        btnDoiVaiTro = new javax.swing.JButton();
+        btnDoiVaiTro.setFont(new java.awt.Font("Segoe UI", 0, 13));
+        btnDoiVaiTro.setBackground(new java.awt.Color(0x1565C0));
+        btnDoiVaiTro.setForeground(new java.awt.Color(0xFFFFFF));
+        btnDoiVaiTro.setFocusPainted(false);
+        btnDoiVaiTro.setContentAreaFilled(false);
+        btnDoiVaiTro.setOpaque(true);
+        btnDoiVaiTro.setBorderPainted(false);
+        btnDoiVaiTro.setPreferredSize(new java.awt.Dimension(110, 34));
+        btnDoiVaiTro.setText("Đổi vai trò");
+        pnlThongTin.add(btnDoiVaiTro, new com.intellij.uiDesigner.core.GridConstraints(0, 3, 2, 1, 0, 0, 0, 0, null, null, null));
+        cuonQuyen = new javax.swing.JScrollPane();
+        pnlQuyen.add(cuonQuyen, java.awt.BorderLayout.CENTER);
+        pnlBocQuyen = new javax.swing.JPanel();
+        pnlBocQuyen.setLayout(new java.awt.BorderLayout(0, 0));
+        pnlBocQuyen.setBackground(new java.awt.Color(0xFFFFFF));
+        cuonQuyen.setViewportView(pnlBocQuyen);
+        luoiQuyen = new javax.swing.JPanel();
+        luoiQuyen.setLayout(new java.awt.BorderLayout(0, 0));
+        luoiQuyen.setBackground(new java.awt.Color(0xFFFFFF));
+        pnlBocQuyen.add(luoiQuyen, java.awt.BorderLayout.NORTH);
+        pnlCapQuyen = new javax.swing.JPanel();
+        pnlCapQuyen.setLayout(new com.intellij.uiDesigner.core.GridLayoutManager(1, 2, new java.awt.Insets(0, 0, 0, 0), 12, 0, false, false));
+        pnlCapQuyen.setBackground(new java.awt.Color(0xFFFFFF));
+        pnlQuyen.add(pnlCapQuyen, java.awt.BorderLayout.SOUTH);
+        lblChuThich = new javax.swing.JLabel();
+        lblChuThich.setFont(new java.awt.Font("Segoe UI", 0, 12));
+        lblChuThich.setForeground(new java.awt.Color(0x627D98));
+        lblChuThich.setText("Xanh lá = quyền có sẵn theo vai trò.  Tích thêm ô khác để cấp quyền riêng.");
+        pnlCapQuyen.add(lblChuThich, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 8, 1, 7, 0, null, null, null));
+        btnCapQuyen = new javax.swing.JButton();
+        btnCapQuyen.setFont(new java.awt.Font("Segoe UI", 0, 13));
+        btnCapQuyen.setBackground(new java.awt.Color(0x1565C0));
+        btnCapQuyen.setForeground(new java.awt.Color(0xFFFFFF));
+        btnCapQuyen.setFocusPainted(false);
+        btnCapQuyen.setContentAreaFilled(false);
+        btnCapQuyen.setOpaque(true);
+        btnCapQuyen.setBorderPainted(false);
+        btnCapQuyen.setPreferredSize(new java.awt.Dimension(110, 34));
+        btnCapQuyen.setText("Cấp quyền");
+        pnlCapQuyen.add(btnCapQuyen, new com.intellij.uiDesigner.core.GridConstraints(0, 1, 1, 1, 0, 0, 0, 0, null, null, null));
         javax.swing.JPanel panela233 = new javax.swing.JPanel();
         panela233.setLayout(new java.awt.BorderLayout(12, 16));
         panela233.setBackground(new java.awt.Color(0xFFFFFF));
@@ -513,12 +540,6 @@ public class PhanQuyenPanel extends TrangAdmin {
         txtTimTraCuu = UI.oTimKiem("Tên hoặc email người dùng");
         txtTimTaiKhoan = UI.oTimKiem("Tên hoặc email tài khoản");
         bangTraCuu = new BangDep("id", "Họ và tên", "Email", "Vai trò", "Nguồn quyền", "Trạng thái");
-        bangDanhMuc = new BangDep("Mã quyền", "Tên quyền", "Nhóm", "Mô tả", "Vai trò mặc định") {
-            @Override
-            public boolean getScrollableTracksViewportWidth() {
-                return getParent() instanceof JViewport viewport
-                        && viewport.getWidth() >= getPreferredSize().width;
-            }
-        };
+        bangDanhMuc = new BangDep("Mã quyền", "Tên quyền", "Nhóm", "Mô tả", "Vai trò mặc định");
     }
 }
