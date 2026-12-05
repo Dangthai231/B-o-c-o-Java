@@ -117,15 +117,16 @@ public class SuKienSeeder implements CommandLineRunner {
 
         // Thông báo mẫu để thấy liên kết Admin duyệt -> Sinh viên xem.
         // Sinh viên chỉ thấy TBSV01, TBSV02 (đã đăng, gửi tất cả / sinh viên);
-        // TBSV03 gửi riêng cán bộ và TBSV04 còn chờ Admin duyệt nên sinh viên không thấy.
+        // TBSV03 gửi riêng cán bộ nên sinh viên không thấy.
         taoThongBao("TBSV01", "Mở đăng ký Cuộc thi Hackathon EPU", "Tất cả người tham gia", "Đã đăng", -2,
                 "Liên Chi đoàn CNTT mở đăng ký Cuộc thi Hackathon EPU. Các bạn đăng ký trong mục Tra cứu sự kiện trước ngày thi 3 ngày.");
         taoThongBao("TBSV02", TBSV02_TIEU_DE, "Sinh viên", "Đã đăng", -1, TBSV02_NOI_DUNG);
         doiThongBaoDanhGiaCu();
         taoThongBao("TBSV03", "Họp phân công hậu cần Hackathon", "Cán bộ sự kiện", "Đã đăng", -1,
                 "Cán bộ phụ trách có mặt tại văn phòng Liên Chi đoàn lúc 17h để phân công nhiệm vụ.");
-        taoThongBao("TBSV04", "Thay đổi địa điểm Seminar An toàn thông tin", "Sinh viên", "Chờ duyệt", 0,
-                "Seminar chuyển sang Hội trường nhà M (chờ Admin duyệt trước khi gửi tới sinh viên).");
+        // Thu gọn phạm vi đề tài: đã ẩn Cán bộ soạn thông báo gửi duyệt -> bỏ thông báo mẫu "Chờ duyệt" TBSV04.
+        // taoThongBao("TBSV04", "Thay đổi địa điểm Seminar An toàn thông tin", "Sinh viên", "Chờ duyệt", 0,
+        //         "Seminar chuyển sang Hội trường nhà M (chờ Admin duyệt trước khi gửi tới sinh viên).");
 
         System.out.println("[SuKienSeeder] Đã thêm " + soSuKienMoi + " sự kiện, " + soDangKyMoi
                 + " lượt đăng ký, " + soThongBaoMoi + " thông báo mẫu; dời ngày " + soSuKienDoiNgay + " sự kiện sắp tới.");

@@ -64,7 +64,8 @@ public class AdminSeeder {
             xoaQuyenDaBo("DANH_GIA_SU_KIEN");
             if (!seedDemo) return;
             boSungThongTinTaiKhoan();
-            taoYeuCauMau();
+            // Thu gọn phạm vi đề tài: đã ẩn "Gửi yêu cầu sửa thông tin" nên không tạo yêu cầu mẫu.
+            // taoYeuCauMau();
             taoKeHoachChoDuyet();
             taoThongBaoMau();
             taoPhanCongMau();
@@ -230,8 +231,9 @@ public class AdminSeeder {
     // ---------- 5. Thông báo mẫu ở các trạng thái ----------
     private void taoThongBaoMau() {
         Object[][] ds = {
-                {"TB-AD01", "Lịch họp BCH Liên chi đoàn tháng 11", "Kính mời các đồng chí BCH họp giao ban vào 14h thứ Sáu tại phòng Đoàn.", "Ban tổ chức", HangSo.CHO_DUYET, "canbo01"},
-                {"TB-AD02", "Mở đăng ký Hội thao sinh viên CNTT", "Các chi đoàn đăng ký đội tham gia trước ngày 25. Mỗi chi đoàn tối đa 2 đội.", "Sinh viên", HangSo.DA_DUYET, "canbo03"},
+                // Thu gọn phạm vi đề tài: đã ẩn Cán bộ soạn thông báo gửi duyệt -> bỏ 2 thông báo mẫu chờ duyệt / đã duyệt.
+                // {"TB-AD01", "Lịch họp BCH Liên chi đoàn tháng 11", "Kính mời các đồng chí BCH họp giao ban vào 14h thứ Sáu tại phòng Đoàn.", "Ban tổ chức", HangSo.CHO_DUYET, "canbo01"},
+                // {"TB-AD02", "Mở đăng ký Hội thao sinh viên CNTT", "Các chi đoàn đăng ký đội tham gia trước ngày 25. Mỗi chi đoàn tối đa 2 đội.", "Sinh viên", HangSo.DA_DUYET, "canbo03"},
                 {"TB-AD03", "Kết quả cuộc thi Ý tưởng sáng tạo", "BTC công bố danh sách đội đạt giải và lịch trao giải tại hội trường.", "Tất cả người tham gia", HangSo.TB_DA_DANG, "admin"},
         };
         for (Object[] r : ds) {

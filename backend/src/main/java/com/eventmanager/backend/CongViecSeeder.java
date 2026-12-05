@@ -17,7 +17,8 @@ import java.util.List;
  * Tự động tạo dữ liệu mẫu cho bảng cong_viec nếu bảng đang trống,
  * giúp cán bộ có sẵn công việc để theo dõi, phân công và cập nhật trạng thái.
  */
-@Component
+// Thu gọn phạm vi đề tài: chức năng Công việc đã ẩn nên không tạo dữ liệu mẫu công việc nữa.
+// @Component
 @Order(50)
 public class CongViecSeeder implements CommandLineRunner {
 
