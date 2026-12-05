@@ -136,13 +136,11 @@ public class DashboardCanbo {
         menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
         menu.setBorder(new EmptyBorder(14, 12, 12, 12));
 
+        // Thu gọn phạm vi đề tài: ẩn "Lập báo cáo và thống kê", "Quản lý công việc", "Quản lý thông báo" khỏi menu (code vẫn giữ)
         themMuc(menu, TRANG_CHU, "Trang chủ", Icons.HOME);
         themMuc(menu, KE_HOACH, "Kế hoạch sự kiện", Icons.CALENDAR);
-        themMuc(menu, BAO_CAO, "Lập báo cáo và thống kê", Icons.CHART);
         themMuc(menu, TAI_LIEU, "Quản lý tài liệu sự kiện", Icons.FILE);
-        themMuc(menu, CONG_VIEC, "Quản lý công việc", Icons.LIST);
         themMuc(menu, NGUOI_THAM_GIA, "Quản lý người tham gia", Icons.USERS);
-        themMuc(menu, THONG_BAO, "Quản lý thông báo", Icons.BELL);
 
         sidebar.add(menu, BorderLayout.CENTER);
 
@@ -237,6 +235,7 @@ public class DashboardCanbo {
         chuong.add(iconChuong);
         chuong.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         chuong.setToolTipText("Thông báo hệ thống");
+        chuong.setVisible(false); // Thu gọn phạm vi đề tài: chuông mở trang thông báo đã ẩn
         chuong.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -260,9 +259,7 @@ public class DashboardCanbo {
         JPopupMenu popup = new JPopupMenu();
         JMenuItem miDoiMatKhau = new JMenuItem("Đổi mật khẩu", Icons.of(Icons.LOCK, 16, Theme.TEXT_2));
         miDoiMatKhau.addActionListener(e -> HopThoai.doiMatKhau(mainPanel));
-        JMenuItem miDangXuat = new JMenuItem("Đăng xuất", Icons.of(Icons.LOGOUT, 16, Theme.DANGER));
-        miDangXuat.addActionListener(e -> Login.dangXuat(mainPanel));
-        for (JMenuItem mi : new JMenuItem[]{miDoiMatKhau, miDangXuat}) {
+        for (JMenuItem mi : new JMenuItem[]{miDoiMatKhau}) {
             mi.setFont(Theme.BODY);
             mi.setBorder(new EmptyBorder(8, 12, 8, 24));
             mi.setBackground(Color.WHITE);

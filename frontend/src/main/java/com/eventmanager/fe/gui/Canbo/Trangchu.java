@@ -119,7 +119,7 @@ public class Trangchu {
         dauPhai.add(lblTongViec);
         phai.add(dauPhai, BorderLayout.NORTH);
 
-        JPanel ds = new JPanel(new GridLayout(3, 1, 0, 10));
+        JPanel ds = new JPanel(new GridLayout(1, 1, 0, 10));
         ds.setOpaque(false);
 
         viecKeHoach = new ViecCanLam("Kế hoạch của tôi chờ duyệt", Icons.FILE, Theme.WARNING, Theme.WARNING_SOFT,
@@ -130,8 +130,7 @@ public class Trangchu {
                 () -> { if (onNavigate != null) onNavigate.accept("congviec"); });
 
         ds.add(viecKeHoach);
-        ds.add(viecThongBao);
-        ds.add(viecYeuCau);
+        // Thu gọn phạm vi đề tài: bỏ thẻ "Thông báo của tôi chờ duyệt", "Công việc quá hạn"
 
         JPanel boc = new JPanel(new BorderLayout());
         boc.setOpaque(false);
@@ -175,7 +174,7 @@ public class Trangchu {
         viecThongBao.setSo(Api.n(o, "thongBaoChoDuyet"));
         viecYeuCau.setSo(Api.n(o, "congViecQuaHan"));
 
-        long tong = Api.n(o, "tongViecCanXuLy");
+        long tong = Api.n(o, "keHoachChoDuyet");
         lblTongViec.setText(tong == 0 ? "Không có việc nào đang chờ" : tong + " việc đang chờ bạn xử lý");
 
         bangSapToi.xoaHet();

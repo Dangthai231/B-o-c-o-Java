@@ -48,7 +48,7 @@ public class QuanLyTaiKhoanPanel extends TrangAdmin {
         lblBieuTuongTaiKhoanBiKhoa.setIcon(Icons.of(Icons.LOCK, 26, new Color(0xDC3545)));
         vungNoiDung.add(mainPanel, BorderLayout.CENTER);
         btnTaoTaiKhoan.addActionListener(e -> TaiKhoanDialogs.formTaiKhoan(this, null, this::taiLai));
-        tabChucNang.addChangeListener(e -> { if (tabChucNang.getSelectedIndex() == 1) taiYeuCau(); });
+        tabChucNang.removeTabAt(1); // Thu gọn phạm vi đề tài: ẩn tab "Duyệt thay đổi thông tin"
         caiDatBang();
         // Gõ tìm kiếm: đợi 350ms sau phím cuối mới gọi API (tránh gọi liên tục)
         henGioTim = new Timer(350, e -> taiTrang(0));
@@ -128,15 +128,13 @@ public class QuanLyTaiKhoanPanel extends TrangAdmin {
     private void hienMenuThem(JsonObject tk, int dong) {
         JPopupMenu m = new JPopupMenu();
         JMenuItem datLai = new JMenuItem("Đặt lại mật khẩu", Icons.of(Icons.KEY, 16, Theme.TEXT_2));
-        JMenuItem phanQuyen = new JMenuItem("Phân quyền", Icons.of(Icons.SHIELD, 16, Theme.TEXT_2));
-        for (JMenuItem mi : new JMenuItem[]{datLai, phanQuyen}) {
+        for (JMenuItem mi : new JMenuItem[]{datLai}) {
             mi.setFont(Theme.BODY);
             mi.setBorder(new EmptyBorder(7, 8, 7, 20));
             mi.setBackground(Color.WHITE);
             m.add(mi);
         }
         datLai.addActionListener(e -> TaiKhoanDialogs.datLaiMatKhau(this, tk));
-        phanQuyen.addActionListener(e -> dieuHuong.phanQuyenCho(Api.n(tk, "id")));
         Rectangle o = bangTaiKhoan.getCellRect(bangTaiKhoan.convertRowIndexToView(dong), 7, true);
         m.show(bangTaiKhoan, o.x + o.width - 150, o.y + o.height - 6);
     }
@@ -167,11 +165,8 @@ public class QuanLyTaiKhoanPanel extends TrangAdmin {
             lblTongTaiKhoan.setText(String.valueOf(Api.n(o, "tongTaiKhoan")));
             lblTaiKhoanHoatDong.setText(String.valueOf(Api.n(o, "dangHoatDong")));
             lblTaiKhoanBiKhoa.setText(String.valueOf(Api.n(o, "biKhoa")));
-            long cho = Api.n(o, "choDuyet");
-            tabChucNang.setTitleAt(1, cho > 0 ? "Duyệt thay đổi thông tin (" + cho + ")" : "Duyệt thay đổi thông tin");
         });
         taiTrang(trangHienTai);
-        if (tabChucNang.getSelectedIndex() == 1) taiYeuCau();
     }
 
     private void taiTrang(int trang) {

@@ -39,7 +39,7 @@ public class ThongTinCaNhan extends TrangSinhVien {
     public ThongTinCaNhan(DieuHuong dieuHuong) {
         super(dieuHuong);
         add(UI.tieuDeTrang("Thông tin cá nhân",
-                "Ngày sinh cập nhật ngay; họ tên, email, số điện thoại, lớp được gửi Admin duyệt"), BorderLayout.NORTH);
+                "Xem hồ sơ sinh viên và cập nhật ngày sinh"), BorderLayout.NORTH);
 
         JPanel giua = new JPanel(new BorderLayout(18, 0));
         giua.setOpaque(false);
@@ -96,6 +96,8 @@ public class ThongTinCaNhan extends TrangSinhVien {
     private JComponent taoForm() {
         txtTenDangNhap.setEditable(false); // không cho sửa tên đăng nhập
         txtMaSv.setEditable(false);        // mã sinh viên do Admin quản lý
+        // Thu gọn phạm vi đề tài: bỏ gửi yêu cầu thay đổi, các ô này chỉ để xem
+        for (JTextField o : new JTextField[]{txtHoTen, txtLop, txtSdt, txtEmail}) o.setEditable(false);
 
         // Lưới 2 cột: mỗi ô gồm nhãn ở trên, ô nhập ở dưới
         JPanel luoi = new JPanel(new GridLayout(0, 2, 16, 14));
@@ -117,7 +119,7 @@ public class ThongTinCaNhan extends TrangSinhVien {
         }
 
         UI.FlatButton btnHoanTac = UI.nut("Hoàn tác", Icons.REFRESH, UI.Kieu.VIEN);
-        UI.FlatButton btnLuu = UI.nut("Lưu / Gửi yêu cầu", Icons.CHECK, UI.Kieu.CHINH);
+        UI.FlatButton btnLuu = UI.nut("Lưu ngày sinh", Icons.CHECK, UI.Kieu.CHINH);
         btnHoanTac.addActionListener(e -> taiLai());
         btnLuu.addActionListener(e -> luu());
 
@@ -126,7 +128,6 @@ public class ThongTinCaNhan extends TrangSinhVien {
         chan.setOpaque(false);
         chan.add(lblLoi, BorderLayout.CENTER);
         chan.add(UI.hangPhai(10, btnHoanTac, btnLuu), BorderLayout.EAST);
-        chan.add(lblYeuCau, BorderLayout.SOUTH);
 
         JPanel form = new JPanel(new BorderLayout(0, 16));
         form.setOpaque(false);

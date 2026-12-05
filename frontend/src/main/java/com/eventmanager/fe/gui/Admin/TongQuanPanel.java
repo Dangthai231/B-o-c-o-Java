@@ -22,6 +22,13 @@ public class TongQuanPanel extends TrangAdmin {
     public TongQuanPanel(DieuHuong dieuHuong) {
         super(dieuHuong);
         $$$setupUI$$$();
+        viecDuyetThongTin.setVisible(false); // Thu gọn phạm vi đề tài: bỏ duyệt thay đổi thông tin, duyệt thông báo
+        viecDuyetThongBao.setVisible(false);
+        // Chỉ còn 1 thẻ: giữ chiều cao tự nhiên, nằm sát trên (không bị kéo dài cả cột)
+        com.intellij.uiDesigner.core.GridConstraints oThe = ((com.intellij.uiDesigner.core.GridLayoutManager)
+                viecDuyetKeHoach.getParent().getLayout()).getConstraintsForComponent(viecDuyetKeHoach);
+        oThe.setFill(com.intellij.uiDesigner.core.GridConstraints.FILL_HORIZONTAL);
+        oThe.setAnchor(com.intellij.uiDesigner.core.GridConstraints.ANCHOR_NORTH);
         lblBieuTuongTongTaiKhoan.setIcon(Icons.of(Icons.USERS, 26, new Color(0x1565C0)));
         lblBieuTuongTongSuKien.setIcon(Icons.of(Icons.CALENDAR, 26, new Color(0x7952B3)));
         lblBieuTuongSuKienSapDienRa.setIcon(Icons.of(Icons.CLOCK, 26, new Color(0x159B64)));
@@ -90,7 +97,7 @@ public class TongQuanPanel extends TrangAdmin {
             viecDuyetKeHoach.setSo(Api.n(o, "keHoachChoDuyet"));
             viecDuyetThongBao.setSo(Api.n(o, "thongBaoChoDuyet"));
             viecDuyetThongTin.setSo(Api.n(o, "yeuCauChoDuyet"));
-            long tong = Api.n(o, "tongViecCanXuLy");
+            long tong = Api.n(o, "keHoachChoDuyet"); // chỉ còn duyệt kế hoạch
             lblTongViecCanXuLy.setText(tong == 0 ? "Không có việc nào đang chờ" : tong + " việc đang chờ bạn xử lý");
             bangSuKienSapToi.xoaHet();
             for (JsonElement el : Api.arr(o, "suKienSapToi")) {

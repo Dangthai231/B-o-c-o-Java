@@ -85,8 +85,6 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
         caNhan.addActionListener(e -> moTrang(CA_NHAN)); popup.add(caNhan);
         JMenuItem doiMatKhau = new JMenuItem("Đổi mật khẩu");
         doiMatKhau.addActionListener(e -> HopThoai.doiMatKhau(mainPanel)); popup.add(doiMatKhau);
-        JMenuItem dangXuat = new JMenuItem("Đăng xuất");
-        dangXuat.addActionListener(e -> Login.dangXuat(mainPanel)); popup.add(dangXuat);
         btnTaiKhoan.addActionListener(e -> popup.show(btnTaiKhoan, 0, btnTaiKhoan.getHeight()));
 
         moTrang(TRANG_CHU);
@@ -332,7 +330,7 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
         panela265.add(btnThongBao, new com.intellij.uiDesigner.core.GridConstraints(0, 1, 1, 1, 4, 0, 0, 0, null, null, null));
         btnTaiKhoan = new javax.swing.JButton();
         btnTaiKhoan.setFont(new java.awt.Font("Segoe UI", 0, 13));
-        btnTaiKhoan.setToolTipText("Đổi mật khẩu / Đăng xuất");
+        btnTaiKhoan.setToolTipText("Thông tin cá nhân / Đổi mật khẩu");
         btnTaiKhoan.setBackground(new java.awt.Color(0xFFFFFF));
         btnTaiKhoan.setForeground(new java.awt.Color(0x243B53));
         btnTaiKhoan.setFocusPainted(false);

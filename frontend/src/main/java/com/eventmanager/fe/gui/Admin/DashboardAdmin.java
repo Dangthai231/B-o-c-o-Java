@@ -66,6 +66,9 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         ganMuc(TAI_KHOAN, btnQuanLyTaiKhoan, Icons.USER);
         ganMuc(PHAN_QUYEN, btnPhanQuyen, Icons.SHIELD);
         ganMuc(BAO_CAO, btnBaoCao, Icons.CHART);
+        // Thu gọn phạm vi đề tài: ẩn Phân quyền riêng và Báo cáo (code vẫn giữ)
+        btnPhanQuyen.setVisible(false);
+        btnBaoCao.setVisible(false);
         btnThuGonMenu.addActionListener(e -> { sidebar.setVisible(!sidebar.isVisible()); mainPanel.revalidate(); });
         btnThuGonMenu.setIcon(Icons.of(Icons.MENU, 20, Theme.TEXT));
         trangTriChuong();
@@ -74,10 +77,8 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         JPopupMenu popup = new JPopupMenu();
         JMenuItem settings = new JMenuItem("Đổi mật khẩu");
         settings.addActionListener(e -> HopThoai.doiMatKhau(mainPanel)); popup.add(settings);
-        JMenuItem logout = new JMenuItem("Đăng xuất");
-        logout.addActionListener(e -> dangXuat()); popup.add(logout);
         btnTaiKhoan.addActionListener(e -> popup.show(btnTaiKhoan, 0, btnTaiKhoan.getHeight()));
-        btnDangXuat.addActionListener(e -> dangXuat());
+        btnDangXuat.addActionListener(e -> Login.dangXuat(mainPanel)); // chỉ đăng xuất ở nút cuối menu trái
         moTrang(TONG_QUAN);
     }
 
@@ -112,8 +113,6 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         menu.add(tieuDe);
         menu.addSeparator();
         themMucChuong(menu, "Kế hoạch sự kiện chờ duyệt", Api.n(o, "keHoachChoDuyet"), Icons.CALENDAR, SU_KIEN);
-        themMucChuong(menu, "Thông báo chờ duyệt", Api.n(o, "thongBaoChoDuyet"), Icons.BELL, THONG_BAO);
-        themMucChuong(menu, "Yêu cầu tài khoản chờ duyệt", Api.n(o, "yeuCauChoDuyet"), Icons.USER, TAI_KHOAN);
         menu.show(btnThongBao, btnThongBao.getWidth() - menu.getPreferredSize().width, btnThongBao.getHeight());
     }
 
@@ -123,15 +122,6 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         muc.setBorder(new EmptyBorder(6, 8, 6, 16));
         muc.addActionListener(e -> moTrang(trang));
         menu.add(muc);
-    }
-
-    private void dangXuat() {
-        if (HopThoai.xacNhan(mainPanel, "Đăng xuất", "Bạn có chắc muốn đăng xuất khỏi hệ thống?",
-                "Đăng xuất", UI.Kieu.NGUY_HIEM)) {
-            Window win = SwingUtilities.getWindowAncestor(mainPanel);
-            if (win != null) win.dispose();
-            Login.main(new String[]{});
-        }
     }
 
     // ======================= ĐIỀU HƯỚNG =======================
@@ -350,7 +340,7 @@ public class DashboardAdmin implements TrangAdmin.DieuHuong {
         panela265.add(btnThongBao, new com.intellij.uiDesigner.core.GridConstraints(0, 0, 1, 1, 4, 0, 0, 0, null, null, null));
         btnTaiKhoan = new javax.swing.JButton();
         btnTaiKhoan.setFont(new java.awt.Font("Segoe UI", 0, 13));
-        btnTaiKhoan.setToolTipText("Đổi mật khẩu / Đăng xuất");
+        btnTaiKhoan.setToolTipText("Đổi mật khẩu");
         btnTaiKhoan.setBackground(new java.awt.Color(0xFFFFFF));
         btnTaiKhoan.setForeground(new java.awt.Color(0x243B53));
         btnTaiKhoan.setFocusPainted(false);
