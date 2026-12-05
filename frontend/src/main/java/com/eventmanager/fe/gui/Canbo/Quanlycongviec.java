@@ -94,7 +94,7 @@ public class Quanlycongviec {
         btnLamMoi.addActionListener(e -> taiLai());
 
         UI.FlatButton btnLapKeHoach = UI.nut("Lập kế hoạch công việc", Icons.PLUS, UI.Kieu.CHINH);
-        btnLapKeHoach.addActionListener(e -> hienFormThem());
+        btnLapKeHoach.addActionListener(e -> hienFormCongViec(null));
 
         JPanel headerActions = new JPanel(new GridBagLayout());
         headerActions.setOpaque(false);
@@ -285,7 +285,7 @@ public class Quanlycongviec {
         ), null, (ma, dongModel) -> {
             long id = bang.idDong(bang.convertRowIndexToView(dongModel));
             switch (ma) {
-                case "sua" -> hienFormSua(id);
+                case "sua" -> hienFormCongViec(id);
                 case "phanCong" -> hienFormPhanCong(id);
                 case "trangThai" -> hienDoiTrangThai(id);
                 case "xoa" -> xoaCongViec(id);
@@ -363,71 +363,40 @@ public class Quanlycongviec {
     }
 
     private void taiDanhMucHoTro() {
-        // Tải danh sách sự kiện ở luồng nền (không bật hộp thoại lỗi nếu endpoint chưa sẵn sàng)
-        new SwingWorker<JsonArray, Void>() {
-            @Override
-            protected JsonArray doInBackground() {
-                try {
-                    // Backend chỉ trả sự kiện cán bộ được phân công
-                    return Api.arr(Api.get("/api/cong-viec/su-kien"));
-                } catch (Exception ex) {
-                    return new JsonArray();
-                }
-            }
+        // Sự kiện để lọc / gắn công việc (backend chỉ trả sự kiện cán bộ được phân công)
+        taiNgam("/api/cong-viec/su-kien", arr -> {
+            SuKienOption dangChon = (SuKienOption) cbLocSuKien.getSelectedItem();
+            Long idDangChon = dangChon == null ? null : dangChon.id;
 
-            @Override
-            protected void done() {
-                try {
-                    JsonArray arr = get();
-                    SuKienOption dangChon = (SuKienOption) cbLocSuKien.getSelectedItem();
-                    Long idDangChon = dangChon == null ? null : dangChon.id;
-
-                    dsSuKien.clear();
-                    dangCapNhatBoLoc = true;
-                    cbLocSuKien.removeAllItems();
-                    cbLocSuKien.addItem(new SuKienOption(null, "Tất cả sự kiện"));
-                    SuKienOption chonLai = null;
-                    for (JsonElement el : arr) {
-                        JsonObject o = el.getAsJsonObject();
-                        SuKienOption opt = new SuKienOption(Api.n(o, "id"), Api.s(o, "tenSuKien"));
-                        dsSuKien.add(opt);
-                        cbLocSuKien.addItem(opt);
-                        if (idDangChon != null && idDangChon.equals(opt.id)) {
-                            chonLai = opt;
-                        }
-                    }
-                    if (chonLai != null) cbLocSuKien.setSelectedItem(chonLai);
-                    dangCapNhatBoLoc = false;
-                } catch (Exception ignored) {
-                }
+            dsSuKien.clear();
+            dangCapNhatBoLoc = true;
+            cbLocSuKien.removeAllItems();
+            cbLocSuKien.addItem(new SuKienOption(null, "Tất cả sự kiện"));
+            SuKienOption chonLai = null;
+            for (JsonElement el : arr) {
+                JsonObject o = el.getAsJsonObject();
+                SuKienOption opt = new SuKienOption(Api.n(o, "id"), Api.s(o, "tenSuKien"));
+                dsSuKien.add(opt);
+                cbLocSuKien.addItem(opt);
+                if (idDangChon != null && idDangChon.equals(opt.id)) chonLai = opt;
             }
-        }.execute();
+            if (chonLai != null) cbLocSuKien.setSelectedItem(chonLai);
+            dangCapNhatBoLoc = false;
+        });
 
-        // Tải danh sách cán bộ phục vụ Phân công nhiệm vụ
-        new SwingWorker<JsonArray, Void>() {
-            @Override
-            protected JsonArray doInBackground() {
-                try {
-                    return Api.arr(Api.get("/api/cong-viec/nhan-su"));
-                } catch (Exception ex) {
-                    return new JsonArray();
-                }
+        // Cán bộ đang hoạt động, dùng cho Phân công nhiệm vụ
+        taiNgam("/api/cong-viec/nhan-su", arr -> {
+            dsNhanSu.clear();
+            for (JsonElement el : arr) {
+                String ht = Api.s(el.getAsJsonObject(), "hienThi");
+                if (!ht.isEmpty()) dsNhanSu.add(ht);
             }
+        });
+    }
 
-            @Override
-            protected void done() {
-                try {
-                    JsonArray arr = get();
-                    dsNhanSu.clear();
-                    for (JsonElement el : arr) {
-                        JsonObject o = el.getAsJsonObject();
-                        String ht = Api.s(o, "hienThi");
-                        if (!ht.isEmpty()) dsNhanSu.add(ht);
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-        }.execute();
+    /** Tải danh sách ở luồng nền, lỗi thì coi như danh sách rỗng (không bật hộp thoại lỗi). */
+    private void taiNgam(String duongDan, java.util.function.Consumer<JsonArray> xuLy) {
+        Api.chayNgam(() -> Api.arr(Api.get(duongDan)), xuLy, loi -> xuLy.accept(new JsonArray()));
     }
 
     // ==================== LỌC & HIỂN THỊ BẢNG ====================
@@ -529,101 +498,36 @@ public class Quanlycongviec {
 
     // ==================== USE CASE 1: LẬP KẾ HOẠCH SỰ KIỆN (THÊM / SỬA) ====================
 
-    private void hienFormThem() {
-        HopThoai.FormDialog d = new HopThoai.FormDialog(mainPanel,
-                "Lập kế hoạch công việc",
-                "Tạo đầu mục công việc mới gắn với sự kiện được phân công", 580);
-
-        UI.TextFieldDep tfMaCv = UI.oNhap("Để trống để tự sinh (VD: CV009)");
-        UI.TextFieldDep tfTen = UI.oNhap("VD: Chuẩn bị hội trường, kịch bản MC...");
-
-        JComboBox<SuKienOption> cbSuKien = taoComboSuKien(null, null);
-        JComboBox<String> cbNhanSu = taoComboNhanSu("");
-        JComboBox<String> cbUuTien = UI.hopChon(UU_TIEN_LIST, null);
-        UI.TextFieldDep tfHanChot = UI.oNhap("yyyy-MM-dd (VD: " + LocalDate.now().plusDays(7) + ")");
-        JTextArea taMoTa = UI.vungChu(3);
-
-        d.truong("Mã công việc", tfMaCv, false);
-        d.truong("Mức độ ưu tiên", cbUuTien, false);
-        d.truong("Tên công việc *", tfTen, true);
-        d.truong("Sự kiện liên quan", cbSuKien, false);
-        d.truong("Hạn chót (yyyy-MM-dd)", tfHanChot, false);
-        d.truong("Phân công nhân sự", cbNhanSu, true);
-        d.truong("Mô tả kế hoạch chi tiết", UI.cuonVungChu(taMoTa), true);
-
-        UI.FlatButton btnHuy = UI.nut("Hủy", UI.Kieu.VIEN);
-        btnHuy.addActionListener(e -> d.dispose());
-
-        UI.FlatButton btnLuu = UI.nut("Lưu kế hoạch", Icons.CHECK, UI.Kieu.CHINH);
-        btnLuu.addActionListener(e -> {
-            if (tfTen.getText().trim().isEmpty()) {
-                HopThoai.loi(mainPanel, "Vui lòng nhập tên công việc!");
-                return;
-            }
-            String hc = tfHanChot.getText().trim();
-            if (!hc.isEmpty() && !hopLeNgay(hc)) {
-                HopThoai.loi(mainPanel, "Hạn chót không hợp lệ! Vui lòng nhập theo định dạng yyyy-MM-dd (VD: 2026-12-01).");
-                return;
-            }
-
-            JsonObject body = new JsonObject();
-            if (!tfMaCv.getText().trim().isEmpty()) {
-                body.addProperty("maCv", tfMaCv.getText().trim());
-            }
-            body.addProperty("tenCongViec", tfTen.getText().trim());
-            SuKienOption skChon = (SuKienOption) cbSuKien.getSelectedItem();
-            if (skChon != null && skChon.id != null) {
-                body.addProperty("suKienId", skChon.id);
-                body.addProperty("tenSuKien", skChon.ten);
-            }
-            body.addProperty("nhanSu", layGiaTriCombo(cbNhanSu));
-            body.addProperty("mucDoUuTien", (String) cbUuTien.getSelectedItem());
-            body.addProperty("moTa", taMoTa.getText().trim());
-            body.addProperty("trangThai", "Chưa bắt đầu");
-            body.addProperty("tienDo", 0);
-            if (!hc.isEmpty()) body.addProperty("hanChot", hc);
-
-            Api.chayNen(mainPanel,
-                    () -> Api.post("/api/cong-viec/them", body),
-                    result -> {
-                        d.dispose();
-                        HopThoai.thanhCong(mainPanel, "Đã lập kế hoạch công việc thành công!");
-                        taiLai();
-                    });
-        });
-
-        d.nut(btnHuy);
-        d.nut(btnLuu);
-        d.hien();
-    }
-
-    private void hienFormSua(long id) {
-        JsonObject data = timTheoId(id);
+    /** Form lập kế hoạch công việc: id = null là THÊM mới, có id là SỬA (thêm ô Trạng thái + Tiến độ). */
+    private void hienFormCongViec(Long id) {
+        JsonObject data = id == null ? new JsonObject() : timTheoId(id);
         if (data == null) return;
+        boolean sua = id != null;
 
-        HopThoai.FormDialog d = new HopThoai.FormDialog(mainPanel,
-                "Cập nhật kế hoạch công việc",
-                "Chỉnh sửa thông tin chi tiết công việc " + Api.s(data, "maCv"), 580);
+        HopThoai.FormDialog d = sua
+                ? new HopThoai.FormDialog(mainPanel, "Cập nhật kế hoạch công việc",
+                        "Chỉnh sửa thông tin chi tiết công việc " + Api.s(data, "maCv"), 580)
+                : new HopThoai.FormDialog(mainPanel, "Lập kế hoạch công việc",
+                        "Tạo đầu mục công việc mới gắn với sự kiện được phân công", 580);
 
-        UI.TextFieldDep tfMaCv = UI.oNhap(null);
+        UI.TextFieldDep tfMaCv = UI.oNhap(sua ? null : "Để trống để tự sinh (VD: CV009)");
         tfMaCv.setText(Api.s(data, "maCv"));
-
-        UI.TextFieldDep tfTen = UI.oNhap(null);
+        UI.TextFieldDep tfTen = UI.oNhap(sua ? null : "VD: Chuẩn bị hội trường, kịch bản MC...");
         tfTen.setText(Api.s(data, "tenCongViec"));
 
         Long skId = data.has("suKienId") && !data.get("suKienId").isJsonNull() ? Api.n(data, "suKienId") : null;
-        JComboBox<SuKienOption> cbSuKien = taoComboSuKien(skId, Api.s(data, "tenSuKien"));
+        JComboBox<SuKienOption> cbSuKien = taoComboSuKien(skId, sua ? Api.s(data, "tenSuKien") : null);
         JComboBox<String> cbNhanSu = taoComboNhanSu(Api.s(data, "nhanSu"));
-
         JComboBox<String> cbUuTien = UI.hopChon(UU_TIEN_LIST, null);
-        cbUuTien.setSelectedItem(Api.s(data, "mucDoUuTien"));
-
-        UI.TextFieldDep tfHanChot = UI.oNhap("yyyy-MM-dd");
+        if (sua) cbUuTien.setSelectedItem(Api.s(data, "mucDoUuTien"));
+        UI.TextFieldDep tfHanChot = UI.oNhap(sua ? "yyyy-MM-dd" : "yyyy-MM-dd (VD: " + LocalDate.now().plusDays(7) + ")");
         tfHanChot.setText(Api.s(data, "hanChot"));
+        JTextArea taMoTa = UI.vungChu(3);
+        taMoTa.setText(Api.s(data, "moTa"));
 
+        // Chỉ form SỬA mới có Trạng thái và thanh Tiến độ
         JComboBox<String> cbTrangThai = UI.hopChon(TRANG_THAI_EDIT, null);
         cbTrangThai.setSelectedItem(Api.s(data, "trangThai"));
-
         JSlider slTienDo = taoSliderTienDo((int) Api.n(data, "tienDo"));
         JLabel lblPct = UI.nhan(slTienDo.getValue() + "%", Theme.BODY_BOLD, Theme.PRIMARY);
         slTienDo.addChangeListener(ev -> lblPct.setText(slTienDo.getValue() + "%"));
@@ -631,68 +535,50 @@ public class Quanlycongviec {
             if ("Hoàn thành".equals(cbTrangThai.getSelectedItem())) slTienDo.setValue(100);
         });
 
-        JPanel pnlSlider = new JPanel(new BorderLayout(8, 0));
-        pnlSlider.setOpaque(false);
-        pnlSlider.add(slTienDo, BorderLayout.CENTER);
-        pnlSlider.add(lblPct, BorderLayout.EAST);
-
-        JTextArea taMoTa = UI.vungChu(3);
-        taMoTa.setText(Api.s(data, "moTa"));
-
-        d.truong("Mã công việc *", tfMaCv, false);
+        d.truong(sua ? "Mã công việc *" : "Mã công việc", tfMaCv, false);
         d.truong("Mức độ ưu tiên", cbUuTien, false);
         d.truong("Tên công việc *", tfTen, true);
         d.truong("Sự kiện liên quan", cbSuKien, false);
         d.truong("Hạn chót (yyyy-MM-dd)", tfHanChot, false);
-        d.truong("Nhân sự phụ trách", cbNhanSu, true);
-        d.truong("Trạng thái", cbTrangThai, false);
-        d.truong("Tiến độ thực hiện", pnlSlider, false);
-        d.truong("Mô tả chi tiết", UI.cuonVungChu(taMoTa), true);
+        d.truong(sua ? "Nhân sự phụ trách" : "Phân công nhân sự", cbNhanSu, true);
+        if (sua) {
+            d.truong("Trạng thái", cbTrangThai, false);
+            d.truong("Tiến độ thực hiện", oTienDo(slTienDo, lblPct, 8), false);
+        }
+        d.truong(sua ? "Mô tả chi tiết" : "Mô tả kế hoạch chi tiết", UI.cuonVungChu(taMoTa), true);
 
-        UI.FlatButton btnHuy = UI.nut("Hủy", UI.Kieu.VIEN);
-        btnHuy.addActionListener(e -> d.dispose());
-
-        UI.FlatButton btnLuu = UI.nut("Lưu thay đổi", Icons.CHECK, UI.Kieu.CHINH);
+        UI.FlatButton btnLuu = UI.nut(sua ? "Lưu thay đổi" : "Lưu kế hoạch", Icons.CHECK, UI.Kieu.CHINH);
         btnLuu.addActionListener(e -> {
-            if (tfMaCv.getText().trim().isEmpty() || tfTen.getText().trim().isEmpty()) {
-                HopThoai.loi(mainPanel, "Vui lòng nhập mã công việc và tên công việc!");
+            String maCv = tfMaCv.getText().trim();
+            if (tfTen.getText().trim().isEmpty() || (sua && maCv.isEmpty())) {
+                HopThoai.loi(mainPanel, sua ? "Vui lòng nhập mã công việc và tên công việc!" : "Vui lòng nhập tên công việc!");
                 return;
             }
             String hc = tfHanChot.getText().trim();
             if (!hc.isEmpty() && !hopLeNgay(hc)) {
-                HopThoai.loi(mainPanel, "Hạn chót không hợp lệ! Nhập theo định dạng yyyy-MM-dd.");
+                HopThoai.loi(mainPanel, sua ? "Hạn chót không hợp lệ! Nhập theo định dạng yyyy-MM-dd."
+                        : "Hạn chót không hợp lệ! Vui lòng nhập theo định dạng yyyy-MM-dd (VD: 2026-12-01).");
                 return;
             }
 
             JsonObject body = new JsonObject();
-            body.addProperty("maCv", tfMaCv.getText().trim());
+            if (!maCv.isEmpty()) body.addProperty("maCv", maCv);
             body.addProperty("tenCongViec", tfTen.getText().trim());
             SuKienOption skChon = (SuKienOption) cbSuKien.getSelectedItem();
-            if (skChon != null && skChon.id != null) {
-                body.addProperty("suKienId", skChon.id);
-                body.addProperty("tenSuKien", skChon.ten);
-            } else if (skChon != null && !skChon.ten.startsWith("--")) {
-                body.addProperty("tenSuKien", skChon.ten);
-            }
+            if (skChon != null && skChon.id != null) body.addProperty("suKienId", skChon.id);
+            if (skChon != null && !skChon.ten.startsWith("--")) body.addProperty("tenSuKien", skChon.ten);
             body.addProperty("nhanSu", layGiaTriCombo(cbNhanSu));
             body.addProperty("mucDoUuTien", (String) cbUuTien.getSelectedItem());
             body.addProperty("moTa", taMoTa.getText().trim());
-            body.addProperty("trangThai", (String) cbTrangThai.getSelectedItem());
-            body.addProperty("tienDo", slTienDo.getValue());
+            body.addProperty("trangThai", sua ? (String) cbTrangThai.getSelectedItem() : "Chưa bắt đầu");
+            body.addProperty("tienDo", sua ? slTienDo.getValue() : 0);
             if (!hc.isEmpty()) body.addProperty("hanChot", hc);
 
-            Api.chayNen(mainPanel,
-                    () -> Api.put("/api/cong-viec/cap-nhat/" + id, body),
-                    result -> {
-                        d.dispose();
-                        HopThoai.thanhCong(mainPanel, "Đã cập nhật công việc thành công!");
-                        taiLai();
-                    });
+            if (sua) luuRoiTaiLai(d, () -> Api.put("/api/cong-viec/cap-nhat/" + id, body), "Đã cập nhật công việc thành công!");
+            else luuRoiTaiLai(d, () -> Api.post("/api/cong-viec/them", body), "Đã lập kế hoạch công việc thành công!");
         });
 
-        d.nut(btnHuy);
-        d.nut(btnLuu);
-        d.hien();
+        hienForm(d, btnLuu);
     }
 
     // ==================== USE CASE 2: PHÂN CÔNG NHIỆM VỤ ====================
@@ -719,9 +605,6 @@ public class Quanlycongviec {
         d.truong("Mức độ ưu tiên", cbUuTien, true);
         d.truong("Ghi chú / Yêu cầu nhiệm vụ", UI.cuonVungChu(taGhiChu), true);
 
-        UI.FlatButton btnHuy = UI.nut("Hủy", UI.Kieu.VIEN);
-        btnHuy.addActionListener(e -> d.dispose());
-
         UI.FlatButton btnXacNhan = UI.nut("Xác nhận phân công", Icons.USER_PLUS, UI.Kieu.CHINH);
         btnXacNhan.addActionListener(e -> {
             String ns = layGiaTriCombo(cbNhanSu);
@@ -734,18 +617,10 @@ public class Quanlycongviec {
             body.addProperty("mucDoUuTien", (String) cbUuTien.getSelectedItem());
             body.addProperty("moTa", taGhiChu.getText().trim());
 
-            Api.chayNen(mainPanel,
-                    () -> Api.put("/api/cong-viec/phan-cong/" + id, body),
-                    result -> {
-                        d.dispose();
-                        HopThoai.thanhCong(mainPanel, "Đã phân công nhiệm vụ cho " + ns + "!");
-                        taiLai();
-                    });
+            luuRoiTaiLai(d, () -> Api.put("/api/cong-viec/phan-cong/" + id, body), "Đã phân công nhiệm vụ cho " + ns + "!");
         });
 
-        d.nut(btnHuy);
-        d.nut(btnXacNhan);
-        d.hien();
+        hienForm(d, btnXacNhan);
     }
 
     // ==================== USE CASE 3 & 4: THEO DÕI TIẾN ĐỘ & CẬP NHẬT TRẠNG THÁI ====================
@@ -784,16 +659,10 @@ public class Quanlycongviec {
             }
         });
 
-        JPanel pnlSlider = new JPanel(new BorderLayout(10, 0));
-        pnlSlider.setOpaque(false);
-        pnlSlider.add(slTienDo, BorderLayout.CENTER);
-        pnlSlider.add(lblPct, BorderLayout.EAST);
+        JPanel pnlSlider = oTienDo(slTienDo, lblPct, 10);
 
         d.truong("Trạng thái công việc", cbTT, true);
         d.truong("Tiến độ hoàn thành (%)", pnlSlider, true);
-
-        UI.FlatButton btnHuy = UI.nut("Hủy", UI.Kieu.VIEN);
-        btnHuy.addActionListener(e -> d.dispose());
 
         UI.FlatButton btnLuu = UI.nut("Cập nhật", Icons.CHECK, UI.Kieu.THANH_CONG);
         btnLuu.addActionListener(e -> {
@@ -801,18 +670,10 @@ public class Quanlycongviec {
             int td = slTienDo.getValue();
             String url = "/api/cong-viec/cap-nhat-trang-thai/" + id
                     + "?trangThai=" + Api.e(tt) + "&tienDo=" + td;
-            Api.chayNen(mainPanel,
-                    () -> Api.put(url, null),
-                    result -> {
-                        d.dispose();
-                        HopThoai.thanhCong(mainPanel, "Đã cập nhật trạng thái: " + tt + " (" + td + "%)");
-                        taiLai();
-                    });
+            luuRoiTaiLai(d, () -> Api.put(url, null), "Đã cập nhật trạng thái: " + tt + " (" + td + "%)");
         });
 
-        d.nut(btnHuy);
-        d.nut(btnLuu);
-        d.hien();
+        hienForm(d, btnLuu);
     }
 
     // ==================== XÓA CÔNG VIỆC ====================
@@ -833,6 +694,33 @@ public class Quanlycongviec {
     }
 
     // ==================== TIỆN ÍCH HIỂN THỊ & HELPER ====================
+
+    /** Gọi API ghi dữ liệu; thành công thì đóng form, báo thành công và tải lại danh sách. */
+    private <T> void luuRoiTaiLai(JDialog d, Api.Viec<T> viec, String thongBao) {
+        Api.chayNen(mainPanel, viec, kq -> {
+            d.dispose();
+            HopThoai.thanhCong(mainPanel, thongBao);
+            taiLai();
+        });
+    }
+
+    /** Thêm nút "Hủy" (đóng form) và nút chính ở chân form, rồi hiện form. */
+    private static void hienForm(HopThoai.FormDialog d, UI.FlatButton nutChinh) {
+        UI.FlatButton btnHuy = UI.nut("Hủy", UI.Kieu.VIEN);
+        btnHuy.addActionListener(e -> d.dispose());
+        d.nut(btnHuy);
+        d.nut(nutChinh);
+        d.hien();
+    }
+
+    /** Thanh kéo tiến độ kèm nhãn % bên phải. */
+    private static JPanel oTienDo(JSlider slTienDo, JLabel lblPct, int khoangCach) {
+        JPanel pnl = new JPanel(new BorderLayout(khoangCach, 0));
+        pnl.setOpaque(false);
+        pnl.add(slTienDo, BorderLayout.CENTER);
+        pnl.add(lblPct, BorderLayout.EAST);
+        return pnl;
+    }
 
     private JsonObject timTheoId(long id) {
         for (JsonElement e : danhSachGoc) {

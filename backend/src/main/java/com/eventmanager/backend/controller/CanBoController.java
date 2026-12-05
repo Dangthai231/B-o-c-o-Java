@@ -54,10 +54,9 @@ public class CanBoController {
         Set<Long> ids = phamVi.suKienDuocGiao(ten);
         Map<Long, String> vaiTro = new HashMap<>();
         for (PhanCong pc : phanCongRepo.findByTenDangNhap(ten)) vaiTro.put(pc.getSuKienId(), pc.getVaiTroPhuTrach());
-        List<Map<String, Object>> kq = new ArrayList<>();
-        suKienRepo.findAllById(ids).stream()
+        return suKienRepo.findAllById(ids).stream()
                 .sorted(Comparator.comparing(SuKien::getThoiGianBatDau, Comparator.nullsLast(Comparator.naturalOrder())))
-                .forEach(sk -> {
+                .map(sk -> {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("id", sk.getId());
                     m.put("maSuKien", sk.getMaSuKien());
@@ -66,12 +65,16 @@ public class CanBoController {
                     m.put("thoiGianBatDau", sk.getThoiGianBatDau());
                     m.put("thoiGianKetThuc", sk.getThoiGianKetThuc());
                     m.put("soLuongToiDa", sk.getSoLuongToiDa());
-                    m.put("soDaDangKy", dangKyRepo.countBySuKienIdAndTrangThaiNot(sk.getId(), HangSo.DK_DA_HUY));
+                    m.put("soDaDangKy", soDangKy(sk.getId()));
                     m.put("trangThai", TrangThaiSuKien.hienTai(sk));
                     m.put("vaiTroPhuTrach", DuLieu.khongNull(vaiTro.get(sk.getId())));
-                    kq.add(m);
-                });
-        return kq;
+                    return m;
+                }).toList();
+    }
+
+    /** Số lượt đăng ký còn hiệu lực (không tính lượt đã hủy) của một sự kiện. */
+    private long soDangKy(Long suKienId) {
+        return dangKyRepo.countBySuKienIdAndTrangThaiNot(suKienId, HangSo.DK_DA_HUY);
     }
 
     // ---------- Trang chủ cán bộ (số liệu theo phạm vi được giao) ----------
@@ -83,8 +86,7 @@ public class CanBoController {
         List<SuKien> ds = suKienRepo.findAllById(ids);
         LocalDateTime now = LocalDateTime.now();
 
-        long luotDangKy = 0;
-        for (Long id : ids) luotDangKy += dangKyRepo.countBySuKienIdAndTrangThaiNot(id, HangSo.DK_DA_HUY);
+        long luotDangKy = ids.stream().mapToLong(this::soDangKy).sum();
         long keHoachCho = suKienRepo.findAll().stream()
                 .filter(sk -> ten.equals(sk.getNguoiTao()) && HangSo.CHO_DUYET.equals(TrangThaiSuKien.duyet(sk))).count();
         long thongBaoCho = thongBaoService.cuaCanBo(ten).stream()
@@ -97,18 +99,16 @@ public class CanBoController {
                 .filter(sk -> !HangSo.SK_DA_HUY.equals(sk.getTrangThai()))
                 .sorted(Comparator.comparing(SuKien::getThoiGianBatDau))
                 .toList();
-        List<Map<String, Object>> sapToi = new ArrayList<>();
-        sapDienRa.stream().limit(5)
-                .forEach(sk -> {
-                    Map<String, Object> m = new LinkedHashMap<>();
-                    m.put("id", sk.getId());
-                    m.put("tenSuKien", sk.getTenSuKien());
-                    m.put("diaDiem", DuLieu.khongNull(sk.getDiaDiem()));
-                    m.put("thoiGianBatDau", DuLieu.dinhDang(sk.getThoiGianBatDau()));
-                    m.put("soDangKy", dangKyRepo.countBySuKienIdAndTrangThaiNot(sk.getId(), HangSo.DK_DA_HUY));
-                    m.put("soLuongToiDa", sk.getSoLuongToiDa() == null ? 0 : sk.getSoLuongToiDa());
-                    sapToi.add(m);
-                });
+        List<Map<String, Object>> sapToi = sapDienRa.stream().limit(5).map(sk -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", sk.getId());
+            m.put("tenSuKien", sk.getTenSuKien());
+            m.put("diaDiem", DuLieu.khongNull(sk.getDiaDiem()));
+            m.put("thoiGianBatDau", DuLieu.dinhDang(sk.getThoiGianBatDau()));
+            m.put("soDangKy", soDangKy(sk.getId()));
+            m.put("soLuongToiDa", sk.getSoLuongToiDa() == null ? 0 : sk.getSoLuongToiDa());
+            return m;
+        }).toList();
 
         Map<String, Object> kq = new LinkedHashMap<>();
         kq.put("luotDangKy", luotDangKy);      // thẻ 1: lượt đăng ký trong các sự kiện được giao

@@ -208,61 +208,46 @@ public class Lapbaocaothongke {
                     + (url.contains("?") ? "  (từ " + txtTuNgay.getText().trim() + " đến " + txtDenNgay.getText().trim() + ")" : "  (năm nay)"));
         }
         final String duongDan = url;
-        SwingWorker<Void, Void> worker = new SwingWorker<>() {
-            @Override
-            protected Void doInBackground() {
-                try {
-                    // ApiClient dùng chung BASE_URL, token và timeout; lỗi mang câu "message" của backend
-                    com.google.gson.JsonElement kq = com.eventmanager.fe.api.ApiClient.get(duongDan);
-                    if (kq != null && kq.isJsonObject()) {
-                        JsonObject json = kq.getAsJsonObject();
-                        SwingUtilities.invokeLater(() -> {
-                            if (json.has("tongSuKien") && lblTongSuKien != null)
-                                lblTongSuKien.setText(String.valueOf(json.get("tongSuKien").getAsInt()));
-                            if (json.has("dangDienRa") && lblDangDienRa != null)
-                                lblDangDienRa.setText(String.valueOf(json.get("dangDienRa").getAsInt()));
-                            if (json.has("hoanThanh") && lblHoanThanh != null)
-                                lblHoanThanh.setText(String.valueOf(json.get("hoanThanh").getAsInt()));
-                            if (json.has("daHuy") && lblDaHuy != null)
-                                lblDaHuy.setText(String.valueOf(json.get("daHuy").getAsInt()));
-                            if (json.has("tongThamGia") && lblTongThamGia != null)
-                                lblTongThamGia.setText(String.valueOf(json.get("tongThamGia").getAsInt()));
-                            if (json.has("daThamDu") && lblDaThamDu != null)
-                                lblDaThamDu.setText(String.valueOf(json.get("daThamDu").getAsInt()));
-                            if (json.has("tyLeThamDu") && lblTyLeThamDu != null)
-                                lblTyLeThamDu.setText(json.get("tyLeThamDu").getAsString());
-
-                            if (json.has("monthlyEvents") && chartPanel != null) {
-                                JsonArray arr = json.getAsJsonArray("monthlyEvents");
-                                int[] m = new int[arr.size()];
-                                for (int i = 0; i < arr.size(); i++) {
-                                    m[i] = arr.get(i).getAsInt();
-                                }
-                                chartPanel.setData(m);
-                            }
-                        });
-                    } else {
-                        baoLoi("Không tải được báo cáo");
-                    }
-                } catch (com.eventmanager.fe.api.ApiClient.ApiException ex) {
-                    baoLoi(ex.getMessage());
-                } catch (RuntimeException ex) {
-                    baoLoi("Dữ liệu báo cáo không hợp lệ");
-                }
-                return null;
+        // Gọi API ở luồng nền; lỗi thì báo ở dòng "Cập nhật lúc" (không bật hộp thoại)
+        com.eventmanager.fe.api.Api.chayNgam(() -> com.eventmanager.fe.api.ApiClient.get(duongDan), kq -> {
+            try {
+                if (kq == null || !kq.isJsonObject()) baoLoi("Không tải được báo cáo");
+                else hienThi(kq.getAsJsonObject());
+            } catch (RuntimeException ex) {
+                baoLoi("Dữ liệu báo cáo không hợp lệ");
             }
-        };
-        worker.execute();
+        }, this::baoLoi);
+    }
+
+    /** Đổ số liệu lên các thẻ KPI và biểu đồ theo tháng (chỉ cập nhật ô có trong JSON). */
+    private void hienThi(JsonObject json) {
+        datSo(lblTongSuKien, json, "tongSuKien");
+        datSo(lblDangDienRa, json, "dangDienRa");
+        datSo(lblHoanThanh, json, "hoanThanh");
+        datSo(lblDaHuy, json, "daHuy");
+        datSo(lblTongThamGia, json, "tongThamGia");
+        datSo(lblDaThamDu, json, "daThamDu");
+        if (json.has("tyLeThamDu") && lblTyLeThamDu != null)
+            lblTyLeThamDu.setText(json.get("tyLeThamDu").getAsString());
+
+        if (json.has("monthlyEvents") && chartPanel != null) {
+            JsonArray arr = json.getAsJsonArray("monthlyEvents");
+            int[] m = new int[arr.size()];
+            for (int i = 0; i < arr.size(); i++) m[i] = arr.get(i).getAsInt();
+            chartPanel.setData(m);
+        }
+    }
+
+    private static void datSo(JLabel lbl, JsonObject json, String khoa) {
+        if (json.has(khoa) && lbl != null) lbl.setText(String.valueOf(json.get(khoa).getAsInt()));
     }
 
     /** Báo lỗi thay vì giữ số liệu cũ / số 0 như thể đã tải thành công. */
     private void baoLoi(String thongBao) {
-        SwingUtilities.invokeLater(() -> {
-            if (lblCapNhat != null) {
-                lblCapNhat.setText(thongBao);
-                lblCapNhat.setForeground(new Color(198, 40, 40));
-            }
-        });
+        if (lblCapNhat != null) {
+            lblCapNhat.setText(thongBao);
+            lblCapNhat.setForeground(new Color(198, 40, 40));
+        }
     }
 
     public void taiLai() {

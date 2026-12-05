@@ -1,21 +1,15 @@
 package com.eventmanager.fe.gui.Canbo;
 
+import com.eventmanager.fe.api.Api;
 import com.eventmanager.fe.gui.Admin.common.*;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.function.Consumer;
@@ -166,64 +160,30 @@ public class Trangchu {
         loadDuLieuTuBackend();
     }
 
+    /** Gọi GET /api/can-bo/tong-quan ở luồng nền; lỗi thì ghi vào dòng "việc đang chờ" (không bật hộp thoại). */
     private void loadDuLieuTuBackend() {
-        SwingWorker<Void, Void> worker = new SwingWorker<>() {
-            @Override
-            protected Void doInBackground() {
-                try {
-                    HttpClient client = HttpClient.newBuilder()
-                            .connectTimeout(Duration.ofSeconds(3))
-                            .build();
+        Api.chayNgam(() -> Api.obj(Api.get("/api/can-bo/tong-quan")), this::hienThi, lblTongViec::setText);
+    }
 
-                    HttpRequest req = com.eventmanager.fe.api.ApiClient.kemToken(HttpRequest.newBuilder())
-                            .uri(URI.create(com.eventmanager.fe.api.ApiClient.BASE_URL + "/api/can-bo/tong-quan"))
-                            .GET()
-                            .timeout(Duration.ofSeconds(4))
-                            .build();
+    /** Đổ số liệu tổng quan lên các thẻ và bảng sự kiện sắp tới. */
+    private void hienThi(JsonObject o) {
+        theTk.setSo(Api.n(o, "luotDangKy"));
+        theSk.setSo(Api.n(o, "tongSuKien"));
+        theSap.setSo(Api.n(o, "suKienSapDienRa"));
+        theTb.setSo(Api.n(o, "thongBaoDaDang"));
+        viecKeHoach.setSo(Api.n(o, "keHoachChoDuyet"));
+        viecThongBao.setSo(Api.n(o, "thongBaoChoDuyet"));
+        viecYeuCau.setSo(Api.n(o, "congViecQuaHan"));
 
-                    HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
-                    if (res.statusCode() == 200) {
-                        JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
-                        SwingUtilities.invokeLater(() -> {
-                            if (o.has("luotDangKy")) theTk.setSo(o.get("luotDangKy").getAsLong());
-                            if (o.has("tongSuKien")) theSk.setSo(o.get("tongSuKien").getAsLong());
-                            if (o.has("suKienSapDienRa")) theSap.setSo(o.get("suKienSapDienRa").getAsLong());
-                            if (o.has("thongBaoDaDang")) theTb.setSo(o.get("thongBaoDaDang").getAsLong());
+        long tong = Api.n(o, "tongViecCanXuLy");
+        lblTongViec.setText(tong == 0 ? "Không có việc nào đang chờ" : tong + " việc đang chờ bạn xử lý");
 
-                            if (o.has("keHoachChoDuyet")) viecKeHoach.setSo(o.get("keHoachChoDuyet").getAsLong());
-                            if (o.has("thongBaoChoDuyet")) viecThongBao.setSo(o.get("thongBaoChoDuyet").getAsLong());
-                            if (o.has("congViecQuaHan")) viecYeuCau.setSo(o.get("congViecQuaHan").getAsLong());
-
-                            long tong = o.has("tongViecCanXuLy") ? o.get("tongViecCanXuLy").getAsLong() : 0;
-                            lblTongViec.setText(tong == 0 ? "Không có việc nào đang chờ" : tong + " việc đang chờ bạn xử lý");
-
-                            if (o.has("suKienSapToi") && o.get("suKienSapToi").isJsonArray()) {
-                                JsonArray arr = o.getAsJsonArray("suKienSapToi");
-                                bangSapToi.xoaHet();
-                                {
-                                    for (JsonElement el : arr) {
-                                        JsonObject s = el.getAsJsonObject();
-                                        long id = s.has("id") ? s.get("id").getAsLong() : 0;
-                                        String ten = s.has("tenSuKien") ? s.get("tenSuKien").getAsString() : "";
-                                        String dd = s.has("diaDiem") ? s.get("diaDiem").getAsString() : "";
-                                        String tg = s.has("thoiGianBatDau") ? s.get("thoiGianBatDau").getAsString() : "";
-                                        long dk = s.has("soDangKy") ? s.get("soDangKy").getAsLong() : 0;
-                                        long td = s.has("soLuongToiDa") ? s.get("soLuongToiDa").getAsLong() : 1;
-                                        bangSapToi.themDong(id, ten + "\n" + dd, tg, dk + " / " + td);
-                                    }
-                                }
-                            }
-                        });
-                    } else {
-                        SwingUtilities.invokeLater(() -> lblTongViec.setText("Không tải được dữ liệu (HTTP " + res.statusCode() + ")"));
-                    }
-                } catch (Exception ex) {
-                    SwingUtilities.invokeLater(() -> lblTongViec.setText("Không kết nối được máy chủ"));
-                }
-                return null;
-            }
-        };
-        worker.execute();
+        bangSapToi.xoaHet();
+        for (JsonElement el : Api.arr(o, "suKienSapToi")) {
+            JsonObject s = el.getAsJsonObject();
+            bangSapToi.themDong(Api.n(s, "id"), Api.s(s, "tenSuKien") + "\n" + Api.s(s, "diaDiem"),
+                    Api.s(s, "thoiGianBatDau"), Api.n(s, "soDangKy") + " / " + Api.n(s, "soLuongToiDa"));
+        }
     }
 
     public JPanel getMainPanel() {

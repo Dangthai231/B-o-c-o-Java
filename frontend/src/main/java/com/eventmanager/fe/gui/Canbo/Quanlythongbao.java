@@ -413,13 +413,19 @@ public class Quanlythongbao {
         }
     }
 
-    private boolean laCuaToi(long id) {
-        return dsThongBaoGoc.stream().anyMatch(tb -> Api.n(tb, "id") == id);
+    /** Thông báo do chính mình tạo có id này (null nếu không phải của mình). */
+    private JsonObject timCuaToi(long id) {
+        return dsThongBaoGoc.stream().filter(tb -> Api.n(tb, "id") == id).findFirst().orElse(null);
+    }
+
+    /** Id thông báo đang chọn nếu là của mình, ngược lại null. */
+    private Long idCuaToiDangChon() {
+        return idThongBaoDangChon != null && timCuaToi(idThongBaoDangChon) != null ? idThongBaoDangChon : null;
     }
 
     private void hienThiLenForm(JsonObject tb) {
         idThongBaoDangChon = Api.n(tb, "id");
-        boolean cuaToi = laCuaToi(idThongBaoDangChon);
+        boolean cuaToi = timCuaToi(idThongBaoDangChon) != null;
         lblFormTitle.setText((cuaToi ? "Chi tiết: " : "Thông báo nhận được: ") + Api.s(tb, "maThongBao"));
 
         String tt = Api.s(tb, "trangThai");
@@ -494,11 +500,16 @@ public class Quanlythongbao {
                         + "</b>) chỉ thấy sau khi Admin duyệt và đăng. Tiếp tục?", "Gửi duyệt", UI.Kieu.CHINH)) {
             return;
         }
-        Long id = idThongBaoDangChon != null && laCuaToi(idThongBaoDangChon) ? idThongBaoDangChon : null;
+        luuThongBao(body, true, "Đã gửi thông báo cho Admin xét duyệt.");
+    }
+
+    /** Lưu nội dung đang soạn: đang chọn bản của mình thì sửa, chưa có thì tạo mới. gui = true: gửi Admin duyệt. */
+    private void luuThongBao(JsonObject body, boolean gui, String thongBao) {
+        Long id = idCuaToiDangChon();
         Api.chayNen(mainPanel, () -> id != null
-                ? Api.put("/api/can-bo/thong-bao/" + id + "?gui=true", body)
-                : Api.post("/api/can-bo/thong-bao?gui=true", body), kq -> {
-            HopThoai.thanhCong(mainPanel, "Đã gửi thông báo cho Admin xét duyệt.");
+                ? Api.put("/api/can-bo/thong-bao/" + id + "?gui=" + gui, body)
+                : Api.post("/api/can-bo/thong-bao?gui=" + gui, body), kq -> {
+            HopThoai.thanhCong(mainPanel, thongBao);
             resetForm();
             loadData();
         });
@@ -506,7 +517,7 @@ public class Quanlythongbao {
 
     /** Gửi duyệt nhanh từ nút trên dòng (thông báo Nháp / Từ chối của mình). */
     private void guiThongBaoTheoId(long id, String tieuDe) {
-        JsonObject tb = dsThongBaoGoc.stream().filter(t -> Api.n(t, "id") == id).findFirst().orElse(null);
+        JsonObject tb = timCuaToi(id);
         if (tb == null) return;
         if (!HopThoai.xacNhan(mainPanel, "Gửi duyệt",
                 "Gửi thông báo <b>" + tieuDe + "</b> cho Admin xét duyệt?", "Gửi duyệt", UI.Kieu.CHINH)) {
@@ -523,19 +534,12 @@ public class Quanlythongbao {
     private void thucHienLuuNhap() {
         JsonObject body = docForm();
         if (body == null) return;
-        Long id = idThongBaoDangChon != null && laCuaToi(idThongBaoDangChon) ? idThongBaoDangChon : null;
-        Api.chayNen(mainPanel, () -> id != null
-                ? Api.put("/api/can-bo/thong-bao/" + id + "?gui=false", body)
-                : Api.post("/api/can-bo/thong-bao?gui=false", body), kq -> {
-            HopThoai.thanhCong(mainPanel, "Đã lưu bản nháp thông báo!");
-            resetForm();
-            loadData();
-        });
+        luuThongBao(body, false, "Đã lưu bản nháp thông báo!");
     }
 
     /** Cập nhật nội dung thông báo của mình (Nháp / Chờ duyệt / Từ chối), không đổi trạng thái. */
     private void thucHienCapNhat() {
-        if (idThongBaoDangChon == null || !laCuaToi(idThongBaoDangChon)) {
+        if (idCuaToiDangChon() == null) {
             HopThoai.loi(mainPanel, "Vui lòng chọn một thông báo do bạn tạo để cập nhật!");
             return;
         }
@@ -549,7 +553,7 @@ public class Quanlythongbao {
     }
 
     private void thucHienXoaForm() {
-        if (idThongBaoDangChon == null || !laCuaToi(idThongBaoDangChon)) {
+        if (idCuaToiDangChon() == null) {
             HopThoai.loi(mainPanel, "Vui lòng chọn thông báo do bạn tạo cần xóa!");
             return;
         }

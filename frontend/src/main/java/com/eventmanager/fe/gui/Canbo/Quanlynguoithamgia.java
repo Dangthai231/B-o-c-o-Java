@@ -387,23 +387,21 @@ public class Quanlynguoithamgia {
         bottomRow.setOpaque(false);
         bottomRow.setLayout(new BoxLayout(bottomRow, BoxLayout.Y_AXIS));
 
-        if (sk.thoiGian() != null && !sk.thoiGian().isEmpty()) {
-            JPanel timeRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-            timeRow.setOpaque(false);
-            timeRow.add(new JLabel(Icons.of(Icons.CLOCK, 12, Theme.MUTED)));
-            timeRow.add(UI.nhan(sk.thoiGian(), Theme.SMALL, Theme.MUTED));
-            bottomRow.add(timeRow);
-        }
-        if (sk.diaDiem() != null && !sk.diaDiem().isEmpty()) {
-            JPanel placeRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-            placeRow.setOpaque(false);
-            placeRow.add(new JLabel(Icons.of(Icons.PIN, 12, Theme.MUTED)));
-            placeRow.add(UI.nhan(sk.diaDiem(), Theme.SMALL, Theme.MUTED));
-            bottomRow.add(placeRow);
-        }
+        themDongIcon(bottomRow, Icons.CLOCK, sk.thoiGian());
+        themDongIcon(bottomRow, Icons.PIN, sk.diaDiem());
 
         card.add(bottomRow, BorderLayout.CENTER);
         return card;
+    }
+
+    /** Thêm một dòng "icon + chữ" nhỏ (bỏ qua nếu chữ rỗng). */
+    private static void themDongIcon(JPanel cha, String icon, String chu) {
+        if (chu == null || chu.isEmpty()) return;
+        JPanel dong = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        dong.setOpaque(false);
+        dong.add(new JLabel(Icons.of(icon, 12, Theme.MUTED)));
+        dong.add(UI.nhan(chu, Theme.SMALL, Theme.MUTED));
+        cha.add(dong);
     }
 
     private void chonSuKien(int idx) {
@@ -463,17 +461,7 @@ public class Quanlynguoithamgia {
             if (suKienDangChon >= 0) loadNguoiThamGia(dsSuKien.get(suKienDangChon));
             return;
         }
-        // Filter trong model hiện tại
-        for (int i = bang.getModelBang().getRowCount() - 1; i >= 0; i--) {
-            String maSV = String.valueOf(bang.getModelBang().getValueAt(i, 1)).toLowerCase();
-            String hoTen = String.valueOf(bang.getModelBang().getValueAt(i, 2)).toLowerCase();
-            String email = String.valueOf(bang.getModelBang().getValueAt(i, 3)).toLowerCase();
-            if (!maSV.contains(query) && !hoTen.contains(query) && !email.contains(query)) {
-                // Nếu không dùng RowSorter, ta sẽ dùng cách khác: ẩn/hiện
-                // Thay vì xóa, ta sẽ dùng RowFilter
-            }
-        }
-        // Dùng RowSorter filter
+        // Lọc các dòng chứa từ khóa (không phân biệt hoa thường) bằng RowFilter, không xóa dữ liệu
         javax.swing.table.TableRowSorter<javax.swing.table.DefaultTableModel> rs =
                 new javax.swing.table.TableRowSorter<>(bang.getModelBang());
         bang.setRowSorter(rs);
@@ -568,16 +556,7 @@ public class Quanlynguoithamgia {
             return canLuu.size();
         }, n -> {
             HopThoai.thanhCong(mainPanel, "Đã lưu điểm danh cho " + n + " sinh viên");
-            // Reload
-            if (suKienDangChon >= 0) {
-                loadDanhSachSuKien();
-                // Re-chọn sự kiện đang xem sau khi reload xong
-                SwingUtilities.invokeLater(() -> {
-                    if (suKienDangChon >= 0 && suKienDangChon < dsSuKien.size()) {
-                        // Sẽ được chọn lại bởi loadDanhSachSuKien ở callback
-                    }
-                });
-            }
+            if (suKienDangChon >= 0) loadDanhSachSuKien(); // tải lại số liệu sau khi lưu
         });
     }
 

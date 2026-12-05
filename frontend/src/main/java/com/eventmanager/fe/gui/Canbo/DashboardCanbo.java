@@ -155,7 +155,7 @@ public class DashboardCanbo {
         ));
 
         // Nút Đăng xuất
-        MucMenu btnDangXuat = new MucMenu("Đăng xuất", Icons.LOGOUT, this::dangXuat);
+        MucMenu btnDangXuat = new MucMenu("Đăng xuất", Icons.LOGOUT, () -> Login.dangXuat(mainPanel));
         chan.add(btnDangXuat, BorderLayout.NORTH);
 
         // Thông tin bản quyền
@@ -261,7 +261,7 @@ public class DashboardCanbo {
         JMenuItem miDoiMatKhau = new JMenuItem("Đổi mật khẩu", Icons.of(Icons.LOCK, 16, Theme.TEXT_2));
         miDoiMatKhau.addActionListener(e -> HopThoai.doiMatKhau(mainPanel));
         JMenuItem miDangXuat = new JMenuItem("Đăng xuất", Icons.of(Icons.LOGOUT, 16, Theme.DANGER));
-        miDangXuat.addActionListener(e -> dangXuat());
+        miDangXuat.addActionListener(e -> Login.dangXuat(mainPanel));
         for (JMenuItem mi : new JMenuItem[]{miDoiMatKhau, miDangXuat}) {
             mi.setFont(Theme.BODY);
             mi.setBorder(new EmptyBorder(8, 12, 8, 24));
@@ -281,34 +281,21 @@ public class DashboardCanbo {
         return tren;
     }
 
-    private void dangXuat() {
-        if (HopThoai.xacNhan(mainPanel, "Đăng xuất", "Bạn có chắc muốn đăng xuất khỏi hệ thống?",
-                "Đăng xuất", UI.Kieu.NGUY_HIEM)) {
-            Window win = SwingUtilities.getWindowAncestor(mainPanel);
-            if (win != null) win.dispose();
-            Login.main(new String[]{});
-        }
-    }
-
     // ======================= ĐIỀU HƯỚNG TỚI TRANG =======================
     public void moTrang(String ma) {
         cacMuc.forEach((k, m) -> m.setChon(k.equals(ma)));
         cardLayout.show(noiDung, ma);
 
-        if (TRANG_CHU.equals(ma)) {
-            trangchu.taiLai();
-        } else if (CONG_VIEC.equals(ma)) {
-            quanlycongviec.taiLai();
-        } else if (NGUOI_THAM_GIA.equals(ma)) {
-            quanlynguoithamgia.taiLai();
-        } else if (THONG_BAO.equals(ma)) {
-            quanlythongbao.taiLai();
-        } else if (KE_HOACH.equals(ma)) {
-            quanlyKeHoach.taiLai();
-        } else if (TAI_LIEU.equals(ma)) {
-            quanlytailieusukien.taiLai();
-        } else if (BAO_CAO.equals(ma)) {
-            lapbaocaothongke.taiLai();
+        // Mỗi lần mở trang thì tải lại dữ liệu mới nhất của trang đó
+        switch (ma) {
+            case TRANG_CHU -> trangchu.taiLai();
+            case CONG_VIEC -> quanlycongviec.taiLai();
+            case NGUOI_THAM_GIA -> quanlynguoithamgia.taiLai();
+            case THONG_BAO -> quanlythongbao.taiLai();
+            case KE_HOACH -> quanlyKeHoach.taiLai();
+            case TAI_LIEU -> quanlytailieusukien.taiLai();
+            case BAO_CAO -> lapbaocaothongke.taiLai();
+            default -> { }
         }
         mainPanel.revalidate();
         mainPanel.repaint();
