@@ -119,7 +119,7 @@ public class QuanlyKeHoach {
     private void moForm(JsonObject kh) {
         boolean laSua = kh != null;
         String tt = laSua ? Api.s(kh, "trangThaiDuyet") : "";
-        String moTaForm = !laSua ? "Lưu nháp hoặc gửi ngay cho Admin xét duyệt"
+        String moTaForm = !laSua ? "Gửi cho Admin xét duyệt"
                 : "Từ chối".equals(tt) ? "Bị từ chối: " + Api.s(kh, "lyDoTuChoi") + " - sửa rồi gửi lại"
                 : "Trạng thái: " + tt;
         HopThoai.FormDialog d = new HopThoai.FormDialog(mainPanel, laSua ? "Sửa kế hoạch " + Api.s(kh, "maSuKien") : "Lập kế hoạch sự kiện",
@@ -192,12 +192,11 @@ public class QuanlyKeHoach {
                 "thoiGianKetThuc", txtKetThuc.getText().trim(), "soLuongToiDa", txtSoLuong.getText().trim(),
                 "donViToChuc", txtDonVi.getText().trim(), "moTa", txtMoTa.getText().trim());
 
-        // Nút theo trạng thái: Nháp/mới -> Lưu nháp + Gửi duyệt; Chờ duyệt -> Lưu thay đổi; Từ chối -> Sửa và gửi lại
+        // Nút theo trạng thái: Nháp/mới -> Gửi duyệt; Chờ duyệt -> Lưu thay đổi; Từ chối -> Sửa và gửi lại
         UI.FlatButton btnHuy = UI.nut("Hủy", UI.Kieu.VIEN);
         btnHuy.addActionListener(e -> d.dispose());
         d.nut(btnHuy);
-        if (!laSua || "Bản nháp".equals(tt))
-            d.nut(nut("Lưu nháp", Icons.EDIT, UI.Kieu.VIEN, () -> gui(kh, body.get(), false, "Đã lưu bản nháp kế hoạch", d)));
+        // Thu gọn phạm vi đề tài: ẩn nút "Lưu nháp" - kế hoạch mới gửi thẳng cho Admin duyệt
         if ("Chờ duyệt".equals(tt))
             d.nut(nut("Lưu thay đổi", Icons.CHECK, UI.Kieu.CHINH, () -> gui(kh, body.get(), false, "Đã cập nhật kế hoạch (vẫn chờ duyệt)", d)));
         else

@@ -209,34 +209,9 @@ public final class HopThoai {
             com.google.gson.JsonObject body = new com.google.gson.JsonObject();
             body.addProperty("matKhauCu", cu);
             body.addProperty("matKhauMoi", moi);
-            new SwingWorker<String, Void>() {
-                @Override
-                protected String doInBackground() {
-                    try {
-                        com.eventmanager.fe.api.ApiClient.put("/api/tai-khoan/doi-mat-khau", body);
-                        return null;
-                    } catch (com.eventmanager.fe.api.ApiClient.ApiException ex) {
-                        return ex.getMessage();
-                    }
-                }
-
-                @Override
-                protected void done() {
-                    ok.setEnabled(true);
-                    String thongBaoLoi;
-                    try {
-                        thongBaoLoi = get();
-                    } catch (Exception ex) {
-                        thongBaoLoi = "Không đổi được mật khẩu";
-                    }
-                    if (thongBaoLoi != null) {
-                        loi.setText(thongBaoLoi);
-                        return;
-                    }
-                    d.dispose();
-                    thanhCong(cha, "Đổi mật khẩu thành công");
-                }
-            }.execute();
+            com.eventmanager.fe.api.Api.guiForm(d, ok, loi,
+                    () -> com.eventmanager.fe.api.Api.put("/api/tai-khoan/doi-mat-khau", body),
+                    () -> thanhCong(cha, "Đổi mật khẩu thành công"));
         });
         d.nut(huy);
         d.nut(ok);

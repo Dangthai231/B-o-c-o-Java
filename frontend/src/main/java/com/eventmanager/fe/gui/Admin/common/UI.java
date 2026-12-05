@@ -732,4 +732,54 @@ public final class UI {
         c.setPreferredSize(new Dimension(120, 12));
         return c;
     }
+
+    /** Thẻ "việc cần xử lý" (dùng chung Admin + Cán bộ): icon + tên + số lượng, bấm để chuyển tới màn hình xử lý. */
+    public static class ViecCanLam extends RoundPanel {
+        private final JLabel so = nhan("—", Theme.font(Font.BOLD, 20), Theme.TEXT);
+
+        public ViecCanLam(String ten, String icon, Color mau, Color nen, Runnable khiBam) {
+            super(new BorderLayout(12, 0), 12, Theme.TABLE_HEAD, Theme.BORDER);
+            setBorder(new EmptyBorder(14, 14, 14, 14));
+            JComponent tron = new JComponent() { // ô vuông bo góc chứa icon
+                @Override
+                protected void paintComponent(Graphics g) {
+                    Graphics2D g2 = Theme.muot(g);
+                    g2.setColor(nen);
+                    g2.fillRoundRect(0, 0, 40, 40, 12, 12);
+                    g2.dispose();
+                    Icons.of(icon, 20, mau).paintIcon(this, g, 10, 10);
+                }
+            };
+            tron.setPreferredSize(new Dimension(40, 40));
+            add(tron, BorderLayout.WEST);
+            JPanel chu = new JPanel(new GridLayout(2, 1));
+            chu.setOpaque(false);
+            chu.add(nhan(ten, Theme.BODY_BOLD, Theme.TEXT));
+            chu.add(nhan("Bấm để xử lý", Theme.SMALL, Theme.MUTED));
+            add(chu, BorderLayout.CENTER);
+            add(so, BorderLayout.EAST);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    if (khiBam != null) khiBam.run();
+                }
+
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    setNen(Theme.ROW_HOVER);
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    setNen(Theme.TABLE_HEAD);
+                }
+            });
+        }
+
+        public void setSo(long n) {
+            so.setText(String.valueOf(n));
+            so.setForeground(n > 0 ? Theme.DANGER : Theme.MUTED);
+        }
+    }
 }

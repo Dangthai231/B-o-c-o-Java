@@ -68,7 +68,7 @@ final class SuKienDialogs {
                     "moTa", view.txtMoTa.getText().trim());
             if (laSua) body.addProperty("trangThai", (String) view.cboTrangThai.getSelectedItem());
             luu.setEnabled(false);
-            guiForm(d, luu, view.loi, () -> laSua ? Api.put("/api/admin/su-kien/" + Api.n(sk, "id"), body)
+            Api.guiForm(d, luu, view.loi, () -> laSua ? Api.put("/api/admin/su-kien/" + Api.n(sk, "id"), body)
                             : Api.post("/api/admin/su-kien", body),
                     () -> {
                         HopThoai.thanhCong(cha, laSua ? "Cập nhật sự kiện thành công" : "Tạo sự kiện thành công");
@@ -76,30 +76,6 @@ final class SuKienDialogs {
                     });
         });
         d.hien();
-    }
-
-    /** Gửi form; lỗi từ BE hiện ngay trong form (không đóng form, không mất dữ liệu đã nhập). */
-    static void guiForm(JDialog d, JButton nut, JLabel loi, Api.Viec<?> viec, Runnable xong) {
-        new SwingWorker<Void, Void>() {
-            @Override
-            protected Void doInBackground() throws Exception {
-                viec.chay(); // gọi BE ở luồng phụ
-                return null;
-            }
-
-            @Override
-            protected void done() {
-                nut.setEnabled(true);
-                try {
-                    get(); // BE báo lỗi thì ném ra ở đây
-                } catch (Exception ex) {
-                    loi.setText(ex.getCause() == null ? ex.getMessage() : ex.getCause().getMessage());
-                    return;
-                }
-                d.dispose();
-                xong.run();
-            }
-        }.execute();
     }
 
     /** Nút đóng hộp thoại dùng chung ("Đóng", "Hủy", "Xong"). */

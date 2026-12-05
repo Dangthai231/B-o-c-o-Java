@@ -68,7 +68,7 @@ final class TaiKhoanDialogs {
             }
             luu.setEnabled(false);
             view.loi.setText(" ");
-            SuKienDialogs.guiForm(d, luu, view.loi,
+            Api.guiForm(d, luu, view.loi,
                     () -> laSua ? Api.put("/api/admin/tai-khoan/" + Api.n(tk, "id"), body)
                             : Api.post("/api/admin/tai-khoan", body),
                     () -> {

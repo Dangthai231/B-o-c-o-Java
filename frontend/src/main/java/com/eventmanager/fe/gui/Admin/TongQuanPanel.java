@@ -9,8 +9,6 @@ import com.google.gson.JsonObject;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 
 /**
  * MÀN HÌNH "TỔNG QUAN": nhìn nhanh số liệu + các việc đang chờ Admin xử lý.
@@ -53,39 +51,6 @@ public class TongQuanPanel extends TrangAdmin {
 
     }
 
-    /** 1 dòng "việc cần làm": icon + tên + số lượng, bấm để chuyển tới màn hình xử lý. */
-    private static class ViecCanLam extends UI.RoundPanel {
-        private final JLabel so = UI.nhan("—", Theme.font(Font.BOLD, 20), Theme.TEXT);
-
-        ViecCanLam(String ten, String icon, Color mau, Color nen, Runnable khiBam) {
-            super(new BorderLayout(12, 0), 12, Theme.TABLE_HEAD, Theme.BORDER);
-            setBorder(new EmptyBorder(14, 14, 14, 14));
-            JLabel tron = new JLabel(Icons.of(icon, 20, mau), SwingConstants.CENTER);
-            tron.setOpaque(true);
-            tron.setBackground(nen);
-            tron.setPreferredSize(new Dimension(40, 40));
-            add(tron, BorderLayout.WEST);
-            JPanel chu = new JPanel(new GridLayout(2, 1));
-            chu.setOpaque(false);
-            chu.add(UI.nhan(ten, Theme.BODY_BOLD, Theme.TEXT));
-            chu.add(UI.nhan("Bấm để xử lý", Theme.SMALL, Theme.MUTED));
-            add(chu, BorderLayout.CENTER);
-            add(so, BorderLayout.EAST);
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    khiBam.run();
-                }
-            });
-        }
-
-        void setSo(long n) {
-            so.setText(String.valueOf(n));
-            so.setForeground(n > 0 ? Theme.DANGER : Theme.MUTED);
-        }
-    }
-
     @Override
     public void taiLai() {
         Api.chayNen(this, () -> Api.get("/api/admin/tong-quan"), kq -> {
@@ -117,9 +82,9 @@ public class TongQuanPanel extends TrangAdmin {
     private javax.swing.JButton btnXemTatCa;
     private com.eventmanager.fe.gui.Admin.common.BangDep bangSuKienSapToi;
     private javax.swing.JLabel lblTongViecCanXuLy;
-    private com.eventmanager.fe.gui.Admin.TongQuanPanel.ViecCanLam viecDuyetKeHoach;
-    private com.eventmanager.fe.gui.Admin.TongQuanPanel.ViecCanLam viecDuyetThongBao;
-    private com.eventmanager.fe.gui.Admin.TongQuanPanel.ViecCanLam viecDuyetThongTin;
+    private com.eventmanager.fe.gui.Admin.common.UI.ViecCanLam viecDuyetKeHoach;
+    private com.eventmanager.fe.gui.Admin.common.UI.ViecCanLam viecDuyetThongBao;
+    private com.eventmanager.fe.gui.Admin.common.UI.ViecCanLam viecDuyetThongTin;
 
     private javax.swing.JPanel pnlTieuDe;
     private javax.swing.JPanel pnlNoiDung;
@@ -322,8 +287,8 @@ public class TongQuanPanel extends TrangAdmin {
 
     private void createUIComponents() {
         bangSuKienSapToi = new BangDep("id", "Sự kiện", "Bắt đầu", "Đăng ký");
-        viecDuyetKeHoach = new ViecCanLam("Kế hoạch sự kiện chờ duyệt", Icons.FILE, Theme.WARNING, Theme.WARNING_SOFT, () -> dieuHuong.moTrang(DashboardAdmin.SU_KIEN));
-        viecDuyetThongBao = new ViecCanLam("Thông báo chờ duyệt", Icons.BELL, Theme.PRIMARY, Theme.PRIMARY_SOFT, () -> dieuHuong.moTrang(DashboardAdmin.THONG_BAO));
-        viecDuyetThongTin = new ViecCanLam("Yêu cầu đổi thông tin", Icons.USER, Theme.PURPLE, Theme.PURPLE_SOFT, () -> dieuHuong.moTrang(DashboardAdmin.TAI_KHOAN));
+        viecDuyetKeHoach = new UI.ViecCanLam("Kế hoạch sự kiện chờ duyệt", Icons.FILE, Theme.WARNING, Theme.WARNING_SOFT, () -> dieuHuong.moTrang(DashboardAdmin.SU_KIEN));
+        viecDuyetThongBao = new UI.ViecCanLam("Thông báo chờ duyệt", Icons.BELL, Theme.PRIMARY, Theme.PRIMARY_SOFT, () -> dieuHuong.moTrang(DashboardAdmin.THONG_BAO));
+        viecDuyetThongTin = new UI.ViecCanLam("Yêu cầu đổi thông tin", Icons.USER, Theme.PURPLE, Theme.PURPLE_SOFT, () -> dieuHuong.moTrang(DashboardAdmin.TAI_KHOAN));
     }
 }
