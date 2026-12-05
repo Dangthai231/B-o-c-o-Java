@@ -223,15 +223,8 @@ public class Quanlytailieusukien {
         if (fc.showSaveDialog(mainPanel) != JFileChooser.APPROVE_OPTION) return;
         File dich = fc.getSelectedFile();
         long id = Api.n(tl, "id");
-        Api.chayNen(mainPanel, () -> {
-            byte[] du = ApiClient.getBytes("/api/tai-lieu/" + id + "/tai-xuong");
-            try {
-                Files.write(dich.toPath(), du);
-            } catch (java.io.IOException ex) {
-                throw new ApiClient.ApiException("Không ghi được file: " + ex.getMessage());
-            }
-            return du.length;
-        }, n -> HopThoai.thanhCong(mainPanel, "Đã lưu " + dich.getName() + " (" + n + " byte)"));
+        Api.chayNen(mainPanel, () -> taiVeFile("/api/tai-lieu/" + id + "/tai-xuong", dich).length,
+                n -> HopThoai.thanhCong(mainPanel, "Đã lưu " + dich.getName() + " (" + n + " byte)"));
     }
 
     private void xuatDanhSach() {
@@ -240,15 +233,19 @@ public class Quanlytailieusukien {
         if (fc.showSaveDialog(mainPanel) != JFileChooser.APPROVE_OPTION) return;
         File dich = fc.getSelectedFile();
         long sk = suKienDangChon();
-        Api.chayNen(mainPanel, () -> {
-            byte[] du = ApiClient.getBytes("/api/tai-lieu/xuat" + (sk > 0 ? "?suKienId=" + sk : ""));
-            try {
-                Files.write(dich.toPath(), du);
-            } catch (java.io.IOException ex) {
-                throw new ApiClient.ApiException("Không ghi được file: " + ex.getMessage());
-            }
-            return dich;
-        }, f -> HopThoai.thanhCong(mainPanel, "Đã xuất danh sách tài liệu ra " + f.getName() + " (mở được bằng Excel)"));
+        Api.chayNen(mainPanel, () -> taiVeFile("/api/tai-lieu/xuat" + (sk > 0 ? "?suKienId=" + sk : ""), dich),
+                du -> HopThoai.thanhCong(mainPanel, "Đã xuất danh sách tài liệu ra " + dich.getName() + " (mở được bằng Excel)"));
+    }
+
+    /** Tải nội dung file từ máy chủ rồi ghi vào file đích (chạy ở luồng nền). */
+    private static byte[] taiVeFile(String duongDan, File dich) throws ApiClient.ApiException {
+        byte[] du = ApiClient.getBytes(duongDan);
+        try {
+            Files.write(dich.toPath(), du);
+        } catch (java.io.IOException ex) {
+            throw new ApiClient.ApiException("Không ghi được file: " + ex.getMessage());
+        }
+        return du;
     }
 
     private void xoa() {

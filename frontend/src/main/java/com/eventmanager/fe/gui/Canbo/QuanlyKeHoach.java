@@ -81,7 +81,7 @@ public class QuanlyKeHoach {
             JsonObject kh = ds.get(dong);
             switch (ma) {
                 case "sua" -> moForm(kh);
-                case "gui" -> gui(kh, docBody(kh), true, "Đã gửi kế hoạch cho Admin xét duyệt");
+                case "gui" -> gui(kh, docBody(kh), true, "Đã gửi kế hoạch cho Admin xét duyệt", null);
                 default -> xoa(kh);
             }
         });
@@ -192,31 +192,27 @@ public class QuanlyKeHoach {
                 "thoiGianKetThuc", txtKetThuc.getText().trim(), "soLuongToiDa", txtSoLuong.getText().trim(),
                 "donViToChuc", txtDonVi.getText().trim(), "moTa", txtMoTa.getText().trim());
 
+        // Nút theo trạng thái: Nháp/mới -> Lưu nháp + Gửi duyệt; Chờ duyệt -> Lưu thay đổi; Từ chối -> Sửa và gửi lại
         UI.FlatButton btnHuy = UI.nut("Hủy", UI.Kieu.VIEN);
         btnHuy.addActionListener(e -> d.dispose());
         d.nut(btnHuy);
-        if (!laSua || "Bản nháp".equals(tt)) {
-            UI.FlatButton btnNhap = UI.nut("Lưu nháp", Icons.EDIT, UI.Kieu.VIEN);
-            btnNhap.addActionListener(e -> gui(kh, body.get(), false, "Đã lưu bản nháp kế hoạch", d));
-            d.nut(btnNhap);
-        }
-        if ("Chờ duyệt".equals(tt)) {
-            UI.FlatButton btnLuu = UI.nut("Lưu thay đổi", Icons.CHECK, UI.Kieu.CHINH);
-            btnLuu.addActionListener(e -> gui(kh, body.get(), false, "Đã cập nhật kế hoạch (vẫn chờ duyệt)", d));
-            d.nut(btnLuu);
-        } else {
-            UI.FlatButton btnGui = UI.nut("Từ chối".equals(tt) ? "Sửa và gửi lại" : "Gửi duyệt", Icons.SEND, UI.Kieu.CHINH);
-            btnGui.addActionListener(e -> gui(kh, body.get(), true, "Đã gửi kế hoạch cho Admin xét duyệt", d));
-            d.nut(btnGui);
-        }
+        if (!laSua || "Bản nháp".equals(tt))
+            d.nut(nut("Lưu nháp", Icons.EDIT, UI.Kieu.VIEN, () -> gui(kh, body.get(), false, "Đã lưu bản nháp kế hoạch", d)));
+        if ("Chờ duyệt".equals(tt))
+            d.nut(nut("Lưu thay đổi", Icons.CHECK, UI.Kieu.CHINH, () -> gui(kh, body.get(), false, "Đã cập nhật kế hoạch (vẫn chờ duyệt)", d)));
+        else
+            d.nut(nut("Từ chối".equals(tt) ? "Sửa và gửi lại" : "Gửi duyệt", Icons.SEND, UI.Kieu.CHINH,
+                    () -> gui(kh, body.get(), true, "Đã gửi kế hoạch cho Admin xét duyệt", d)));
         d.hien();
     }
 
-    private void gui(JsonObject kh, JsonObject body, boolean guiDuyet, String thongBao) {
-        gui(kh, body, guiDuyet, thongBao, null);
+    private static UI.FlatButton nut(String ten, String icon, UI.Kieu kieu, Runnable viec) {
+        UI.FlatButton b = UI.nut(ten, icon, kieu);
+        b.addActionListener(e -> viec.run());
+        return b;
     }
 
-    /** Tạo mới (POST) hoặc cập nhật đúng bản ghi cũ (PUT). Chỉ báo thành công khi backend lưu xong. */
+    /** Tạo mới (POST) hoặc cập nhật đúng bản ghi cũ (PUT). Chỉ báo thành công khi backend lưu xong. d = form cần đóng (có thể null). */
     private void gui(JsonObject kh, JsonObject body, boolean guiDuyet, String thongBao, JDialog d) {
         String q = "?gui=" + guiDuyet;
         Api.chayNen(mainPanel, () -> kh == null

@@ -281,6 +281,16 @@ public class Login {
         return mainPanel;
     }
 
+    /** Dùng chung cho Dashboard Cán bộ và Sinh viên: hỏi xác nhận, đóng cửa sổ hiện tại, mở lại màn hình đăng nhập. */
+    public static void dangXuat(Component tu) {
+        if (com.eventmanager.fe.gui.Admin.common.HopThoai.xacNhan(tu, "Đăng xuất", "Bạn có chắc muốn đăng xuất khỏi hệ thống?",
+                "Đăng xuất", com.eventmanager.fe.gui.Admin.common.UI.Kieu.NGUY_HIEM)) {
+            Window win = SwingUtilities.getWindowAncestor(tu);
+            if (win != null) win.dispose();
+            main(new String[]{});
+        }
+    }
+
     public static void main(String[] args) {
         // Mở màn hình đăng nhập (kể cả sau khi Đăng xuất) thì bỏ token cũ
         com.eventmanager.fe.api.ApiClient.setToken(null);

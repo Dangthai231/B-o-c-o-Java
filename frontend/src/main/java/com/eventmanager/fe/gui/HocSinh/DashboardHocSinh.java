@@ -62,7 +62,7 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
         ganMuc(CUA_TOI, btnCuaToi, Icons.CALENDAR);
         ganMuc(THONG_BAO, btnXemThongBao, Icons.BELL);
         ganMuc(CA_NHAN, btnCaNhan, Icons.USER);
-        btnDangXuat.addActionListener(e -> dangXuat());
+        btnDangXuat.addActionListener(e -> Login.dangXuat(mainPanel));
 
         // 3. Thanh trên: thu gọn menu, tìm nhanh, chuông, tài khoản
         btnThuGonMenu.setIcon(Icons.of(Icons.MENU, 20, Theme.TEXT));
@@ -86,7 +86,7 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
         JMenuItem doiMatKhau = new JMenuItem("Đổi mật khẩu");
         doiMatKhau.addActionListener(e -> HopThoai.doiMatKhau(mainPanel)); popup.add(doiMatKhau);
         JMenuItem dangXuat = new JMenuItem("Đăng xuất");
-        dangXuat.addActionListener(e -> dangXuat()); popup.add(dangXuat);
+        dangXuat.addActionListener(e -> Login.dangXuat(mainPanel)); popup.add(dangXuat);
         btnTaiKhoan.addActionListener(e -> popup.show(btnTaiKhoan, 0, btnTaiKhoan.getHeight()));
 
         moTrang(TRANG_CHU);
@@ -108,36 +108,15 @@ public class DashboardHocSinh implements TrangSinhVien.DieuHuong {
     /** Đếm thông báo dành cho sinh viên mà tài khoản này chưa mở, hiện số cạnh chuông. */
     @Override
     public void capNhatChuong() {
-        new SwingWorker<Integer, Void>() {
-            @Override
-            protected Integer doInBackground() throws Exception {
-                Set<Long> daXem = ThongBaoSinhVien.daXem(currentUsername);
-                int chuaDoc = 0;
-                for (JsonElement el : Api.arr(Api.get("/api/sinh-vien/thong-bao"))) {
-                    if (!daXem.contains(Api.n(el.getAsJsonObject(), "id"))) chuaDoc++;
-                }
-                return chuaDoc;
+        Api.chayNgam(() -> {
+            Set<Long> daXem = ThongBaoSinhVien.daXem(currentUsername);
+            int chuaDoc = 0;
+            for (JsonElement el : Api.arr(Api.get("/api/sinh-vien/thong-bao"))) {
+                if (!daXem.contains(Api.n(el.getAsJsonObject(), "id"))) chuaDoc++;
             }
-
-            @Override
-            protected void done() {
-                try {
-                    int n = get();
-                    btnThongBao.setText(n == 0 ? "" : n > 9 ? "9+" : String.valueOf(n));
-                } catch (Exception ignored) {
-                    // Backend chưa chạy: để chuông trống, các trang sẽ tự báo lỗi
-                }
-            }
-        }.execute();
-    }
-
-    private void dangXuat() {
-        if (HopThoai.xacNhan(mainPanel, "Đăng xuất", "Bạn có chắc muốn đăng xuất khỏi hệ thống?",
-                "Đăng xuất", UI.Kieu.NGUY_HIEM)) {
-            Window win = SwingUtilities.getWindowAncestor(mainPanel);
-            if (win != null) win.dispose();
-            Login.main(new String[]{});
-        }
+            return chuaDoc;
+        }, n -> btnThongBao.setText(n == 0 ? "" : n > 9 ? "9+" : String.valueOf(n)),
+                loi -> { }); // Backend chưa chạy: để chuông trống, các trang sẽ tự báo lỗi
     }
 
     // ======================= ĐIỀU HƯỚNG =======================

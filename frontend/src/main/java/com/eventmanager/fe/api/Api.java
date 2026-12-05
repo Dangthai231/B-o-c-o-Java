@@ -72,6 +72,30 @@ public class Api {
         }.execute();
     }
 
+    /**
+     * Chạy việc ở luồng nền nhưng KHÔNG bật hộp thoại lỗi (dùng cho số liệu phụ: chuông, thẻ thống kê...).
+     * Xong thì gọi thanhCong, lỗi thì gọi khiLoi(câu báo lỗi); cả hai chạy trên luồng giao diện.
+     */
+    public static <T> void chayNgam(Viec<T> viec, Consumer<T> thanhCong, Consumer<String> khiLoi) {
+        new SwingWorker<T, Void>() {
+            @Override
+            protected T doInBackground() throws Exception {
+                return viec.chay();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    thanhCong.accept(get());
+                } catch (ExecutionException e) {
+                    khiLoi.accept(e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }.execute();
+    }
+
     public static JsonElement get(String path) throws ApiClient.ApiException {
         return ApiClient.get(path);
     }
