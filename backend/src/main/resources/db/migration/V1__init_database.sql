@@ -175,6 +175,13 @@ create table cong_viec (
         primary key (id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Ràng buộc UNIQUE giữ tên do Hibernate sinh (UK...) để khi chạy app (ddl-auto=update)
+-- Hibernate nhận ra, không tạo thêm chỉ mục trùng:
+--   dang_ky_su_kien(su_kien_id, ten_dang_nhap): 1 SV chỉ đăng ký 1 sự kiện 1 lần
+--   phan_cong(su_kien_id, ten_dang_nhap)      : 1 cán bộ chỉ được phân công 1 lần / sự kiện
+--   quyen(ma_quyen), sinh_vien(ten_dang_nhap), su_kien(ma_su_kien),
+--   tai_khoan(ten_dang_nhap), tai_khoan_quyen(tai_khoan_id, ma_quyen), thong_bao(ma_thong_bao)
+
     alter table dang_ky_su_kien 
        add constraint UKp6scj0wvaggj1tcifvc19g6s7 unique (su_kien_id, ten_dang_nhap);
 
@@ -201,6 +208,7 @@ create table cong_viec (
 
     alter table vai_tro_quyen 
        add constraint UKhp1h4tjp4qj1jdpwoisvat850 unique (vai_tro, ma_quyen);
+
 
 -- ============================ DỮ LIỆU MẪU ==============================
 -- Bảng cong_viec
@@ -414,5 +422,64 @@ INSERT INTO vai_tro_quyen (id, ma_quyen, vai_tro) VALUES (13, 'DANG_KY_SU_KIEN',
 INSERT INTO yeu_cau_thay_doi (id, ngay_gui, ngay_xu_ly, email_moi, ho_ten_moi, lop_moi, ly_do, ly_do_tu_choi, so_dien_thoai_moi, ten_dang_nhap, trang_thai) VALUES (1, '2026-12-03 18:12:06.618256', NULL, '', 'Trần Thị Bình An', '', 'Bổ sung tên đệm theo giấy khai sinh, đính kèm ảnh CCCD', NULL, '0912345602', 'hocsinh02', 'Chờ duyệt');
 INSERT INTO yeu_cau_thay_doi (id, ngay_gui, ngay_xu_ly, email_moi, ho_ten_moi, lop_moi, ly_do, ly_do_tu_choi, so_dien_thoai_moi, ten_dang_nhap, trang_thai) VALUES (2, '2026-12-04 18:12:06.618256', NULL, 'cuong.lehoang@epu.edu.vn', '', '', 'Đổi sang email trường cấp', NULL, '', 'hocsinh03', 'Chờ duyệt');
 INSERT INTO yeu_cau_thay_doi (id, ngay_gui, ngay_xu_ly, email_moi, ho_ten_moi, lop_moi, ly_do, ly_do_tu_choi, so_dien_thoai_moi, ten_dang_nhap, trang_thai) VALUES (3, '2026-12-05 18:12:06.618256', NULL, '', '', 'D19CNPM3', 'Chuyển lớp theo quyết định của khoa', NULL, '0987654305', 'hocsinh05', 'Chờ duyệt');
+
+-- ============================ KHÓA NGOẠI ===============================
+-- Ràng buộc toàn vẹn tham chiếu. Cách xử lý khi xóa khớp với logic ở tầng service:
+--   CASCADE : xóa cha thì xóa luôn dữ liệu con (phân công, tài liệu, quyền, hồ sơ SV...)
+--   RESTRICT: chặn xóa tài khoản đã có lượt đăng ký (app yêu cầu khóa thay vì xóa)
+--   SET NULL: xóa người tạo thì giữ lại sự kiện / thông báo, chỉ bỏ trống người tạo
+-- Các cột tên đăng nhập tham chiếu tai_khoan(ten_dang_nhap) (cột này UNIQUE).
+
+-- Sự kiện -> các bảng con
+ALTER TABLE dang_ky_su_kien
+    ADD CONSTRAINT fk_dangky_sukien FOREIGN KEY (su_kien_id) REFERENCES su_kien (id) ON DELETE CASCADE;
+ALTER TABLE dang_ky_su_kien
+    ADD CONSTRAINT fk_dangky_taikhoan FOREIGN KEY (ten_dang_nhap) REFERENCES tai_khoan (ten_dang_nhap)
+        ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE phan_cong
+    ADD CONSTRAINT fk_phancong_sukien FOREIGN KEY (su_kien_id) REFERENCES su_kien (id) ON DELETE CASCADE;
+ALTER TABLE phan_cong
+    ADD CONSTRAINT fk_phancong_taikhoan FOREIGN KEY (ten_dang_nhap) REFERENCES tai_khoan (ten_dang_nhap)
+        ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE phan_cong
+    ADD CONSTRAINT fk_phancong_canbo FOREIGN KEY (ten_dang_nhap_can_bo) REFERENCES tai_khoan (ten_dang_nhap)
+        ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE tai_lieu_su_kien
+    ADD CONSTRAINT fk_tailieu_sukien FOREIGN KEY (su_kien_id) REFERENCES su_kien (id) ON DELETE CASCADE;
+
+ALTER TABLE cong_viec
+    ADD CONSTRAINT fk_congviec_sukien FOREIGN KEY (su_kien_id) REFERENCES su_kien (id) ON DELETE CASCADE;
+
+-- Người tạo sự kiện / thông báo
+ALTER TABLE su_kien
+    ADD CONSTRAINT fk_sukien_nguoitao FOREIGN KEY (nguoi_tao) REFERENCES tai_khoan (ten_dang_nhap)
+        ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE thong_bao
+    ADD CONSTRAINT fk_thongbao_nguoitao FOREIGN KEY (nguoi_tao) REFERENCES tai_khoan (ten_dang_nhap)
+        ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- Tài khoản -> hồ sơ sinh viên, yêu cầu đổi thông tin
+ALTER TABLE sinh_vien
+    ADD CONSTRAINT fk_sinhvien_taikhoan FOREIGN KEY (ten_dang_nhap) REFERENCES tai_khoan (ten_dang_nhap)
+        ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE yeu_cau_thay_doi
+    ADD CONSTRAINT fk_yeucau_taikhoan FOREIGN KEY (ten_dang_nhap) REFERENCES tai_khoan (ten_dang_nhap)
+        ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- Phân quyền
+ALTER TABLE tai_khoan_quyen
+    ADD CONSTRAINT fk_tkquyen_taikhoan FOREIGN KEY (tai_khoan_id) REFERENCES tai_khoan (id) ON DELETE CASCADE;
+ALTER TABLE tai_khoan_quyen
+    ADD CONSTRAINT fk_tkquyen_quyen FOREIGN KEY (ma_quyen) REFERENCES quyen (ma_quyen)
+        ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE vai_tro_quyen
+    ADD CONSTRAINT fk_vtquyen_quyen FOREIGN KEY (ma_quyen) REFERENCES quyen (ma_quyen)
+        ON DELETE CASCADE ON UPDATE CASCADE;
+
 
 SET FOREIGN_KEY_CHECKS = 1;
