@@ -114,12 +114,6 @@ final class TaiKhoanDialogs {
         d.truong("Số điện thoại", HopThoai.oChiXem(Api.s(tk, "soDienThoai")), false);
         d.truong("Ngày tạo", HopThoai.oChiXem(Api.s(tk, "ngayTao")), false);
 
-        UI.FlatButton phanQuyen = UI.nut("Xem quyền", Icons.SHIELD, UI.Kieu.VIEN);
-        phanQuyen.addActionListener(e -> {
-            d.dispose();
-            dieuHuong.phanQuyenCho(Api.n(tk, "id"));
-        });
-        d.nut(phanQuyen);
         d.nut(SuKienDialogs.nutDong(d, "Đóng", UI.Kieu.CHINH));
         d.hien();
     }

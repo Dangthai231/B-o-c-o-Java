@@ -35,6 +35,12 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
         vungNoiDung.add(mainPanel, BorderLayout.CENTER);
         btnTaoThongBao.addActionListener(e -> formThongBao(null));
         ganNutLoc(this::taiDanhSach, btnLocChoDuyet, btnLocDaDuyet, btnLocDaDang, btnLocTuChoi, btnLocDaGo, btnLocTatCa);
+        // Thu gọn phạm vi đề tài: Cán bộ không còn gửi thông báo chờ duyệt -> ẩn lọc "Chờ duyệt", "Từ chối"
+        btnLocChoDuyet.setVisible(false);
+        btnLocTuChoi.setVisible(false);
+        trangThaiDangChon = 1; // mặc định mở "Đã duyệt"
+        btnLocDaDuyet.setSelected(true);
+        toMauNutLoc(nutLocTrangThai, 1);
         caiDatBang();
         henGio = new javax.swing.Timer(300, e -> taiDanhSach());
         henGio.setRepeats(false);

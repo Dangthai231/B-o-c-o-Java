@@ -323,7 +323,7 @@
                             <size width="130" height="30" />
                           </preferredSize>
                           <text value="" />
-                          <toolTipText value="Đổi mật khẩu / Đăng xuất" />
+                          <toolTipText value="Thông tin cá nhân / Đổi mật khẩu" />
                         </properties>
                       </component>
                     </children>
