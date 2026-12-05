@@ -213,37 +213,27 @@ public class Login {
 
     /** Gọi POST /api/auth/login qua ApiClient (BASE_URL, timeout dùng chung). Sai / bị khóa: hiện câu "message" của backend. */
     private void thucHienDangNhap(String username, String password) {
-        new SwingWorker<JsonObject, Void>() {
-            @Override
-            protected JsonObject doInBackground() throws Exception {
-                ApiClient.setToken(null); // không gửi token của phiên trước
-                JsonObject body = new JsonObject();
-                body.addProperty("tenDangNhap", username);
-                body.addProperty("matKhau", password);
-                JsonElement kq = ApiClient.post("/api/auth/login", body);
-                if (kq == null || !kq.isJsonObject()) throw new ApiClient.ApiException("Phản hồi máy chủ không hợp lệ");
-                return kq.getAsJsonObject();
+        com.eventmanager.fe.api.Api.chayNgam(() -> {
+            ApiClient.setToken(null); // không gửi token của phiên trước
+            JsonObject body = new JsonObject();
+            body.addProperty("tenDangNhap", username);
+            body.addProperty("matKhau", password);
+            JsonElement kq = ApiClient.post("/api/auth/login", body);
+            if (kq == null || !kq.isJsonObject()) throw new ApiClient.ApiException("Phản hồi máy chủ không hợp lệ");
+            return kq.getAsJsonObject();
+        }, result -> {
+            lblThongBaoLoi.setForeground(new Color(211, 47, 47));
+            try {
+                // Lưu token: mọi request sau đó tự gửi kèm, backend dựa vào token để phân quyền
+                ApiClient.setToken(result.has("token") ? result.get("token").getAsString() : null);
+                moTrangChuTheoVaiTro(result.get("vaiTro").getAsString(), result.get("tenDangNhap").getAsString());
+            } catch (RuntimeException ex) {
+                lblThongBaoLoi.setText("Lỗi xử lý phản hồi máy chủ!");
             }
-
-            @Override
-            protected void done() {
-                lblThongBaoLoi.setForeground(new Color(211, 47, 47));
-                try {
-                    JsonObject result = get();
-                    // Lưu token: mọi request sau đó tự gửi kèm, backend dựa vào token để phân quyền
-                    ApiClient.setToken(result.has("token") ? result.get("token").getAsString() : null);
-                    moTrangChuTheoVaiTro(result.get("vaiTro").getAsString(), result.get("tenDangNhap").getAsString());
-                } catch (java.util.concurrent.ExecutionException ex) {
-                    Throwable goc = ex.getCause();
-                    lblThongBaoLoi.setText(goc instanceof ApiClient.ApiException ? goc.getMessage() : "Lỗi xử lý phản hồi máy chủ!");
-                } catch (InterruptedException ex) {
-                    Thread.currentThread().interrupt();
-                    lblThongBaoLoi.setText("Yêu cầu bị gián đoạn");
-                } catch (RuntimeException ex) {
-                    lblThongBaoLoi.setText("Lỗi xử lý phản hồi máy chủ!");
-                }
-            }
-        }.execute();
+        }, thongBao -> {
+            lblThongBaoLoi.setForeground(new Color(211, 47, 47));
+            lblThongBaoLoi.setText(thongBao); // sai mật khẩu / bị khóa: câu "message" của backend
+        });
     }
 
     private void moTrangChuTheoVaiTro(String vaiTro, String username) {

@@ -47,29 +47,18 @@ public class Api {
         TrangAdmin trang = cha instanceof TrangAdmin ? (TrangAdmin) cha
                 : (TrangAdmin) SwingUtilities.getAncestorOfClass(TrangAdmin.class, cha);
         if (trang != null) trang.batDauTai();
-        new SwingWorker<T, Void>() {
-            @Override
-            protected T doInBackground() throws Exception {
-                return viec.chay();
+        chayNgam(viec, kq -> {
+            try {
+                thanhCong.accept(kq);
+            } finally {
+                if (trang != null) trang.ketThucTai(null);
+                ketThuc.run();
             }
-
-            @Override
-            protected void done() {
-                String loi = null;
-                try {
-                    thanhCong.accept(get());
-                } catch (ExecutionException e) {
-                    loi = e.getCause() == null ? e.getMessage() : e.getCause().getMessage();
-                    if (trang == null) HopThoai.loi(cha, loi);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    loi = "Yêu cầu bị gián đoạn";
-                } finally {
-                    if (trang != null) trang.ketThucTai(loi);
-                    ketThuc.run();
-                }
-            }
-        }.execute();
+        }, loi -> {
+            if (trang == null) HopThoai.loi(cha, loi); // màn hình thường: bật hộp thoại lỗi
+            else trang.ketThucTai(loi);                // trang Admin: báo lỗi ở vùng trạng thái
+            ketThuc.run();
+        });
     }
 
     /**
@@ -91,9 +80,22 @@ public class Api {
                     khiLoi.accept(e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
+                    khiLoi.accept("Yêu cầu bị gián đoạn");
                 }
             }
         }.execute();
+    }
+
+    /** Gửi form; lỗi từ BE hiện ngay trong form (không đóng form, không mất dữ liệu đã nhập). */
+    public static void guiForm(Window d, JButton nut, JLabel loi, Viec<?> viec, Runnable xong) {
+        chayNgam(viec, kq -> {
+            nut.setEnabled(true);
+            d.dispose();
+            xong.run();
+        }, thongBao -> {
+            nut.setEnabled(true);
+            loi.setText(thongBao);
+        });
     }
 
     public static JsonElement get(String path) throws ApiClient.ApiException {

@@ -8,8 +8,6 @@ import com.google.gson.JsonObject;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.function.Consumer;
@@ -27,7 +25,7 @@ public class Trangchu {
     private final UI.StatCard theTb = new UI.StatCard("Thông báo nhận được", Icons.BELL, Theme.WARNING, Theme.WARNING_SOFT);
 
     private final BangDep bangSapToi = new BangDep("id", "Sự kiện", "Bắt đầu", "Đăng ký");
-    private ViecCanLam viecKeHoach, viecThongBao, viecYeuCau;
+    private UI.ViecCanLam viecKeHoach, viecThongBao, viecYeuCau;
     private JLabel lblTongViec;
     private Consumer<String> onNavigate;
 
@@ -122,11 +120,11 @@ public class Trangchu {
         JPanel ds = new JPanel(new GridLayout(1, 1, 0, 10));
         ds.setOpaque(false);
 
-        viecKeHoach = new ViecCanLam("Kế hoạch của tôi chờ duyệt", Icons.FILE, Theme.WARNING, Theme.WARNING_SOFT,
+        viecKeHoach = new UI.ViecCanLam("Kế hoạch của tôi chờ duyệt", Icons.FILE, Theme.WARNING, Theme.WARNING_SOFT,
                 () -> { if (onNavigate != null) onNavigate.accept("kehoach"); });
-        viecThongBao = new ViecCanLam("Thông báo của tôi chờ duyệt", Icons.BELL, Theme.PRIMARY, Theme.PRIMARY_SOFT,
+        viecThongBao = new UI.ViecCanLam("Thông báo của tôi chờ duyệt", Icons.BELL, Theme.PRIMARY, Theme.PRIMARY_SOFT,
                 () -> { if (onNavigate != null) onNavigate.accept("thongbao"); });
-        viecYeuCau = new ViecCanLam("Công việc quá hạn", Icons.CLOCK, Theme.PURPLE, Theme.PURPLE_SOFT,
+        viecYeuCau = new UI.ViecCanLam("Công việc quá hạn", Icons.CLOCK, Theme.PURPLE, Theme.PURPLE_SOFT,
                 () -> { if (onNavigate != null) onNavigate.accept("congviec"); });
 
         ds.add(viecKeHoach);
@@ -187,58 +185,5 @@ public class Trangchu {
 
     public JPanel getMainPanel() {
         return mainPanel;
-    }
-
-    /** 1 dòng "việc cần làm": icon vector + tên + số lượng */
-    private static class ViecCanLam extends UI.RoundPanel {
-        private final JLabel so = UI.nhan("0", Theme.font(Font.BOLD, 20), Theme.TEXT);
-
-        ViecCanLam(String ten, String icon, Color mau, Color nen, Runnable khiBam) {
-            super(new BorderLayout(12, 0), 12, Theme.TABLE_HEAD, Theme.BORDER);
-            setBorder(new EmptyBorder(14, 14, 14, 14));
-
-            JComponent tron = new JComponent() {
-                @Override
-                protected void paintComponent(Graphics g) {
-                    Graphics2D g2 = Theme.muot(g);
-                    g2.setColor(nen);
-                    g2.fillRoundRect(0, 0, 40, 40, 12, 12);
-                    g2.dispose();
-                    Icons.of(icon, 20, mau).paintIcon(this, g, 10, 10);
-                }
-            };
-            tron.setPreferredSize(new Dimension(40, 40));
-            add(tron, BorderLayout.WEST);
-
-            JPanel chu = new JPanel(new GridLayout(2, 1));
-            chu.setOpaque(false);
-            chu.add(UI.nhan(ten, Theme.BODY_BOLD, Theme.TEXT));
-            chu.add(UI.nhan("Bấm để xử lý", Theme.SMALL, Theme.MUTED));
-            add(chu, BorderLayout.CENTER);
-
-            add(so, BorderLayout.EAST);
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    if (khiBam != null) khiBam.run();
-                }
-
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    setNen(Theme.ROW_HOVER);
-                }
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    setNen(Theme.TABLE_HEAD);
-                }
-            });
-        }
-
-        void setSo(long n) {
-            so.setText(String.valueOf(n));
-            so.setForeground(n > 0 ? Theme.DANGER : Theme.MUTED);
-        }
     }
 }

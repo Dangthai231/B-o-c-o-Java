@@ -207,7 +207,7 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
                     "doiTuong", doiTuong);
             view.loi.setText(" ");
             luu.setEnabled(false);
-            SuKienDialogs.guiForm(d, luu, view.loi,
+            Api.guiForm(d, luu, view.loi,
                     () -> laSua ? Api.put("/api/admin/thong-bao/" + Api.n(tb, "id"), body)
                             : Api.post("/api/admin/thong-bao", body),
                     () -> {

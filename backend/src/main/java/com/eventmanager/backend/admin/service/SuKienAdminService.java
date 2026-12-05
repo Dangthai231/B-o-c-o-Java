@@ -81,18 +81,25 @@ public class SuKienAdminService {
 
     @Transactional
     public Map<String, Object> taoMoi(Map<String, Object> body, String nguoiTao) {
-        SuKien sk = new SuKien();
-        ganVaKiemTra(sk, body, true);
-        sk.setMaSuKien(sinhMaSuKien());
-        sk.setTrangThai(HangSo.SK_SAP_DIEN_RA);
         // Admin tự tạo thì không cần duyệt kế hoạch. Người khác được cấp quyền QL_SU_KIEN tạo thì vẫn
         // phải chờ duyệt (không tự công bố cho sinh viên, giống kế hoạch của cán bộ)
         org.springframework.security.core.Authentication auth =
                 org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         boolean laAdmin = auth == null || com.eventmanager.backend.security.PhamVi.laAdmin(auth);
-        sk.setTrangThaiDuyet(laAdmin ? HangSo.DA_DUYET : HangSo.CHO_DUYET);
-        sk.setNguoiTao(DuLieu.rong(nguoiTao) ? HangSo.ADMIN.toLowerCase() : nguoiTao);
+        SuKien sk = suKienMoi(body, laAdmin ? HangSo.DA_DUYET : HangSo.CHO_DUYET,
+                DuLieu.rong(nguoiTao) ? HangSo.ADMIN.toLowerCase() : nguoiTao);
         return sangMap(suKienRepo.save(sk));
+    }
+
+    /** Dùng chung cho Admin tạo sự kiện và Cán bộ lập kế hoạch: kiểm tra dữ liệu, sinh mã, gán trạng thái. */
+    private SuKien suKienMoi(Map<String, Object> body, String trangThaiDuyet, String nguoiTao) {
+        SuKien sk = new SuKien();
+        ganVaKiemTra(sk, body, true);
+        sk.setMaSuKien(sinhMaSuKien());
+        sk.setTrangThai(HangSo.SK_SAP_DIEN_RA);
+        sk.setTrangThaiDuyet(trangThaiDuyet);
+        sk.setNguoiTao(nguoiTao);
+        return sk;
     }
 
     @Transactional
@@ -152,12 +159,7 @@ public class SuKienAdminService {
     /** gui = true: gửi Admin ("Chờ duyệt"); false: "Bản nháp". */
     @Transactional
     public Map<String, Object> canBoTaoKeHoach(Map<String, Object> body, String tenDangNhap, boolean gui) {
-        SuKien sk = new SuKien();
-        ganVaKiemTra(sk, body, true);
-        sk.setMaSuKien(sinhMaSuKien());
-        sk.setTrangThai(HangSo.SK_SAP_DIEN_RA);
-        sk.setTrangThaiDuyet(gui ? HangSo.CHO_DUYET : HangSo.BAN_NHAP);
-        sk.setNguoiTao(tenDangNhap);
+        SuKien sk = suKienMoi(body, gui ? HangSo.CHO_DUYET : HangSo.BAN_NHAP, tenDangNhap);
         return chiTiet(suKienRepo.save(sk).getId());
     }
 
