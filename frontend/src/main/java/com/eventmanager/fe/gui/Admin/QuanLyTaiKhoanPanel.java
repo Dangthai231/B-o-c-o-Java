@@ -82,6 +82,7 @@ public class QuanLyTaiKhoanPanel extends TrangAdmin {
                     boolean biKhoa = "BI_KHOA".equals(Api.s(dsHienTai.get(dong), "trangThai"));
                     if (ma.equals("khoa")) return !biKhoa;
                     if (ma.equals("mo")) return biKhoa;
+                    if (ma.equals("them")) return false; // Thu gọn phạm vi đề tài: ẩn "Đặt lại mật khẩu"
                     return true;
                 },
                 this::xuLyThaoTac);
