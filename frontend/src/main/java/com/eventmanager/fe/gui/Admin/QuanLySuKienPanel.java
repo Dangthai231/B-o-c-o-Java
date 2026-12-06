@@ -46,19 +46,21 @@ public class QuanLySuKienPanel extends TrangAdmin {
         bangSuKien.coDinhCot(4, 62);
         bangSuKien.cotNhan(5);
         bangSuKien.cotNhan(6);
-        bangSuKien.coDinhCot(7, 182);
+        bangSuKien.coDinhCot(7, 214);
         bangSuKien.cotThaoTac(7, List.of(
                         new BangDep.NutThaoTac("duyet", "Duyệt", Icons.FILE, "Xem và duyệt kế hoạch"),
                         new BangDep.NutThaoTac("theodoi", "Theo dõi", Icons.EYE, "Theo dõi tình hình sự kiện"),
                         new BangDep.NutThaoTac("sua", null, Icons.EDIT, "Cập nhật sự kiện"),
-                        new BangDep.NutThaoTac("phancong", null, Icons.USERS, "Phân công cán bộ phụ trách")),
+                        new BangDep.NutThaoTac("phancong", null, Icons.USERS, "Phân công cán bộ phụ trách"),
+                        new BangDep.NutThaoTac("xoa", null, Icons.TRASH, "Xóa sự kiện")),
                 (ma, dong) -> {
                     if (dong >= dangHien.size()) return false;
                     String duyet = Api.s(dangHien.get(dong), "trangThaiDuyet");
                     boolean cho = "Chờ duyệt".equals(duyet);
                     if (ma.equals("duyet")) return cho;      // chỉ kế hoạch chờ duyệt mới có nút Duyệt
-                    if (ma.equals("theodoi")) return !cho;   // đã duyệt mới theo dõi được
-                    if (ma.equals("phancong")) return "Đã duyệt".equals(duyet); // giống quy định ở backend
+                    if (ma.equals("theodoi")) return "Đã duyệt".equals(duyet);   // đã duyệt mới theo dõi được
+                    // Phân công trước khi duyệt: cán bộ được giao lập kế hoạch rồi Admin mới duyệt
+                    if (ma.equals("phancong")) return !"Bản nháp".equals(duyet);
                     return true;
                 },
                 (ma, dong) -> {
@@ -69,8 +71,20 @@ public class QuanLySuKienPanel extends TrangAdmin {
                         case "theodoi" -> SuKienDialogs.theoDoi(this, id);
                         case "sua" -> SuKienDialogs.formSuKien(this, id, this::taiLai);
                         case "phancong" -> SuKienDialogs.phanCong(this, sk, this::taiLai);
+                        case "xoa" -> xoaSuKien(sk);
                     }
                 });
+    }
+
+    /** Backend chặn xóa khi đã có sinh viên đăng ký hoặc sự kiện đang diễn ra (báo lỗi rõ ràng). */
+    private void xoaSuKien(JsonObject sk) {
+        if (!HopThoai.xacNhan(this, "Xóa sự kiện", "Xóa hẳn sự kiện \"" + Api.s(sk, "tenSuKien") + "\" ("
+                + Api.s(sk, "maSuKien") + ")?<br>Phân công cán bộ và tài liệu của sự kiện cũng bị xóa, không thể hoàn tác.",
+                "Xóa sự kiện", UI.Kieu.NGUY_HIEM)) return;
+        Api.chayThaoTac(this, () -> Api.delete("/api/admin/su-kien/" + Api.n(sk, "id")), r -> {
+            HopThoai.thanhCong(this, "Đã xóa sự kiện " + Api.s(sk, "maSuKien"));
+            taiLai();
+        });
     }
 
     @Override
@@ -83,7 +97,7 @@ public class QuanLySuKienPanel extends TrangAdmin {
                 tatCa.add(o);
                 boolean laCho = "Chờ duyệt".equals(Api.s(o, "trangThaiDuyet"));
                 if (laCho) cho++;
-                if (!laCho && "Sắp diễn ra".equals(Api.s(o, "trangThai"))) sap++;
+                if ("Đã duyệt".equals(Api.s(o, "trangThaiDuyet")) && "Sắp diễn ra".equals(Api.s(o, "trangThai"))) sap++;
                 dangKy += Api.n(o, "soDangKy");
             }
             lblTongSuKien.setText(String.valueOf(tatCa.size()));

@@ -61,6 +61,28 @@ public class SuKien {
     private String lyDoTuChoi;
     private String nguoiTao;       // tenDangNhap người lập kế hoạch
 
+    // ===== Nội dung kế hoạch cán bộ lập (đủ 4 mục mới gửi Admin duyệt được) =====
+    @Column(columnDefinition = "TEXT")
+    private String mucDich;            // Mục đích, yêu cầu
+    @Column(columnDefinition = "TEXT")
+    private String chuongTrinh;        // Nội dung chương trình
+    @Column(columnDefinition = "TEXT")
+    private String phanCongNhiemVu;    // Phân công nhiệm vụ
+    @Column(columnDefinition = "TEXT")
+    private String kinhPhi;            // Kinh phí dự kiến
+
+    public String getMucDich() { return mucDich; }
+    public void setMucDich(String mucDich) { this.mucDich = mucDich; }
+
+    public String getChuongTrinh() { return chuongTrinh; }
+    public void setChuongTrinh(String chuongTrinh) { this.chuongTrinh = chuongTrinh; }
+
+    public String getPhanCongNhiemVu() { return phanCongNhiemVu; }
+    public void setPhanCongNhiemVu(String phanCongNhiemVu) { this.phanCongNhiemVu = phanCongNhiemVu; }
+
+    public String getKinhPhi() { return kinhPhi; }
+    public void setKinhPhi(String kinhPhi) { this.kinhPhi = kinhPhi; }
+
     public String getTrangThaiDuyet() { return trangThaiDuyet; }
     public void setTrangThaiDuyet(String trangThaiDuyet) { this.trangThaiDuyet = trangThaiDuyet; }
 

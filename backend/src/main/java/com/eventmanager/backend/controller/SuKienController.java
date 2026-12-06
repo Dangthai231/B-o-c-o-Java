@@ -109,6 +109,12 @@ public class SuKienController {
         return suKienAdminService.capNhat(id, body);
     }
 
+    @DeleteMapping("/api/admin/su-kien/{id}")
+    public Map<String, String> xoa(@PathVariable Long id) {
+        suKienAdminService.xoa(id);
+        return Map.of("message", "Đã xóa sự kiện");
+    }
+
     @PutMapping("/api/admin/su-kien/{id}/duyet")
     public Map<String, String> duyet(@PathVariable Long id) {
         suKienAdminService.duyetKeHoach(id);

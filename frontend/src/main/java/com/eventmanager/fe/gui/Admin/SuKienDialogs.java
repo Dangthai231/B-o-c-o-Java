@@ -35,7 +35,7 @@ final class SuKienDialogs {
     private static void hienForm(Component cha, JsonObject sk, Runnable xongThi) {
         boolean laSua = sk != null;
         HopThoai.FormDialog d = new HopThoai.FormDialog(cha, laSua ? "Cập nhật sự kiện" : "Tạo sự kiện mới",
-                laSua ? "Mã sự kiện: " + Api.s(sk, "maSuKien") : "Sự kiện do Quản trị viên tạo được duyệt ngay", 600);
+                laSua ? "Mã sự kiện: " + Api.s(sk, "maSuKien") : "Sự kiện mới ở trạng thái Chưa có kế hoạch: phân công cán bộ lập kế hoạch, duyệt xong sinh viên mới thấy", 600);
 
         SuKienDialogs view = new SuKienDialogs();
         JButton huy = view.huy, luu = view.luu;
@@ -71,7 +71,8 @@ final class SuKienDialogs {
             Api.guiForm(d, luu, view.loi, () -> laSua ? Api.put("/api/admin/su-kien/" + Api.n(sk, "id"), body)
                             : Api.post("/api/admin/su-kien", body),
                     () -> {
-                        HopThoai.thanhCong(cha, laSua ? "Cập nhật sự kiện thành công" : "Tạo sự kiện thành công");
+                        HopThoai.thanhCong(cha, laSua ? "Cập nhật sự kiện thành công"
+                                : "Tạo sự kiện thành công (Chưa có kế hoạch). Hãy phân công cán bộ phụ trách lập kế hoạch.");
                         xongThi.run();
                     });
         });
@@ -111,11 +112,13 @@ final class SuKienDialogs {
             d.truong("Kết thúc", HopThoai.oChiXem(Api.s(sk, "thoiGianKetThuc")), false);
             d.truong("Địa điểm", HopThoai.oChiXem(Api.s(sk, "diaDiem")), false);
             d.truong("Số lượng tối đa", HopThoai.oChiXem(String.valueOf(Api.n(sk, "soLuongToiDa"))), false);
-            JTextArea mt = UI.vungChu(4);
-            mt.setText(Api.s(sk, "moTa"));
-            mt.setEditable(false);
-            mt.setBackground(Theme.TABLE_HEAD);
-            d.truong("Nội dung kế hoạch", UI.cuonVungChu(mt), true);
+            d.truong("Mô tả ngắn", vungChiXem(Api.s(sk, "moTa"), 2), true);
+            String[][] muc = {{"mucDich", "1. Mục đích, yêu cầu"}, {"chuongTrinh", "2. Chương trình (thời gian - nội dung)"},
+                    {"phanCongNhiemVu", "3. Phân công nhiệm vụ"}, {"kinhPhi", "4. Kinh phí dự kiến"}};
+            for (String[] m : muc) {
+                String nd = Api.s(sk, m[0]);
+                d.truong(m[1], vungChiXem(nd.isBlank() ? "(chưa điền)" : nd, 4), true);
+            }
 
             JButton tuChoi = nutTuChoi(d, cha, "Từ chối kế hoạch", "VD: trùng lịch thi, thiếu kinh phí",
                     "/api/admin/su-kien/" + id + "/tu-choi", "Đã từ chối kế hoạch", xongThi);
@@ -130,6 +133,15 @@ final class SuKienDialogs {
             d.nut(duyet);
             d.hien();
         });
+    }
+
+    private static JScrollPane vungChiXem(String chu, int dong) {
+        JTextArea mt = UI.vungChu(dong);
+        mt.setText(chu);
+        mt.setEditable(false);
+        mt.setCaretPosition(0);
+        mt.setBackground(Theme.TABLE_HEAD);
+        return UI.cuonVungChu(mt);
     }
 
     // ======================= THEO DÕI SỰ KIỆN =======================

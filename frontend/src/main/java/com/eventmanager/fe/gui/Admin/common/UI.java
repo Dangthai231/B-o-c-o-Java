@@ -365,7 +365,7 @@ public final class UI {
     /** Có chấm tròn phía trước: dùng cho trạng thái hoạt động / duyệt. */
     public static boolean coCham(String s) {
         return switch (s == null ? "" : s) {
-            case "Hoạt động", "Bị khóa", "Chờ duyệt", "Đã duyệt", "Từ chối", "Đã đăng", "Đã gỡ",
+            case "Hoạt động", "Bị khóa", "Chờ duyệt", "Đã duyệt", "Từ chối", "Đã đăng", "Đã gỡ", "Chưa có kế hoạch",
                  "Sắp diễn ra", "Đang diễn ra", "Đã kết thúc", "Đã hủy" -> true;
             default -> false;
         };

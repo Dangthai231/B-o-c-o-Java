@@ -19,6 +19,7 @@ import java.util.prefs.Preferences;
  * Cán bộ tạo thông báo -> Admin duyệt / đăng -> sinh viên thấy ở đây.
  * Chỉ hiện thông báo gửi cho "Tất cả người tham gia" hoặc "Sinh viên" (backend đã lọc).
  * Thông báo chưa mở có nhãn "Mới"; trạng thái đã đọc lưu trên máy theo từng tài khoản.
+ * Màn hình Cán bộ dùng lại lớp này với API /api/thong-bao/nhan (thông báo gửi tới cán bộ).
  */
 public class ThongBaoSinhVien extends TrangSinhVien {
 
@@ -26,10 +27,20 @@ public class ThongBaoSinhVien extends TrangSinhVien {
     private final JLabel lblSoLuong = UI.nhan(" ", Theme.SMALL, Theme.MUTED);
     private final JPanel danhSach = new JPanel();
     private final List<JsonObject> tatCa = new ArrayList<>();
+    private final String api;
+    private final String chuRong;
 
     public ThongBaoSinhVien(DieuHuong dieuHuong) {
+        this(dieuHuong, "/api/sinh-vien/thong-bao", "Thông báo của Liên Chi đoàn CNTT đã được duyệt gửi tới sinh viên",
+                "Chưa có thông báo nào dành cho sinh viên");
+    }
+
+    /** api: nơi lấy thông báo nhận được; moTa: dòng phụ dưới tiêu đề; chuRong: chữ hiện khi chưa có thông báo. */
+    public ThongBaoSinhVien(DieuHuong dieuHuong, String api, String moTa, String chuRong) {
         super(dieuHuong);
-        add(UI.tieuDeTrang("Thông báo", "Thông báo của Liên Chi đoàn CNTT đã được duyệt gửi tới sinh viên"), BorderLayout.NORTH);
+        this.api = api;
+        this.chuRong = chuRong;
+        add(UI.tieuDeTrang("Thông báo", moTa), BorderLayout.NORTH);
 
         UI.FlatButton btnDocHet = UI.nut("Đánh dấu đã đọc tất cả", Icons.CHECK, UI.Kieu.VIEN);
         btnDocHet.addActionListener(e -> {
@@ -58,10 +69,10 @@ public class ThongBaoSinhVien extends TrangSinhVien {
         UI.khiGo(oTim, this::hienThi); // gõ tới đâu lọc tới đó
     }
 
-    /** GET /api/sinh-vien/thong-bao (backend chỉ trả thông báo đã duyệt / đã đăng dành cho sinh viên). */
+    /** GET api (backend chỉ trả thông báo đã đăng gửi tới đúng người / đúng nhóm). */
     @Override
     public void taiLai() {
-        Api.chayNen(this, () -> Api.get("/api/sinh-vien/thong-bao"), kq -> {
+        Api.chayNen(this, () -> Api.get(api), kq -> {
             tatCa.clear();
             for (JsonElement el : Api.arr(kq)) tatCa.add(el.getAsJsonObject());
             hienThi();
@@ -82,7 +93,7 @@ public class ThongBaoSinhVien extends TrangSinhVien {
             danhSach.add(Box.createVerticalStrut(8));
             hien++;
         }
-        if (tatCa.isEmpty()) danhSach.add(HocSinhUI.trong("Chưa có thông báo nào dành cho sinh viên"));
+        if (tatCa.isEmpty()) danhSach.add(HocSinhUI.trong(chuRong));
         else if (hien == 0) danhSach.add(HocSinhUI.trong("Không tìm thấy thông báo phù hợp"));
         lblSoLuong.setText(tatCa.size() + " thông báo  •  " + chuaDoc + " chưa đọc  •  Bấm vào một thông báo để đọc");
         danhSach.revalidate();

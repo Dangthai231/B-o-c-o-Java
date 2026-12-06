@@ -22,7 +22,7 @@ public class ThongBaoController {
     public List<Map<String, Object>> nhanDuoc(Authentication auth) {
         String vaiTro = PhamVi.laAdmin(auth) ? HangSo.ADMIN
                 : PhamVi.co(auth, HangSo.CAN_BO) ? HangSo.CAN_BO : HangSo.HOC_SINH;
-        return thongBaoAdminService.nhanDuoc(vaiTro);
+        return thongBaoAdminService.nhanDuoc(vaiTro, PhamVi.ten(auth));
     }
 
     @GetMapping("/api/admin/thong-bao")

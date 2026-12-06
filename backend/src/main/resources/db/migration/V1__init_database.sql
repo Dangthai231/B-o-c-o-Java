@@ -96,10 +96,14 @@ create table cong_viec (
         thoi_gian_ket_thuc datetime(6),
         dia_diem varchar(255),
         don_vi_to_chuc varchar(255),
+        chuong_trinh TEXT,
+        kinh_phi TEXT,
         ly_do_tu_choi TEXT,
         ma_su_kien varchar(255),
+        muc_dich TEXT,
         mo_ta TEXT,
         nguoi_tao varchar(255),
+        phan_cong_nhiem_vu TEXT,
         ten_su_kien varchar(255),
         trang_thai varchar(255),
         trang_thai_duyet varchar(255),
@@ -148,6 +152,7 @@ create table cong_viec (
         doi_tuong varchar(255),
         ly_do_tu_choi TEXT,
         ma_thong_bao varchar(255),
+        nguoi_nhan TEXT,
         nguoi_tao varchar(255),
         noi_dung TEXT,
         tieu_de varchar(255),
@@ -355,6 +360,22 @@ INSERT INTO su_kien (so_luong_toi_da, id, thoi_gian_bat_dau, thoi_gian_ket_thuc,
 INSERT INTO su_kien (so_luong_toi_da, id, thoi_gian_bat_dau, thoi_gian_ket_thuc, dia_diem, don_vi_to_chuc, ly_do_tu_choi, ma_su_kien, mo_ta, nguoi_tao, ten_su_kien, trang_thai, trang_thai_duyet) VALUES (300, 1, TIMESTAMPADD(MINUTE, 480, TIMESTAMPADD(DAY, -45, CURDATE())), TIMESTAMPADD(MINUTE, 720, TIMESTAMPADD(DAY, -45, CURDATE())), 'Khuôn viên EPU', 'Liên Chi đoàn CNTT', NULL, 'SK008', 'Hội trại 2 ngày gồm cắm trại, trò chơi lớn, thi nấu ăn và đêm lửa trại giữa các chi đoàn.', NULL, 'Hội trại Liên chi đoàn CNTT', 'Đã kết thúc', 'Đã duyệt');
 INSERT INTO su_kien (so_luong_toi_da, id, thoi_gian_bat_dau, thoi_gian_ket_thuc, dia_diem, don_vi_to_chuc, ly_do_tu_choi, ma_su_kien, mo_ta, nguoi_tao, ten_su_kien, trang_thai, trang_thai_duyet) VALUES (400, 16, TIMESTAMPADD(MINUTE, 480, TIMESTAMPADD(DAY, 20, CURDATE())), TIMESTAMPADD(MINUTE, 720, TIMESTAMPADD(DAY, 20, CURDATE())), 'Sân trường cơ sở 1', 'BCH Liên chi đoàn CNTT', NULL, 'SK101', 'Chào đón tân sinh viên: giới thiệu CLB, gian hàng chi đoàn, giao lưu văn nghệ.', 'canbo01', 'Ngày hội Tân sinh viên CNTT 2026', 'Sắp diễn ra', 'Chờ duyệt');
 INSERT INTO su_kien (so_luong_toi_da, id, thoi_gian_bat_dau, thoi_gian_ket_thuc, dia_diem, don_vi_to_chuc, ly_do_tu_choi, ma_su_kien, mo_ta, nguoi_tao, ten_su_kien, trang_thai, trang_thai_duyet) VALUES (500, 3, TIMESTAMPADD(MINUTE, 480, TIMESTAMPADD(DAY, -14, CURDATE())), TIMESTAMPADD(MINUTE, 720, TIMESTAMPADD(DAY, -14, CURDATE())), 'Sảnh nhà A - EPU', 'Liên Chi đoàn CNTT', NULL, 'SK010', 'Gặp gỡ hơn 20 doanh nghiệp công nghệ, phỏng vấn thực tập và việc làm tại chỗ.', NULL, 'Ngày hội việc làm ngành CNTT', 'Đã kết thúc', 'Đã duyệt');
+
+-- Nội dung kế hoạch (4 mục) của 2 kế hoạch đang chờ Admin duyệt
+UPDATE su_kien SET muc_dich = CONCAT('- Chào đón tân sinh viên khóa mới, giúp các bạn làm quen môi trường Khoa CNTT.', CHAR(10), '- Giới thiệu các câu lạc bộ và hoạt động của Liên chi đoàn.'),
+    chuong_trinh = CONCAT('- 30 phút: đón tiếp, ổn định chỗ ngồi.', CHAR(10), '- 45 phút: khai mạc, giới thiệu Khoa và Liên chi đoàn.', CHAR(10), '- 90 phút: gian hàng câu lạc bộ, mini game.', CHAR(10), '- 60 phút: giao lưu văn nghệ, bốc thăm trúng thưởng.'),
+    phan_cong_nhiem_vu = CONCAT('- Ban tổ chức: phụ trách chung, mời khách.', CHAR(10), '- Ban hậu cần: âm thanh, ánh sáng, bàn ghế, nước uống.', CHAR(10), '- Ban truyền thông: đăng bài, chụp ảnh, livestream.'),
+    kinh_phi = CONCAT('- Âm thanh, ánh sáng: 3.000.000 đ', CHAR(10), '- Quà tặng, giải thưởng: 2.000.000 đ', CHAR(10), '- Nước uống, trang trí: 1.500.000 đ', CHAR(10), '- Tổng: 6.500.000 đ')
+    WHERE ma_su_kien = 'SK101';
+UPDATE su_kien SET muc_dich = CONCAT('- Khuyến khích sinh viên rèn luyện kỹ năng lập trình Java và làm việc nhóm.', CHAR(10), '- Chọn đội tiêu biểu tham gia cuộc thi cấp trường.'),
+    chuong_trinh = CONCAT('- 30 phút: khai mạc, phổ biến thể lệ.', CHAR(10), '- 180 phút: thi theo đội 3 người (thuật toán + ứng dụng nhỏ).', CHAR(10), '- 60 phút: chấm điểm, công bố kết quả, trao giải.'),
+    phan_cong_nhiem_vu = CONCAT('- Ban giám khảo: ra đề, chấm thi (giảng viên bộ môn CNPM).', CHAR(10), '- Ban kỹ thuật: chuẩn bị máy tính, môi trường lập trình.', CHAR(10), '- Ban thư ký: điểm danh, tổng hợp điểm.'),
+    kinh_phi = CONCAT('- Giải thưởng: 4.500.000 đ', CHAR(10), '- In giấy chứng nhận: 500.000 đ', CHAR(10), '- Tổng: 5.000.000 đ')
+    WHERE ma_su_kien = 'SK102';
+
+-- Sự kiện Admin vừa tạo, đã phân công canbo01 nhưng cán bộ chưa lập kế hoạch
+INSERT INTO su_kien (so_luong_toi_da, id, thoi_gian_bat_dau, thoi_gian_ket_thuc, dia_diem, don_vi_to_chuc, ly_do_tu_choi, ma_su_kien, mo_ta, nguoi_tao, ten_su_kien, trang_thai, trang_thai_duyet) VALUES (150, 18, TIMESTAMPADD(MINUTE, 480, TIMESTAMPADD(DAY, 25, CURDATE())), TIMESTAMPADD(MINUTE, 660, TIMESTAMPADD(DAY, 25, CURDATE())), 'Hội trường tầng 5 nhà A', 'BCH Liên chi đoàn CNTT', NULL, 'SK103', 'Mời chuyên gia chia sẻ về ứng dụng AI trong học tập và nghiên cứu.', 'admin', 'Hội thảo Trí tuệ nhân tạo cho sinh viên', 'Sắp diễn ra', 'Chưa có kế hoạch');
+INSERT INTO phan_cong (id, ngay_phan_cong, su_kien_id, ten_dang_nhap, ten_dang_nhap_can_bo, vai_tro_phu_trach) VALUES (3, TIMESTAMPADD(MINUTE, 600, CURDATE()), 18, 'canbo01', NULL, 'Lập kế hoạch');
 
 -- Bảng tai_khoan
 INSERT INTO tai_khoan (id, ngay_tao, email, ho_ten, ma_so, mat_khau, so_dien_thoai, ten_dang_nhap, trang_thai, vai_tro) VALUES (1, TIMESTAMPADD(MINUTE, 510, TIMESTAMPADD(DAY, -50, CURDATE())), 'admin@epu.edu.vn', 'Trần Ngọc Anh', 'NV001', '$2a$10$GeY3DRsIsZ0va.FmBq4aOuaFWtG8mbeidwyd4x34j8Dq3wcM2avKu', NULL, 'admin', 'HOAT_DONG', 'ADMIN');

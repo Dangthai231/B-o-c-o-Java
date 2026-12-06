@@ -49,6 +49,8 @@ public final class HangSo {
     public static final String TU_CHOI = "Từ chối";
     /** Kế hoạch sự kiện cán bộ đang soạn, chưa gửi Admin. 4 trạng thái kế hoạch: Bản nháp, Chờ duyệt, Từ chối, Đã duyệt. */
     public static final String BAN_NHAP = "Bản nháp";
+    /** Sự kiện đã tạo / đã phân công nhưng cán bộ chưa nộp file kế hoạch -> chưa có gì để duyệt. */
+    public static final String CHUA_CO_KE_HOACH = "Chưa có kế hoạch";
 
     // ---------- Trạng thái thông báo ----------
     public static final String TB_DA_DANG = "Đã đăng";

@@ -94,6 +94,20 @@ class LuongLienPhanHeTest {
                 + "\",\"donViToChuc\":\"BCH LCĐ CNS\",\"moTa\":\"Kiểm thử\"}";
     }
 
+    /** Kế hoạch cán bộ gửi duyệt: thông tin sự kiện + đủ 4 mục kế hoạch. */
+    static String keHoachJson(String ten, int soNgay, int soLuong) {
+        String sk = suKienJson(ten, soNgay, soLuong);
+        return sk.substring(0, sk.length() - 1) + ",\"mucDich\":\"Giao luu\",\"chuongTrinh\":\"Khai mac, thi, trao giai\","
+                + "\"phanCongNhiemVu\":\"Ban hau can, ban truyen thong\",\"kinhPhi\":\"2.000.000 d\"}";
+    }
+
+    /** Admin tạo sự kiện mới ở "Chưa có kế hoạch"; test chỉ cần sự kiện đã công bố thì đặt thẳng trong CSDL. */
+    void duyetThang(long id) {
+        var sk = suKienRepo.findById(id).orElseThrow();
+        sk.setTrangThaiDuyet("Đã duyệt");
+        suKienRepo.save(sk);
+    }
+
     @BeforeEach
     void dangNhapTatCa() throws Exception {
         if (admin != null) return;
@@ -178,7 +192,7 @@ class LuongLienPhanHeTest {
 
     @Test @Order(4)
     void t04_keHoach_tuChoi_guiLai_duyet_congBo() throws Exception {
-        Kq tao = post("/api/can-bo/ke-hoach?gui=true", cb1, suKienJson("Ke hoach Kiem thu", 20, 50));
+        Kq tao = post("/api/can-bo/ke-hoach?gui=true", cb1, keHoachJson("Ke hoach Kiem thu", 20, 50));
         assertEquals(200, tao.status(), tao.body());
         keHoachId = id(tao.map().get("id"));
         long soKeHoachTruoc = rows(get("/api/can-bo/ke-hoach", cb1)).size();
@@ -193,7 +207,7 @@ class LuongLienPhanHeTest {
         assertEquals("Từ chối", kh.get("trangThaiDuyet"));
         assertEquals("Thieu kinh phi", kh.get("lyDoTuChoi"));
 
-        Kq guiLai = put("/api/can-bo/ke-hoach/" + keHoachId + "?gui=true", cb1, suKienJson("Ke hoach Kiem thu", 21, 50));
+        Kq guiLai = put("/api/can-bo/ke-hoach/" + keHoachId + "?gui=true", cb1, keHoachJson("Ke hoach Kiem thu", 21, 50));
         assertEquals(200, guiLai.status(), guiLai.body());
         assertEquals("Chờ duyệt", guiLai.map().get("trangThaiDuyet"));
         assertEquals(soKeHoachTruoc, rows(get("/api/can-bo/ke-hoach", cb1)).size(), "Không tạo bản ghi trùng");
@@ -297,6 +311,7 @@ class LuongLienPhanHeTest {
     @Test @Order(10)
     void t10_khongVuotSoLuong_khiDongThoi() throws Exception {
         long sk = id(post("/api/admin/su-kien", admin, suKienJson("Su kien 2 cho", 10, 2)).map().get("id"));
+        duyetThang(sk);
         List<String> tokens = new ArrayList<>();
         for (int i = 6; i <= 13; i++) tokens.add(dangNhap(String.format("hocsinh%02d", i), "hs123"));
 
@@ -434,6 +449,13 @@ class LuongLienPhanHeTest {
         assertEquals("Chờ duyệt", suKienRepo.findById(id).orElseThrow().getTrangThaiDuyet(), "NULL -> Chờ duyệt");
         assertEquals(404, get("/api/su-kien/" + id, sv1).status(), "Chờ duyệt vẫn bị ẩn");
 
+        assertEquals(400, put("/api/admin/su-kien/" + id + "/duyet", admin, "{}").status(), "Chưa có nội dung kế hoạch");
+        sk = suKienRepo.findById(id).orElseThrow();
+        sk.setMucDich("x");
+        sk.setChuongTrinh("x");
+        sk.setPhanCongNhiemVu("x");
+        sk.setKinhPhi("x");
+        suKienRepo.save(sk);
         assertEquals(200, put("/api/admin/su-kien/" + id + "/duyet", admin, "{}").status());
         assertEquals(200, get("/api/su-kien/" + id, sv1).status(), "Admin duyệt -> sinh viên thấy");
     }
@@ -544,14 +566,14 @@ class LuongLienPhanHeTest {
         assertEquals(200, put("/api/admin/phan-quyen/tai-khoan/" + cb1Id + "/quyen", admin,
                 "{\"dsMaQuyen\":[\"DUYET_KE_HOACH\",\"DUYET_THONG_BAO\"]}").status());
         String c = dangNhap("canbo01", "canbo123");
-        long kh = id(post("/api/can-bo/ke-hoach?gui=true", c, suKienJson("Tu duyet ke hoach", 30, 10)).map().get("id"));
+        long kh = id(post("/api/can-bo/ke-hoach?gui=true", c, keHoachJson("Tu duyet ke hoach", 30, 10)).map().get("id"));
         assertEquals(403, put("/api/admin/su-kien/" + kh + "/duyet", c, "{}").status(), "Không tự duyệt kế hoạch");
         long tb = id(post("/api/can-bo/thong-bao?gui=true", c,
                 "{\"tieuDe\":\"Tu duyet TB\",\"noiDung\":\"x\",\"doiTuong\":\"Sinh viên\"}").map().get("id"));
         assertEquals(403, put("/api/admin/thong-bao/" + tb + "/duyet", c, "{}").status(), "Không tự duyệt thông báo");
 
         // Duyệt bài của người khác vẫn được (quyền ủy thác có tác dụng)
-        long khKhac = id(post("/api/can-bo/ke-hoach?gui=true", cb3, suKienJson("Ke hoach cb3", 31, 10)).map().get("id"));
+        long khKhac = id(post("/api/can-bo/ke-hoach?gui=true", cb3, keHoachJson("Ke hoach cb3", 31, 10)).map().get("id"));
         assertEquals(200, put("/api/admin/su-kien/" + khKhac + "/duyet", c, "{}").status());
         // Admin vẫn duyệt được kế hoạch của canbo01
         assertEquals(200, put("/api/admin/su-kien/" + kh + "/duyet", admin, "{}").status());
@@ -576,7 +598,7 @@ class LuongLienPhanHeTest {
         String c4 = dangNhap("canbo04", "canbo123");
         assertTrue(get("/api/tai-khoan/toi", c4).body().contains("DUYET_KE_HOACH"), "Giao diện nhận được quyền");
         assertEquals(200, get("/api/admin/su-kien", c4).status(), "Xem danh sách kế hoạch cần duyệt");
-        long kh = id(post("/api/can-bo/ke-hoach?gui=true", cb1, suKienJson("Ke hoach cho cb4 duyet", 32, 10)).map().get("id"));
+        long kh = id(post("/api/can-bo/ke-hoach?gui=true", cb1, keHoachJson("Ke hoach cho cb4 duyet", 32, 10)).map().get("id"));
         assertEquals(200, get("/api/admin/su-kien/" + kh, c4).status(), "Xem chi tiết kế hoạch");
         assertEquals(403, put("/api/admin/su-kien/" + kh, c4, suKienJson("Sua trai quyen", 32, 10)).status(), "Không sửa");
         assertEquals(403, post("/api/admin/su-kien", c4, suKienJson("Tao trai quyen", 33, 10)).status(), "Không tạo");
@@ -613,9 +635,59 @@ class LuongLienPhanHeTest {
         assertEquals(200, put(q + cb4Id + "/quyen", admin, "{\"dsMaQuyen\":[\"QL_SU_KIEN\"]}").status());
         Kq tao = post("/api/admin/su-kien", c4, suKienJson("Su kien cb4 tao", 34, 10));
         assertEquals(200, tao.status(), tao.body());
-        assertEquals("Chờ duyệt", tao.map().get("trangThaiDuyet"), "Không tự công bố");
+        assertEquals("Chưa có kế hoạch", tao.map().get("trangThaiDuyet"), "Không tự công bố");
         assertEquals(200, get("/api/admin/can-bo", c4).status());
         assertEquals(200, put(q + cb4Id + "/quyen", admin, "{\"dsMaQuyen\":[]}").status());
+    }
+
+    // ---------------- 14. Admin tạo -> chờ duyệt, phân công trước, cán bộ sửa kế hoạch, duyệt; xóa sự kiện ----------------
+
+    @Test @Order(23)
+    void t14_taoChoDuyet_phanCongTruoc_xoaSuKien() throws Exception {
+        Kq tao = post("/api/admin/su-kien", admin, suKienJson("SK phan cong truoc", 40, 30));
+        assertEquals("Chưa có kế hoạch", tao.map().get("trangThaiDuyet"), "Sự kiện mới tạo: chưa có kế hoạch");
+        long sk = id(tao.map().get("id"));
+        assertEquals(404, get("/api/su-kien/" + sk, sv1).status(), "Sinh viên chưa thấy");
+        assertEquals(200, post("/api/admin/su-kien/" + sk + "/phan-cong", admin,
+                "{\"tenDangNhap\":\"canbo02\",\"vaiTroPhuTrach\":\"Lập kế hoạch\"}").status(), "Phân công trước khi duyệt");
+        assertTrue(rows(get("/api/can-bo/ke-hoach", cb2)).stream().anyMatch(r -> id(r.get("id")) == sk), "Cán bộ thấy kế hoạch được giao");
+        assertEquals(400, put("/api/admin/su-kien/" + sk + "/duyet", admin, "{}").status(), "Chưa có kế hoạch thì không duyệt");
+        assertEquals(400, put("/api/can-bo/ke-hoach/" + sk + "?gui=true", cb2, suKienJson("Thieu ke hoach", 40, 30)).status(),
+                "Gửi duyệt phải đủ 4 mục kế hoạch");
+        Kq lap = put("/api/can-bo/ke-hoach/" + sk + "?gui=true", cb2, keHoachJson("SK phan cong truoc (CB sua)", 40, 30));
+        assertEquals(200, lap.status(), lap.body());
+        assertEquals("Chờ duyệt", lap.map().get("trangThaiDuyet"));
+        assertEquals("Giao luu", get("/api/admin/su-kien/" + sk, admin).map().get("mucDich"), "Admin đọc được nội dung kế hoạch");
+        assertEquals(403, put("/api/can-bo/ke-hoach/" + sk + "?gui=true", cb4, keHoachJson("x", 40, 30)).status(), "Không được giao thì không sửa");
+        assertEquals(403, del("/api/can-bo/ke-hoach/" + sk, cb2).status(), "Cán bộ được giao không xóa được sự kiện của Admin");
+        assertEquals(200, put("/api/admin/su-kien/" + sk + "/duyet", admin, "{}").status());
+        assertEquals(200, get("/api/su-kien/" + sk, sv1).status(), "Duyệt xong sinh viên mới thấy");
+
+        // Xóa: có người đăng ký thì chặn, hủy hết đăng ký thì xóa được (kèm phân công)
+        assertEquals(200, post("/api/dang-ky/dang-ky", sv1, "{\"suKienId\":" + sk + "}").status());
+        Kq chan = del("/api/admin/su-kien/" + sk, admin);
+        assertEquals(400, chan.status(), chan.body());
+        var dk = dangKyRepo.findBySuKienIdAndTenDangNhap(sk, "hocsinh01").orElseThrow();
+        assertEquals(200, put("/api/dang-ky/huy/" + dk.getId(), sv1, null).status());
+        assertEquals(200, del("/api/admin/su-kien/" + sk, admin).status());
+        assertEquals(404, get("/api/admin/su-kien/" + sk, admin).status());
+        assertFalse(rows(get("/api/can-bo/ke-hoach", cb2)).stream().anyMatch(r -> id(r.get("id")) == sk), "Phân công bị xóa theo");
+        assertEquals(403, del("/api/admin/su-kien/" + sk, cb1).status(), "Cán bộ không xóa được sự kiện");
+    }
+
+    // ---------------- 15. Thông báo gửi đích danh nhiều người ----------------
+
+    @Test @Order(24)
+    void t15_thongBaoNhieuNguoiNhan() throws Exception {
+        long tb = id(post("/api/admin/thong-bao", admin, "{\"tieuDe\":\"TB dich danh\",\"noiDung\":\"x\","
+                + "\"doiTuong\":\"2 người được chọn\",\"nguoiNhan\":[\"canbo01\",\"hocsinh01\"]}").map().get("id"));
+        assertEquals(200, put("/api/admin/thong-bao/" + tb + "/dang", admin, "{}").status());
+        assertTrue(coTieuDe(get("/api/thong-bao/nhan", cb1), "TB dich danh"), "Cán bộ được chọn nhận được");
+        assertTrue(coTieuDe(get("/api/sinh-vien/thong-bao", sv1), "TB dich danh"), "Sinh viên được chọn nhận được");
+        assertFalse(coTieuDe(get("/api/thong-bao/nhan", cb2), "TB dich danh"), "Cán bộ không được chọn không nhận");
+        assertFalse(coTieuDe(get("/api/sinh-vien/thong-bao", sv5), "TB dich danh"), "Sinh viên không được chọn không nhận");
+        assertEquals(400, post("/api/admin/thong-bao", admin, "{\"tieuDe\":\"x\",\"noiDung\":\"x\","
+                + "\"doiTuong\":\"1 người\",\"nguoiNhan\":[\"khong_ton_tai\"]}").status());
     }
 
     // ---------------- 13. Hồi quy: các màn hình chính trả dữ liệu ----------------

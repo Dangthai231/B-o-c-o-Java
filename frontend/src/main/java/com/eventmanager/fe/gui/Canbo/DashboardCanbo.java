@@ -34,6 +34,8 @@ public class DashboardCanbo {
     public static final String THONG_BAO = "thongbao";
     public static final String CONG_VIEC = "congviec";
     public static final String KE_HOACH = "kehoach";
+    /** Thông báo cán bộ nhận được (Admin gửi tới nhóm Cán bộ hoặc chọn đích danh). */
+    public static final String THONG_BAO_NHAN = "thongbaonhan";
 
     private final String currentUsername;
     private JPanel mainPanel;
@@ -50,6 +52,8 @@ public class DashboardCanbo {
     private Quanlythongbao quanlythongbao;
     private Quanlycongviec quanlycongviec;
     private QuanlyKeHoach quanlyKeHoach;
+    private com.eventmanager.fe.gui.HocSinh.ThongBaoSinhVien thongBaoNhan;
+    private JLabel soChuong;
 
     public DashboardCanbo() {
         this("canbo01");
@@ -72,6 +76,13 @@ public class DashboardCanbo {
         quanlythongbao = new Quanlythongbao(currentUsername);
         quanlycongviec = new Quanlycongviec(currentUsername);
         quanlyKeHoach = new QuanlyKeHoach();
+        thongBaoNhan = new com.eventmanager.fe.gui.HocSinh.ThongBaoSinhVien(
+                new com.eventmanager.fe.gui.HocSinh.TrangSinhVien.DieuHuong() {
+                    public void moTrang(String ma) { DashboardCanbo.this.moTrang(ma); }
+                    public void timSuKien(String tuKhoa) { }
+                    public void capNhatChuong() { DashboardCanbo.this.capNhatChuong(); }
+                    public String tenDangNhap() { return currentUsername; }
+                }, "/api/thong-bao/nhan", "Thông báo Admin gửi tới cán bộ", "Chưa có thông báo nào gửi tới bạn");
 
         noiDung.setBackground(Theme.BG);
         noiDung.add(trangchu.getMainPanel(), TRANG_CHU);
@@ -81,6 +92,7 @@ public class DashboardCanbo {
         noiDung.add(quanlythongbao.getMainPanel(), THONG_BAO);
         noiDung.add(quanlycongviec.getMainPanel(), CONG_VIEC);
         noiDung.add(quanlyKeHoach.getMainPanel(), KE_HOACH);
+        noiDung.add(thongBaoNhan, THONG_BAO_NHAN);
 
         // 2. Ghép khung: Cột trái full-height Sidebar + Vùng phải (Thanh trên trắng + Nội dung)
         mainPanel.add(taoSidebar(), BorderLayout.WEST);
@@ -92,6 +104,7 @@ public class DashboardCanbo {
 
         // Mặc định mở Trang chủ
         moTrang(TRANG_CHU);
+        capNhatChuong();
 
         // Tự động nới rộng cửa sổ nếu màn hình đủ lớn
         mainPanel.addHierarchyListener(e -> {
@@ -141,6 +154,7 @@ public class DashboardCanbo {
         themMuc(menu, KE_HOACH, "Kế hoạch sự kiện", Icons.CALENDAR);
         themMuc(menu, TAI_LIEU, "Quản lý tài liệu sự kiện", Icons.FILE);
         themMuc(menu, NGUOI_THAM_GIA, "Quản lý người tham gia", Icons.USERS);
+        themMuc(menu, THONG_BAO_NHAN, "Thông báo", Icons.BELL);
 
         sidebar.add(menu, BorderLayout.CENTER);
 
@@ -218,7 +232,7 @@ public class DashboardCanbo {
         JLabel iconChuong = new JLabel(Icons.of(Icons.BELL, 22, Theme.TEXT));
         iconChuong.setBounds(6, 7, 24, 24);
 
-        JLabel soChuong = new JLabel("3", SwingConstants.CENTER) {
+        soChuong = new JLabel("", SwingConstants.CENTER) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = Theme.muot(g);
@@ -235,11 +249,11 @@ public class DashboardCanbo {
         chuong.add(iconChuong);
         chuong.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         chuong.setToolTipText("Thông báo hệ thống");
-        chuong.setVisible(false); // Thu gọn phạm vi đề tài: chuông mở trang thông báo đã ẩn
+        soChuong.setVisible(false);
         chuong.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                moTrang(THONG_BAO);
+                moTrang(THONG_BAO_NHAN);
             }
         });
 
@@ -278,6 +292,21 @@ public class DashboardCanbo {
         return tren;
     }
 
+    /** Đếm thông báo gửi tới cán bộ mà tài khoản này chưa mở, hiện số đỏ trên chuông. */
+    public void capNhatChuong() {
+        com.eventmanager.fe.api.Api.chayNgam(() -> {
+            java.util.Set<Long> daXem = com.eventmanager.fe.gui.HocSinh.ThongBaoSinhVien.daXem(currentUsername);
+            int chuaDoc = 0;
+            for (com.google.gson.JsonElement el : com.eventmanager.fe.api.Api.arr(com.eventmanager.fe.api.Api.get("/api/thong-bao/nhan"))) {
+                if (!daXem.contains(com.eventmanager.fe.api.Api.n(el.getAsJsonObject(), "id"))) chuaDoc++;
+            }
+            return chuaDoc;
+        }, n -> {
+            soChuong.setText(n > 9 ? "9+" : String.valueOf(n));
+            soChuong.setVisible(n > 0);
+        }, loi -> { }); // Backend chưa chạy: để chuông trống
+    }
+
     // ======================= ĐIỀU HƯỚNG TỚI TRANG =======================
     public void moTrang(String ma) {
         cacMuc.forEach((k, m) -> m.setChon(k.equals(ma)));
@@ -290,6 +319,7 @@ public class DashboardCanbo {
             case NGUOI_THAM_GIA -> quanlynguoithamgia.taiLai();
             case THONG_BAO -> quanlythongbao.taiLai();
             case KE_HOACH -> quanlyKeHoach.taiLai();
+            case THONG_BAO_NHAN -> thongBaoNhan.taiLai();
             case TAI_LIEU -> quanlytailieusukien.taiLai();
             case BAO_CAO -> lapbaocaothongke.taiLai();
             default -> { }
