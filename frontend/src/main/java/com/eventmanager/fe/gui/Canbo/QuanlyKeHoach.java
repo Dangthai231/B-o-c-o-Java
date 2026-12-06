@@ -14,8 +14,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Kế hoạch sự kiện do Cán bộ lập: Bản nháp -> gửi Admin (Chờ duyệt) -> Đã duyệt / Từ chối (kèm lý do).
- * Bị từ chối thì sửa và gửi lại trên chính kế hoạch đó (không tạo bản ghi mới).
+ * Kế hoạch sự kiện: cán bộ tự lập, hoặc Admin tạo sự kiện rồi phân công ("Chưa có kế hoạch").
+ * Cán bộ điền đủ 4 mục (mục đích, chương trình, phân công nhiệm vụ, kinh phí) rồi gửi -> "Chờ duyệt"
+ * -> Admin đọc và Duyệt / Từ chối (kèm lý do). Bị từ chối thì sửa và gửi lại trên chính kế hoạch đó.
  */
 public class QuanlyKeHoach {
 
@@ -66,7 +67,7 @@ public class QuanlyKeHoach {
         bang.doRongCot(7, 180);
         bang.coDinhCot(8, 100);
         bang.cotThaoTac(8, List.of(
-                new BangDep.NutThaoTac("sua", null, Icons.EDIT, "Sửa / gửi lại"),
+                new BangDep.NutThaoTac("sua", null, Icons.EDIT, "Lập / sửa kế hoạch"),
                 new BangDep.NutThaoTac("gui", null, Icons.SEND, "Gửi Admin xét duyệt"),
                 new BangDep.NutThaoTac("xoa", null, Icons.TRASH, "Xóa bản nháp")
         ), (ma, dong) -> {
@@ -93,7 +94,7 @@ public class QuanlyKeHoach {
         Api.chayNen(mainPanel, () -> Api.get("/api/can-bo/ke-hoach"), kq -> {
             ds.clear();
             bang.xoaHet();
-            int cho = 0, tuChoi = 0, duyet = 0;
+            int cho = 0, tuChoi = 0, duyet = 0, chuaCo = 0;
             for (JsonElement el : Api.arr(kq)) {
                 JsonObject o = el.getAsJsonObject();
                 ds.add(o);
@@ -101,10 +102,13 @@ public class QuanlyKeHoach {
                 if ("Chờ duyệt".equals(tt)) cho++;
                 if ("Từ chối".equals(tt)) tuChoi++;
                 if ("Đã duyệt".equals(tt)) duyet++;
-                bang.themDong(Api.n(o, "id"), Api.s(o, "maSuKien"), Api.s(o, "tenSuKien"), Api.s(o, "thoiGianBatDau"),
+                if ("Chưa có kế hoạch".equals(tt)) chuaCo++;
+                String ten = Api.s(o, "tenSuKien") + ("true".equals(Api.s(o, "duocPhanCong")) ? "  (Admin giao)" : "");
+                bang.themDong(Api.n(o, "id"), Api.s(o, "maSuKien"), ten, Api.s(o, "thoiGianBatDau"),
                         Api.s(o, "diaDiem"), Api.n(o, "soLuongToiDa"), tt, Api.s(o, "lyDoTuChoi"), "");
             }
-            lblTom.setText(ds.size() + " kế hoạch: " + duyet + " đã duyệt, " + cho + " chờ duyệt, " + tuChoi + " bị từ chối");
+            lblTom.setText(ds.size() + " kế hoạch: " + (chuaCo > 0 ? chuaCo + " cần lập kế hoạch, " : "")
+                    + duyet + " đã duyệt, " + cho + " chờ duyệt, " + tuChoi + " bị từ chối");
         });
     }
 
@@ -113,7 +117,8 @@ public class QuanlyKeHoach {
         return Api.body("tenSuKien", Api.s(kh, "tenSuKien"), "diaDiem", Api.s(kh, "diaDiem"),
                 "thoiGianBatDau", Api.s(kh, "thoiGianBatDau"), "thoiGianKetThuc", Api.s(kh, "thoiGianKetThuc"),
                 "soLuongToiDa", String.valueOf(Api.n(kh, "soLuongToiDa")), "donViToChuc", Api.s(kh, "donViToChuc"),
-                "moTa", Api.s(kh, "moTa"));
+                "moTa", Api.s(kh, "moTa"), "mucDich", Api.s(kh, "mucDich"), "chuongTrinh", Api.s(kh, "chuongTrinh"),
+                "phanCongNhiemVu", Api.s(kh, "phanCongNhiemVu"), "kinhPhi", Api.s(kh, "kinhPhi"));
     }
 
     private void moForm(JsonObject kh) {
@@ -121,9 +126,10 @@ public class QuanlyKeHoach {
         String tt = laSua ? Api.s(kh, "trangThaiDuyet") : "";
         String moTaForm = !laSua ? "Gửi cho Admin xét duyệt"
                 : "Từ chối".equals(tt) ? "Bị từ chối: " + Api.s(kh, "lyDoTuChoi") + " - sửa rồi gửi lại"
+                : "Chưa có kế hoạch".equals(tt) ? "Admin đã phân công bạn: điền đủ 4 mục kế hoạch rồi gửi Admin duyệt"
                 : "Trạng thái: " + tt;
         HopThoai.FormDialog d = new HopThoai.FormDialog(mainPanel, laSua ? "Sửa kế hoạch " + Api.s(kh, "maSuKien") : "Lập kế hoạch sự kiện",
-                moTaForm, 620);
+                moTaForm, 680);
         LocalDateTime goiY = LocalDateTime.now().plusDays(7).withHour(8).withMinute(0);
         // Tên sự kiện: chọn trong danh sách sự kiện đang được phân công (nếu có), hoặc gõ tên mới
         JComboBox<String> cbTen = new JComboBox<>();
@@ -184,13 +190,35 @@ public class QuanlyKeHoach {
         d.truong("Số lượng tối đa *", txtSoLuong, false);
         d.truong("Đơn vị tổ chức", txtDonVi, false);
         JScrollPane spMoTa = new JScrollPane(txtMoTa);
-        spMoTa.setPreferredSize(new Dimension(400, 90));
-        d.truong("Nội dung kế hoạch", spMoTa, true);
+        spMoTa.setPreferredSize(new Dimension(400, 60));
+        d.truong("Mô tả ngắn (sinh viên sẽ thấy)", spMoTa, true);
 
-        java.util.function.Supplier<JsonObject> body = () -> Api.body("tenSuKien", tenNhap.get(),
-                "diaDiem", txtDiaDiem.getText().trim(), "thoiGianBatDau", txtBatDau.getText().trim(),
-                "thoiGianKetThuc", txtKetThuc.getText().trim(), "soLuongToiDa", txtSoLuong.getText().trim(),
-                "donViToChuc", txtDonVi.getText().trim(), "moTa", txtMoTa.getText().trim());
+        // 4 mục của kế hoạch: bắt buộc khi gửi Admin duyệt
+        JLabel tieuDeKh = UI.nhan("NỘI DUNG KẾ HOẠCH  (bắt buộc đủ 4 mục khi gửi duyệt)", Theme.BODY_BOLD, Theme.PRIMARY);
+        tieuDeKh.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.BORDER), new EmptyBorder(12, 0, 0, 0)));
+        d.khoi(tieuDeKh);
+        String[][] mucKh = {{"mucDich", "Mục đích, yêu cầu *"}, {"chuongTrinh", "Nội dung chương trình *"},
+                {"phanCongNhiemVu", "Phân công nhiệm vụ *"}, {"kinhPhi", "Kinh phí dự kiến *"}};
+        java.util.Map<String, JTextArea> oKeHoach = new java.util.LinkedHashMap<>();
+        for (String[] muc : mucKh) {
+            JTextArea a = UI.vungChu(4);
+            a.setText(laSua ? Api.s(kh, muc[0]) : "");
+            a.setToolTipText("Mỗi ý một dòng, VD: - Ban hậu cần: âm thanh, bàn ghế");
+            oKeHoach.put(muc[0], a);
+            JScrollPane sp = UI.cuonVungChu(a);
+            sp.setPreferredSize(new Dimension(290, 96));
+            d.truong(muc[1], sp, false);
+        }
+
+        java.util.function.Supplier<JsonObject> body = () -> {
+            JsonObject b = Api.body("tenSuKien", tenNhap.get(),
+                    "diaDiem", txtDiaDiem.getText().trim(), "thoiGianBatDau", txtBatDau.getText().trim(),
+                    "thoiGianKetThuc", txtKetThuc.getText().trim(), "soLuongToiDa", txtSoLuong.getText().trim(),
+                    "donViToChuc", txtDonVi.getText().trim(), "moTa", txtMoTa.getText().trim());
+            oKeHoach.forEach((k, a) -> b.addProperty(k, a.getText().trim()));
+            return b;
+        };
 
         // Nút theo trạng thái: Nháp/mới -> Gửi duyệt; Chờ duyệt -> Lưu thay đổi; Từ chối -> Sửa và gửi lại
         UI.FlatButton btnHuy = UI.nut("Hủy", UI.Kieu.VIEN);

@@ -34,8 +34,8 @@ public class SinhVienController {
 
     // Thông báo sinh viên được xem: Admin đã đăng, gửi cho "Tất cả người tham gia" hoặc "Sinh viên".
     @GetMapping("/thong-bao")
-    public List<Map<String, Object>> getThongBao() {
-        return thongBaoService.nhanDuoc(HangSo.HOC_SINH);
+    public List<Map<String, Object>> getThongBao(Authentication auth) {
+        return thongBaoService.nhanDuoc(HangSo.HOC_SINH, PhamVi.ten(auth));
     }
 
     // GET /api/sinh-vien/thong-tin  (người dùng lấy từ token)

@@ -45,6 +45,14 @@ public class Login {
                 new EmptyBorder(35, 40, 30, 40)
         ));
 
+        // 0. Logo BCH Liên chi đoàn CNS
+        JComponent logo = taoLogo(120);
+        if (logo != null) {
+            logo.setAlignmentX(Component.CENTER_ALIGNMENT);
+            cardPanel.add(logo);
+            cardPanel.add(Box.createVerticalStrut(14));
+        }
+
         // 1. Title "ĐĂNG NHẬP"
         JLabel lblTitle = new JLabel("ĐĂNG NHẬP");
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 26));
@@ -196,6 +204,30 @@ public class Login {
         txtMatKhau.addKeyListener(enterKey);
     }
 
+    /** Logo BCH (resources/images/logo_bch.png), vẽ co giãn mượt theo độ phân giải màn hình. Thiếu file thì bỏ qua. */
+    private static JComponent taoLogo(int kichThuoc) {
+        java.net.URL url = Login.class.getResource("/images/logo_bch.png");
+        if (url == null) return null;
+        Image anh = new ImageIcon(url).getImage();
+        JComponent c = new JComponent() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                int x = (getWidth() - kichThuoc) / 2;
+                g2.drawImage(anh, x, 0, kichThuoc, kichThuoc, this);
+                g2.dispose();
+            }
+        };
+        Dimension d = new Dimension(kichThuoc, kichThuoc);
+        c.setPreferredSize(d);
+        c.setMinimumSize(d);
+        c.setMaximumSize(new Dimension(Integer.MAX_VALUE, kichThuoc));
+        c.setToolTipText("BCH Liên chi đoàn CNS - Trường Đại học Điện lực");
+        return c;
+    }
+
     private void xuLyDangNhap() {
         String username = txtTenDangNhap.getText().trim();
         String password = new String(txtMatKhau.getPassword());
@@ -293,7 +325,7 @@ public class Login {
             Login login = new Login();
             frame.setContentPane(login.getMainPanel());
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setSize(460, 560);
+            frame.setSize(460, 700);
             frame.setResizable(false);
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);

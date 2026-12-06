@@ -9,7 +9,6 @@ import com.google.gson.JsonObject;
 import javax.swing.*;
 import java.awt.*;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -22,9 +21,6 @@ import java.util.List;
 public class QuanLyThongBaoPanel extends TrangAdmin {
 
     private static final String[] TAB = {"Chờ duyệt", "Đã duyệt", "Đã đăng", "Từ chối", "Đã gỡ", "Tất cả"};
-    private static final String[] DOI_TUONG = {"Tất cả người tham gia", "Sinh viên", "Ban tổ chức", "Cán bộ sự kiện",
-            "Đại biểu", "Khách mời"};
-
     private final List<JsonObject> dangHien = new ArrayList<>();
     private final javax.swing.Timer henGio;
     private int lanTaiDanhSach;
@@ -184,27 +180,37 @@ public class QuanLyThongBaoPanel extends TrangAdmin {
         boolean laSua = tb != null;
         HopThoai.FormDialog d = new HopThoai.FormDialog(this, laSua ? "Cập nhật thông báo" : "Tạo thông báo",
                 laSua ? Api.s(tb, "maThongBao") + " - " + Api.s(tb, "trangThai")
-                        : "Thông báo mới sẽ nằm ở mục Đã duyệt, bấm Đăng để gửi tới người nhận", 580);
+                        : "Thông báo mới sẽ nằm ở mục Đã duyệt, bấm Đăng để gửi tới người nhận", 680);
         ThongBaoDialog view = new ThongBaoDialog();
+        // "Gửi tới": thay ô chọn 1 nhóm bằng danh sách tích chọn nhiều người
+        ChonNguoiNhan chon = new ChonNguoiNhan();
+        Container oGuiToi = view.cboDoiTuongNhan.getParent();
+        oGuiToi.remove(view.cboDoiTuongNhan);
+        oGuiToi.add(chon, new com.intellij.uiDesigner.core.GridConstraints(1, 0, 1, 1, 0, 3, 7, 7, null,
+                new Dimension(560, 190), null));
+        view.txtNoiDung.setRows(4);
         JButton huy = view.huy, luu = view.luu;
         luu.setText(laSua ? "Cập nhật" : "Tạo thông báo");
         huy.addActionListener(e -> d.dispose());
         d.khoi(view.mainPanel);
         if (laSua) {
             view.txtTieuDe.setText(Api.s(tb, "tieuDe"));
-            String dt = Api.s(tb, "doiTuong");
-            if (!dt.isEmpty() && !Arrays.asList(DOI_TUONG).contains(dt)) view.cboDoiTuongNhan.addItem(dt);
-            view.cboDoiTuongNhan.setSelectedItem(dt);
             view.txtNoiDung.setText(Api.s(tb, "noiDung"));
         }
+        List<String> daChon = new ArrayList<>(ChonNguoiNhan.docDaChon(tb));
+        String doiTuongCu = laSua ? Api.s(tb, "doiTuong") : "";
+        Api.chayNen(d, ChonNguoiNhan::taiTaiKhoan, ds -> chon.nap(ds, daChon, doiTuongCu));
         luu.addActionListener(e -> {
-            String doiTuong = (String) view.cboDoiTuongNhan.getSelectedItem();
-            if (doiTuong == null || doiTuong.isBlank()) {
-                view.loi.setText("Vui lòng chọn đối tượng nhận");
+            List<String> ds = chon.dsChon();
+            if (ds.isEmpty()) {
+                view.loi.setText("Vui lòng chọn ít nhất một người nhận");
                 return;
             }
             JsonObject body = Api.body("tieuDe", view.txtTieuDe.getText().trim(), "noiDung", view.txtNoiDung.getText().trim(),
-                    "doiTuong", doiTuong);
+                    "doiTuong", chon.moTaDoiTuong());
+            com.google.gson.JsonArray nguoiNhan = new com.google.gson.JsonArray();
+            if (!chon.theoNhom()) ds.forEach(nguoiNhan::add); // trọn nhóm thì gửi theo nhóm, không liệt kê
+            body.add("nguoiNhan", nguoiNhan);
             view.loi.setText(" ");
             luu.setEnabled(false);
             Api.guiForm(d, luu, view.loi,

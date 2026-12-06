@@ -24,9 +24,12 @@ import java.util.*;
 public class ThongBaoAdminService {
 
     private final ThongBaoRepository repo;
+    private final com.eventmanager.backend.repository.TaiKhoanRepository taiKhoanRepo;
 
-    public ThongBaoAdminService(ThongBaoRepository repo) {
+    public ThongBaoAdminService(ThongBaoRepository repo,
+                                com.eventmanager.backend.repository.TaiKhoanRepository taiKhoanRepo) {
         this.repo = repo;
+        this.taiKhoanRepo = taiKhoanRepo;
     }
 
     /** "Đã gửi" là trạng thái phần Cán bộ đang dùng -> Admin hiểu là đang chờ duyệt. */
@@ -77,11 +80,26 @@ public class ThongBaoAdminService {
         return HangSo.ADMIN.equals(vaiTro);
     }
 
-    /** Thông báo người dùng nhận được: chỉ thông báo "Đã đăng" và đúng đối tượng. */
-    public List<Map<String, Object>> nhanDuoc(String vaiTro) {
+    /** Danh sách người được chọn đích danh (rỗng = gửi theo nhóm). */
+    public static List<String> dsNguoiNhan(ThongBao tb) {
+        List<String> kq = new ArrayList<>();
+        if (tb.getNguoiNhan() == null) return kq;
+        for (String t : tb.getNguoiNhan().split(",")) if (!t.isBlank()) kq.add(t.trim());
+        return kq;
+    }
+
+    /** Có chọn đích danh thì chỉ những người đó nhận; không thì nhận theo nhóm (doiTuong). */
+    public static boolean danhCho(ThongBao tb, String vaiTro, String tenDangNhap) {
+        List<String> ds = dsNguoiNhan(tb);
+        if (!ds.isEmpty()) return tenDangNhap != null && ds.contains(tenDangNhap);
+        return danhChoVaiTro(tb.getDoiTuong(), vaiTro);
+    }
+
+    /** Thông báo người dùng nhận được: chỉ thông báo "Đã đăng" và gửi tới đúng người. */
+    public List<Map<String, Object>> nhanDuoc(String vaiTro, String tenDangNhap) {
         List<ThongBao> ds = new ArrayList<>();
         for (ThongBao tb : repo.findAll()) {
-            if (HangSo.TB_DA_DANG.equals(trangThaiChuan(tb)) && danhChoVaiTro(tb.getDoiTuong(), vaiTro)) ds.add(tb);
+            if (HangSo.TB_DA_DANG.equals(trangThaiChuan(tb)) && danhCho(tb, vaiTro, tenDangNhap)) ds.add(tb);
         }
         ds.sort(Comparator.comparing((ThongBao t) -> t.getNgayDang() == null ? LocalDateTime.MIN : t.getNgayDang()).reversed());
         List<Map<String, Object>> kq = new ArrayList<>();
@@ -242,6 +260,23 @@ public class ThongBaoAdminService {
         tb.setTieuDe(tieuDe);
         tb.setNoiDung(noiDung);
         tb.setDoiTuong(doiTuong);
+        tb.setNguoiNhan(docNguoiNhan(body.get("nguoiNhan")));
+    }
+
+    /** "nguoiNhan": mảng tên đăng nhập (hoặc chuỗi cách nhau dấu phẩy). Kiểm tra từng tài khoản có tồn tại. */
+    private String docNguoiNhan(Object giaTri) {
+        if (giaTri == null) return null;
+        List<String> ds = new ArrayList<>();
+        Iterable<?> nguon = giaTri instanceof Collection<?> c ? c : List.of(giaTri.toString().split(","));
+        for (Object o : nguon) {
+            String ten = o == null ? "" : o.toString().trim();
+            if (ten.isEmpty() || ds.contains(ten)) continue;
+            if (taiKhoanRepo.findByTenDangNhap(ten).isEmpty()) {
+                throw new LoiNghiepVu("Không tìm thấy tài khoản người nhận: " + ten);
+            }
+            ds.add(ten);
+        }
+        return ds.isEmpty() ? null : String.join(",", ds);
     }
 
     private String sinhMa() {
@@ -255,6 +290,7 @@ public class ThongBaoAdminService {
         m.put("tieuDe", DuLieu.khongNull(tb.getTieuDe()));
         m.put("noiDung", DuLieu.khongNull(tb.getNoiDung()));
         m.put("doiTuong", DuLieu.khongNull(tb.getDoiTuong()));
+        m.put("nguoiNhan", dsNguoiNhan(tb));
         m.put("ngayGui", tb.getNgayGui() == null ? "" : tb.getNgayGui().format(DuLieu.NGAY));
         m.put("ngayDang", DuLieu.dinhDang(tb.getNgayDang()));
         m.put("nguoiTao", DuLieu.rong(tb.getNguoiTao()) ? "Cán bộ" : tb.getNguoiTao());

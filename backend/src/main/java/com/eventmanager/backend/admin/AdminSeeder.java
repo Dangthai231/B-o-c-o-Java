@@ -67,8 +67,10 @@ public class AdminSeeder {
             // Thu gọn phạm vi đề tài: đã ẩn "Gửi yêu cầu sửa thông tin" nên không tạo yêu cầu mẫu.
             // taoYeuCauMau();
             taoKeHoachChoDuyet();
+            boSungNoiDungKeHoach();
             taoThongBaoMau();
             taoPhanCongMau();
+            taoSuKienChuaCoKeHoach();
             System.out.println("[AdminSeeder] Đã kiểm tra / bổ sung dữ liệu mẫu cho phần Admin.");
         } catch (Exception e) {
             System.out.println("[AdminSeeder] Lỗi khi tạo dữ liệu mẫu: " + e.getMessage());
@@ -226,6 +228,65 @@ public class AdminSeeder {
             sk.setNguoiTao((String) r[6]);
             suKienRepo.save(sk);
         }
+    }
+
+    /**
+     * Kế hoạch chờ duyệt phải đủ 4 mục thì Admin mới duyệt được. Bổ sung nội dung mẫu cho SK101, SK102
+     * (kể cả CSDL cũ đã có 2 sự kiện này nhưng chưa có nội dung kế hoạch).
+     */
+    private void boSungNoiDungKeHoach() {
+        Map<String, String[]> mau = Map.of(
+                "SK101", new String[]{
+                        "- Chào đón tân sinh viên khóa mới, giúp các bạn làm quen môi trường Khoa CNTT.\n"
+                                + "- Giới thiệu các câu lạc bộ và hoạt động của Liên chi đoàn.",
+                        "- 30 phút: đón tiếp, ổn định chỗ ngồi.\n- 45 phút: khai mạc, giới thiệu Khoa và Liên chi đoàn.\n"
+                                + "- 90 phút: gian hàng câu lạc bộ, mini game.\n- 60 phút: giao lưu văn nghệ, bốc thăm trúng thưởng.",
+                        "- Ban tổ chức: phụ trách chung, mời khách.\n- Ban hậu cần: âm thanh, ánh sáng, bàn ghế, nước uống.\n"
+                                + "- Ban truyền thông: đăng bài, chụp ảnh, livestream.",
+                        "- Âm thanh, ánh sáng: 3.000.000 đ\n- Quà tặng, giải thưởng: 2.000.000 đ\n"
+                                + "- Nước uống, trang trí: 1.500.000 đ\n- Tổng: 6.500.000 đ"},
+                "SK102", new String[]{
+                        "- Khuyến khích sinh viên rèn luyện kỹ năng lập trình Java và làm việc nhóm.\n"
+                                + "- Chọn đội tiêu biểu tham gia cuộc thi cấp trường.",
+                        "- 30 phút: khai mạc, phổ biến thể lệ.\n- 180 phút: thi theo đội 3 người (thuật toán + ứng dụng nhỏ).\n"
+                                + "- 60 phút: chấm điểm, công bố kết quả, trao giải.",
+                        "- Ban giám khảo: ra đề, chấm thi (giảng viên bộ môn CNPM).\n"
+                                + "- Ban kỹ thuật: chuẩn bị máy tính, môi trường lập trình.\n- Ban thư ký: điểm danh, tổng hợp điểm.",
+                        "- Giải thưởng: 4.500.000 đ\n- In giấy chứng nhận: 500.000 đ\n- Tổng: 5.000.000 đ"});
+        mau.forEach((ma, nd) -> suKienRepo.findByMaSuKien(ma).ifPresent(sk -> {
+            if (!DuLieu.rong(sk.getMucDich())) return;
+            sk.setMucDich(nd[0]);
+            sk.setChuongTrinh(nd[1]);
+            sk.setPhanCongNhiemVu(nd[2]);
+            sk.setKinhPhi(nd[3]);
+            suKienRepo.save(sk);
+        }));
+    }
+
+    /** Sự kiện Admin vừa tạo và phân công canbo01, cán bộ chưa lập kế hoạch (để demo luồng lập kế hoạch). */
+    private void taoSuKienChuaCoKeHoach() {
+        if (suKienRepo.findByMaSuKien("SK103").isPresent()) return;
+        LocalDateTime bd = LocalDateTime.now().plusDays(25).withHour(8).withMinute(0).withSecond(0).withNano(0);
+        SuKien sk = new SuKien();
+        sk.setMaSuKien("SK103");
+        sk.setTenSuKien("Hội thảo Trí tuệ nhân tạo cho sinh viên");
+        sk.setDiaDiem("Hội trường tầng 5 nhà A");
+        sk.setThoiGianBatDau(bd);
+        sk.setThoiGianKetThuc(bd.plusHours(3));
+        sk.setSoLuongToiDa(150);
+        sk.setMoTa("Mời chuyên gia chia sẻ về ứng dụng AI trong học tập và nghiên cứu.");
+        sk.setDonViToChuc("BCH Liên chi đoàn CNTT");
+        sk.setTrangThai(HangSo.SK_SAP_DIEN_RA);
+        sk.setTrangThaiDuyet(HangSo.CHUA_CO_KE_HOACH);
+        sk.setNguoiTao("admin");
+        sk = suKienRepo.save(sk);
+        if (taiKhoanRepo.findByTenDangNhap("canbo01").isEmpty()) return;
+        PhanCong pc = new PhanCong();
+        pc.setSuKienId(sk.getId());
+        pc.setTenDangNhap("canbo01");
+        pc.setVaiTroPhuTrach("Lập kế hoạch");
+        pc.setNgayPhanCong(LocalDateTime.now().minusHours(2));
+        phanCongRepo.save(pc);
     }
 
     // ---------- 5. Thông báo mẫu ở các trạng thái ----------

@@ -49,6 +49,12 @@ public class ThongBao {
     @Column(columnDefinition = "TEXT")
     private String lyDoTuChoi;
     private LocalDateTime ngayDang;
+    /** Tên đăng nhập những người được chọn nhận, cách nhau dấu phẩy. Để trống = gửi theo nhóm ở cột doiTuong. */
+    @Column(columnDefinition = "TEXT")
+    private String nguoiNhan;
+
+    public String getNguoiNhan() { return nguoiNhan; }
+    public void setNguoiNhan(String nguoiNhan) { this.nguoiNhan = nguoiNhan; }
 
     public String getNguoiTao() { return nguoiTao; }
     public void setNguoiTao(String nguoiTao) { this.nguoiTao = nguoiTao; }

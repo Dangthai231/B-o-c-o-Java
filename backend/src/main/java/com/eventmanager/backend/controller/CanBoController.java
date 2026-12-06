@@ -114,7 +114,7 @@ public class CanBoController {
         kq.put("luotDangKy", luotDangKy);      // thẻ 1: lượt đăng ký trong các sự kiện được giao
         kq.put("tongSuKien", ids.size());     // thẻ 2: sự kiện được giao
         kq.put("suKienSapDienRa", sapDienRa.size());
-        kq.put("thongBaoDaDang", thongBaoService.nhanDuoc(HangSo.CAN_BO).size()); // thẻ 4: thông báo nhận được
+        kq.put("thongBaoDaDang", thongBaoService.nhanDuoc(HangSo.CAN_BO, ten).size()); // thẻ 4: thông báo nhận được
         kq.put("keHoachChoDuyet", keHoachCho);
         kq.put("thongBaoChoDuyet", thongBaoCho);
         kq.put("congViecQuaHan", viecQuaHan);  // ô 3: công việc quá hạn

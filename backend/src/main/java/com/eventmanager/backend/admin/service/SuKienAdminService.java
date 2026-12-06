@@ -31,14 +31,20 @@ public class SuKienAdminService {
     private final DangKySuKienRepository dangKyRepo;
     private final PhanCongRepository phanCongRepo;
     private final TaiKhoanRepository taiKhoanRepo;
+    private final com.eventmanager.backend.repository.TaiLieuRepository taiLieuRepo;
+    private final com.eventmanager.backend.repository.CongViecRepository congViecRepo;
 
     public SuKienAdminService(SuKienRepository suKienRepo, DangKySuKienRepository dangKyRepo,
                               PhanCongRepository phanCongRepo,
-                              TaiKhoanRepository taiKhoanRepo) {
+                              TaiKhoanRepository taiKhoanRepo,
+                              com.eventmanager.backend.repository.TaiLieuRepository taiLieuRepo,
+                              com.eventmanager.backend.repository.CongViecRepository congViecRepo) {
         this.suKienRepo = suKienRepo;
         this.dangKyRepo = dangKyRepo;
         this.phanCongRepo = phanCongRepo;
         this.taiKhoanRepo = taiKhoanRepo;
+        this.taiLieuRepo = taiLieuRepo;
+        this.congViecRepo = congViecRepo;
     }
 
     // ==================== TRA CỨU / DANH SÁCH ====================
@@ -74,6 +80,10 @@ public class SuKienAdminService {
         Map<String, Object> m = sangMap(sk);
         m.put("moTa", DuLieu.khongNull(sk.getMoTa()));
         m.put("lyDoTuChoi", DuLieu.khongNull(sk.getLyDoTuChoi()));
+        m.put("mucDich", DuLieu.khongNull(sk.getMucDich()));
+        m.put("chuongTrinh", DuLieu.khongNull(sk.getChuongTrinh()));
+        m.put("phanCongNhiemVu", DuLieu.khongNull(sk.getPhanCongNhiemVu()));
+        m.put("kinhPhi", DuLieu.khongNull(sk.getKinhPhi()));
         return m;
     }
 
@@ -81,12 +91,9 @@ public class SuKienAdminService {
 
     @Transactional
     public Map<String, Object> taoMoi(Map<String, Object> body, String nguoiTao) {
-        // Admin tự tạo thì không cần duyệt kế hoạch. Người khác được cấp quyền QL_SU_KIEN tạo thì vẫn
-        // phải chờ duyệt (không tự công bố cho sinh viên, giống kế hoạch của cán bộ)
-        org.springframework.security.core.Authentication auth =
-                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        boolean laAdmin = auth == null || com.eventmanager.backend.security.PhamVi.laAdmin(auth);
-        SuKien sk = suKienMoi(body, laAdmin ? HangSo.DA_DUYET : HangSo.CHO_DUYET,
+        // Sự kiện mới tạo chưa có kế hoạch -> chưa có gì để duyệt, sinh viên chưa thấy.
+        // Luồng: Admin tạo -> phân công cán bộ -> cán bộ lập kế hoạch 4 mục (Chờ duyệt) -> Admin duyệt -> công bố.
+        SuKien sk = suKienMoi(body, HangSo.CHUA_CO_KE_HOACH,
                 DuLieu.rong(nguoiTao) ? HangSo.ADMIN.toLowerCase() : nguoiTao);
         return sangMap(suKienRepo.save(sk));
     }
@@ -122,12 +129,38 @@ public class SuKienAdminService {
         return sangMap(suKienRepo.save(sk));
     }
 
+    // ==================== XÓA SỰ KIỆN ====================
+
+    /**
+     * Xóa hẳn sự kiện cùng phân công, tài liệu, công việc đi kèm.
+     * Đã có sinh viên đăng ký thì không xóa (mất dữ liệu của họ) -> dùng "Cập nhật" chuyển sang "Đã hủy".
+     */
+    @Transactional
+    public void xoa(Long id) {
+        SuKien sk = layTheoId(id);
+        if (soDangKy(id) > 0) {
+            throw new LoiNghiepVu("Sự kiện đã có " + soDangKy(id) + " sinh viên đăng ký, không thể xóa. "
+                    + "Hãy cập nhật trạng thái sang \"Đã hủy\".");
+        }
+        if (HangSo.SK_DANG_DIEN_RA.equals(TrangThaiSuKien.hienTai(sk))) {
+            throw new LoiNghiepVu("Không thể xóa sự kiện đang diễn ra");
+        }
+        phanCongRepo.deleteAll(phanCongRepo.findBySuKienIdOrderByNgayPhanCongAsc(id));
+        dangKyRepo.deleteAll(dangKyRepo.findBySuKienId(id)); // chỉ còn các lượt đã hủy
+        taiLieuRepo.deleteAll(taiLieuRepo.findAll().stream().filter(t -> id.equals(t.getSuKienId())).toList());
+        congViecRepo.deleteAll(congViecRepo.findBySuKienIdOrderByIdDesc(id));
+        suKienRepo.delete(sk);
+    }
+
     // ==================== DUYỆT KẾ HOẠCH ====================
 
     @Transactional
     public void duyetKeHoach(Long id) {
         SuKien sk = layChoDuyet(id);
         com.eventmanager.backend.security.PhamVi.chanTuDuyet(sk.getNguoiTao(), "kế hoạch");
+        if (!coKeHoach(sk)) {
+            throw new LoiNghiepVu("Kế hoạch chưa đủ 4 mục (mục đích, chương trình, phân công, kinh phí), không thể duyệt");
+        }
         sk.setTrangThaiDuyet(HangSo.DA_DUYET);
         sk.setLyDoTuChoi(null);
         suKienRepo.save(sk);
@@ -147,32 +180,45 @@ public class SuKienAdminService {
 
     // ==================== KẾ HOẠCH DO CÁN BỘ LẬP ====================
 
+    /** Kế hoạch do cán bộ tự lập + sự kiện Admin tạo và phân công cho cán bộ này (cán bộ hoàn thiện kế hoạch). */
     public List<Map<String, Object>> keHoachCuaCanBo(String tenDangNhap) {
+        Set<Long> duocGiao = new HashSet<>();
+        phanCongRepo.findByTenDangNhap(tenDangNhap).forEach(pc -> duocGiao.add(pc.getSuKienId()));
         List<Map<String, Object>> kq = new ArrayList<>();
         suKienRepo.findAll().stream()
-                .filter(sk -> tenDangNhap.equals(sk.getNguoiTao()))
+                .filter(sk -> tenDangNhap.equals(sk.getNguoiTao()) || duocGiao.contains(sk.getId()))
                 .sorted(Comparator.comparing(SuKien::getId).reversed())
-                .forEach(sk -> kq.add(chiTiet(sk))); // dùng luôn bản ghi đã đọc, không truy vấn lại
+                .forEach(sk -> {
+                    Map<String, Object> m = chiTiet(sk); // dùng luôn bản ghi đã đọc, không truy vấn lại
+                    m.put("duocPhanCong", !tenDangNhap.equals(sk.getNguoiTao()));
+                    kq.add(m);
+                });
         return kq;
     }
 
-    /** gui = true: gửi Admin ("Chờ duyệt"); false: "Bản nháp". */
+    /** gui = true: đủ 4 mục kế hoạch rồi gửi Admin ("Chờ duyệt"); false: "Bản nháp". */
     @Transactional
     public Map<String, Object> canBoTaoKeHoach(Map<String, Object> body, String tenDangNhap, boolean gui) {
         SuKien sk = suKienMoi(body, gui ? HangSo.CHO_DUYET : HangSo.BAN_NHAP, tenDangNhap);
+        ganKeHoach(sk, body, gui);
         return chiTiet(suKienRepo.save(sk).getId());
     }
 
-    /** Sửa kế hoạch của mình (Bản nháp / Chờ duyệt / Từ chối). Gửi lại cập nhật đúng bản ghi cũ -> "Chờ duyệt". */
+    /**
+     * Cán bộ lập / sửa kế hoạch (Bản nháp, Chưa có kế hoạch, Chờ duyệt, Từ chối) - của mình hoặc được Admin phân công.
+     * Gửi (hoặc đang chờ duyệt) thì bắt buộc đủ 4 mục và chuyển "Chờ duyệt"; cập nhật đúng bản ghi cũ.
+     */
     @Transactional
     public Map<String, Object> canBoSuaKeHoach(Long id, Map<String, Object> body, String tenDangNhap, boolean gui) {
         SuKien sk = keHoachCuaToi(id, tenDangNhap);
         String tt = TrangThaiSuKien.duyet(sk);
-        if (!Set.of(HangSo.BAN_NHAP, HangSo.CHO_DUYET, HangSo.TU_CHOI).contains(tt)) {
+        if (!Set.of(HangSo.BAN_NHAP, HangSo.CHUA_CO_KE_HOACH, HangSo.CHO_DUYET, HangSo.TU_CHOI).contains(tt)) {
             throw new LoiNghiepVu("Kế hoạch đã được duyệt, không thể chỉnh sửa");
         }
+        boolean guiDuyet = gui || HangSo.CHO_DUYET.equals(tt);
         ganVaKiemTra(sk, body, true);
-        if (gui || HangSo.CHO_DUYET.equals(tt)) {
+        ganKeHoach(sk, body, guiDuyet);
+        if (guiDuyet) {
             sk.setTrangThaiDuyet(HangSo.CHO_DUYET);
             sk.setLyDoTuChoi(null);
         }
@@ -183,16 +229,51 @@ public class SuKienAdminService {
     @Transactional
     public void canBoXoaKeHoach(Long id, String tenDangNhap) {
         SuKien sk = keHoachCuaToi(id, tenDangNhap);
+        if (!tenDangNhap.equals(sk.getNguoiTao())) {
+            throw new LoiNghiepVu(403, "Chỉ xóa được kế hoạch do mình lập");
+        }
         if (!HangSo.BAN_NHAP.equals(TrangThaiSuKien.duyet(sk))) {
             throw new LoiNghiepVu("Chỉ xóa được kế hoạch ở trạng thái Bản nháp");
         }
         suKienRepo.delete(sk);
     }
 
+    /** 4 mục của kế hoạch: tên trường JSON -> tên hiển thị (dùng cho kiểm tra và báo lỗi). */
+    private static final Map<String, String> MUC_KE_HOACH = new LinkedHashMap<>();
+    static {
+        MUC_KE_HOACH.put("mucDich", "Mục đích, yêu cầu");
+        MUC_KE_HOACH.put("chuongTrinh", "Nội dung chương trình");
+        MUC_KE_HOACH.put("phanCongNhiemVu", "Phân công nhiệm vụ");
+        MUC_KE_HOACH.put("kinhPhi", "Kinh phí dự kiến");
+    }
+
+    /** Gán 4 mục kế hoạch có trong body. batBuoc = true (gửi duyệt): mục nào trống thì báo lỗi. */
+    private void ganKeHoach(SuKien sk, Map<String, Object> body, boolean batBuoc) {
+        if (body.containsKey("mucDich")) sk.setMucDich(DuLieu.chuoi(body, "mucDich"));
+        if (body.containsKey("chuongTrinh")) sk.setChuongTrinh(DuLieu.chuoi(body, "chuongTrinh"));
+        if (body.containsKey("phanCongNhiemVu")) sk.setPhanCongNhiemVu(DuLieu.chuoi(body, "phanCongNhiemVu"));
+        if (body.containsKey("kinhPhi")) sk.setKinhPhi(DuLieu.chuoi(body, "kinhPhi"));
+        if (!batBuoc) return;
+        Map<String, String> giaTri = Map.of("mucDich", DuLieu.khongNull(sk.getMucDich()),
+                "chuongTrinh", DuLieu.khongNull(sk.getChuongTrinh()),
+                "phanCongNhiemVu", DuLieu.khongNull(sk.getPhanCongNhiemVu()), "kinhPhi", DuLieu.khongNull(sk.getKinhPhi()));
+        for (Map.Entry<String, String> muc : MUC_KE_HOACH.entrySet()) {
+            if (giaTri.get(muc.getKey()).isBlank()) {
+                throw new LoiNghiepVu("Vui lòng nhập mục \"" + muc.getValue() + "\" của kế hoạch");
+            }
+        }
+    }
+
+    /** Đủ 4 mục thì mới có kế hoạch để duyệt. */
+    private static boolean coKeHoach(SuKien sk) {
+        return !DuLieu.rong(sk.getMucDich()) && !DuLieu.rong(sk.getChuongTrinh())
+                && !DuLieu.rong(sk.getPhanCongNhiemVu()) && !DuLieu.rong(sk.getKinhPhi());
+    }
+
     private SuKien keHoachCuaToi(Long id, String tenDangNhap) {
         SuKien sk = layTheoId(id);
-        if (!tenDangNhap.equals(sk.getNguoiTao())) {
-            throw new LoiNghiepVu(403, "Bạn chỉ được thao tác kế hoạch do mình lập");
+        if (!tenDangNhap.equals(sk.getNguoiTao()) && !phanCongRepo.existsBySuKienIdAndTenDangNhap(id, tenDangNhap)) {
+            throw new LoiNghiepVu(403, "Bạn chỉ được thao tác kế hoạch do mình lập hoặc được phân công");
         }
         return sk;
     }
@@ -239,8 +320,9 @@ public class SuKienAdminService {
     @Transactional
     public void phanCong(Long suKienId, String tenDangNhap, String vaiTroPhuTrach) {
         SuKien sk = layTheoId(suKienId);
-        if (!HangSo.DA_DUYET.equals(TrangThaiSuKien.duyet(sk))) {
-            throw new LoiNghiepVu("Chỉ phân công cho sự kiện / kế hoạch đã được duyệt");
+        // Phân công trước khi duyệt: cán bộ được giao sẽ lập kế hoạch để Admin duyệt
+        if (HangSo.BAN_NHAP.equals(TrangThaiSuKien.duyet(sk))) {
+            throw new LoiNghiepVu("Kế hoạch còn là bản nháp của cán bộ, chưa phân công được");
         }
         String ttHienTai = TrangThaiSuKien.hienTai(sk);
         if (HangSo.SK_DA_HUY.equals(ttHienTai) || HangSo.SK_DA_KET_THUC.equals(ttHienTai)) {
