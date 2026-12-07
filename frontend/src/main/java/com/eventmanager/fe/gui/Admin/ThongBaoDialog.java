@@ -45,7 +45,7 @@ final class ThongBaoDialog {
         cboDoiTuongNhan = new javax.swing.JComboBox();
         cboDoiTuongNhan.setFont(new java.awt.Font("Segoe UI", 0, 13));
         cboDoiTuongNhan.setToolTipText("Chọn nhóm người nhận thông báo");
-        cboDoiTuongNhan.setModel(new javax.swing.DefaultComboBoxModel<>(new String[]{"Tất cả người tham gia", "Sinh viên", "Ban tổ chức", "Cán bộ sự kiện", "Đại biểu", "Khách mời"}));
+        cboDoiTuongNhan.setModel(new javax.swing.DefaultComboBoxModel<>(new String[]{"Tất cả người tham gia", "Sinh viên", "Ban tổ chức", "Cán bộ sự kiện"}));
         cboDoiTuongNhan.setPreferredSize(new java.awt.Dimension(175, 32));
         cboDoiTuongNhan.setMinimumSize(new java.awt.Dimension(110, 32));
         panela344.add(cboDoiTuongNhan, new com.intellij.uiDesigner.core.GridConstraints(1, 0, 1, 1, 0, 1, 7, 0, null, null, null));

@@ -124,6 +124,9 @@ class LuongLienPhanHeTest {
 
     @Test @Order(1)
     void t01_adminDangThongBao_dungDoiTuong_suaVaGo() throws Exception {
+        assertEquals(400, post("/api/admin/thong-bao", admin,
+                "{\"tieuDe\":\"TB khach\",\"noiDung\":\"x\",\"doiTuong\":\"Khách mời\"}").status(),
+                "Không gửi theo nhóm ngoài 3 phân hệ");
         Kq tao = post("/api/admin/thong-bao", admin,
                 "{\"tieuDe\":\"TB cho sinh vien\",\"noiDung\":\"Noi dung\",\"doiTuong\":\"Sinh viên\"}");
         assertEquals(200, tao.status(), tao.body());

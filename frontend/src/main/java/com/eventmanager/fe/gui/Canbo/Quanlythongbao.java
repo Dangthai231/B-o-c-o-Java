@@ -251,9 +251,7 @@ public class Quanlythongbao {
                 "Tất cả người tham gia",
                 "Sinh viên",
                 "Ban tổ chức",
-                "Cán bộ sự kiện",
-                "Đại biểu",
-                "Khách mời"
+                "Cán bộ sự kiện"
         }, Icons.USERS);
         cbDoiTuong.setPreferredSize(new Dimension(Integer.MAX_VALUE, 36));
         cbDoiTuong.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
