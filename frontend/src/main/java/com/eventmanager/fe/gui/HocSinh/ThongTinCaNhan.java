@@ -39,7 +39,7 @@ public class ThongTinCaNhan extends TrangSinhVien {
     public ThongTinCaNhan(DieuHuong dieuHuong) {
         super(dieuHuong);
         add(UI.tieuDeTrang("Thông tin cá nhân",
-                "Xem hồ sơ sinh viên và cập nhật ngày sinh"), BorderLayout.NORTH);
+                "Xem hồ sơ sinh viên"), BorderLayout.NORTH);
 
         JPanel giua = new JPanel(new BorderLayout(18, 0));
         giua.setOpaque(false);
@@ -98,6 +98,8 @@ public class ThongTinCaNhan extends TrangSinhVien {
         txtMaSv.setEditable(false);        // mã sinh viên do Admin quản lý
         // Thu gọn phạm vi đề tài: bỏ gửi yêu cầu thay đổi, các ô này chỉ để xem
         for (JTextField o : new JTextField[]{txtHoTen, txtLop, txtSdt, txtEmail}) o.setEditable(false);
+        // Thu gọn phạm vi đề tài: bỏ cập nhật ngày sinh, ngày sinh cũng chỉ để xem
+        dcNgaySinh.setEnabled(false);
 
         // Lưới 2 cột: mỗi ô gồm nhãn ở trên, ô nhập ở dưới
         JPanel luoi = new JPanel(new GridLayout(0, 2, 16, 14));
@@ -122,6 +124,9 @@ public class ThongTinCaNhan extends TrangSinhVien {
         UI.FlatButton btnLuu = UI.nut("Lưu ngày sinh", Icons.CHECK, UI.Kieu.CHINH);
         btnHoanTac.addActionListener(e -> taiLai());
         btnLuu.addActionListener(e -> luu());
+        // Thu gọn phạm vi đề tài: trang chỉ để xem, ẩn nút Hoàn tác / Lưu ngày sinh
+        btnHoanTac.setVisible(false);
+        btnLuu.setVisible(false);
 
         // Dưới lưới: lỗi | 2 nút, rồi trạng thái yêu cầu thay đổi gần nhất
         JPanel chan = new JPanel(new BorderLayout(0, 10));
@@ -133,7 +138,7 @@ public class ThongTinCaNhan extends TrangSinhVien {
         form.setOpaque(false);
         form.add(luoi, BorderLayout.NORTH);
         form.add(chan, BorderLayout.CENTER);
-        return HocSinhUI.the("Chỉnh sửa thông tin", null, form);
+        return HocSinhUI.the("Thông tin cá nhân", null, form);
     }
 
     /** GET hồ sơ + yêu cầu thay đổi gần nhất + đếm số sự kiện đã tham gia / lượt đăng ký (trừ đã hủy). */
