@@ -257,11 +257,20 @@ public class ThongBaoAdminService {
         if (noiDung.isEmpty()) throw new LoiNghiepVu("Nội dung không được để trống");
         if (doiTuong.isEmpty()) throw new LoiNghiepVu("Vui lòng chọn đối tượng nhận");
         if (doiTuong.length() > 255) throw new LoiNghiepVu("Đối tượng nhận tối đa 255 ký tự");
+        String nguoiNhan = docNguoiNhan(body.get("nguoiNhan"));
+        // Gửi theo nhóm thì chỉ nhận nhóm có tài khoản trong hệ thống (không gửi ra ngoài 3 phân hệ)
+        if (nguoiNhan == null && !NHOM_NHAN.contains(doiTuong)) {
+            throw new LoiNghiepVu("Đối tượng nhận không hợp lệ: chỉ gửi cho Sinh viên, Cán bộ sự kiện hoặc Tất cả người tham gia");
+        }
         tb.setTieuDe(tieuDe);
         tb.setNoiDung(noiDung);
         tb.setDoiTuong(doiTuong);
-        tb.setNguoiNhan(docNguoiNhan(body.get("nguoiNhan")));
+        tb.setNguoiNhan(nguoiNhan);
     }
+
+    /** Nhóm nhận hợp lệ khi gửi theo nhóm ("Ban tổ chức" là tên cũ của nhóm cán bộ, vẫn giữ). */
+    private static final Set<String> NHOM_NHAN =
+            Set.of("Tất cả người tham gia", "Tất cả", "Sinh viên", "Cán bộ sự kiện", "Ban tổ chức");
 
     /** "nguoiNhan": mảng tên đăng nhập (hoặc chuỗi cách nhau dấu phẩy). Kiểm tra từng tài khoản có tồn tại. */
     private String docNguoiNhan(Object giaTri) {

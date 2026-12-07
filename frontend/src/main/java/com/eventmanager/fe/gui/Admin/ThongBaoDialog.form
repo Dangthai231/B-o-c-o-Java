@@ -78,8 +78,6 @@
                 <item value="Sinh viên" />
                 <item value="Ban tổ chức" />
                 <item value="Cán bộ sự kiện" />
-                <item value="Đại biểu" />
-                <item value="Khách mời" />
               </model>
               <preferredSize>
                 <size width="175" height="32" />
